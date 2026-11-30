@@ -3,6 +3,8 @@ import ThemeToggle from './ThemeToggle';
 import NavLinks from './NavLinks';
 import { site } from '@/lib/content';
 import { withBase } from '@/lib/media';
+import QuickView from './v2/QuickView';
+import QuickContent from './v2/QuickContent';
 
 const nav = [
   { href: '/projects/', label: 'Work' },
@@ -24,6 +26,7 @@ export default function SiteHeader() {
           <a href={withBase(site.cv)} download className="mono hidden h-9 items-center border border-ink px-3 no-underline hover:bg-ink hover:text-paper lg:inline-flex">
             Download CV
           </a>
+          <QuickView><QuickContent /></QuickView>
           <ThemeToggle />
         </nav>
       </div>

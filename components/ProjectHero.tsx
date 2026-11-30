@@ -2,7 +2,7 @@ import type { Project } from '@/lib/types';
 import { media } from '@/lib/media';
 import Facts from './Facts';
 
-function Meta({ p }: { p: Project }) {
+export function Meta({ p }: { p: Project }) {
   const rows: [string, React.ReactNode][] = [
     ['Period', p.period],
     ['Context', p.context],

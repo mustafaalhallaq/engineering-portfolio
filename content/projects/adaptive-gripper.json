@@ -330,5 +330,74 @@
       },
       "source": "SolidWorks mass properties screenshots, Adaptive Grippers report, p. 24, Fig. 10"
     }
+  },
+  "environment": {
+    "scene": "gripper",
+    "kicker": "Environment 04 · Advanced manufacturing and robotics",
+    "intro": "Close the fingers, rotate the module, explode the assembly and watch the build rise layer by layer. The finger shading shows how a compliant finger wraps an object.",
+    "basis": [
+      {
+        "kind": "illustrative",
+        "text": "A simplified model that follows the report's description: two triangular TPU fingers with internal ribs, a synchronising spur-gear pair, a grip servo, a rotation servo and a PLA enclosure. It is not the team's CAD."
+      },
+      {
+        "kind": "illustrative",
+        "text": "Finger bending and the layer animation are illustrations. The preliminary ANSYS deformation and the topology study are shown as images."
+      },
+      {
+        "kind": "actual",
+        "text": "The mass figures come from SolidWorks mass properties."
+      }
+    ],
+    "hotspots": {
+      "finger": {
+        "title": "TPU finger",
+        "text": "Ribs and cut-outs let the finger bend around an object instead of pinching it. A preliminary ANSYS run gave about 16.7 mm peak deformation.",
+        "evidence": "simulated"
+      },
+      "gears": {
+        "title": "Synchronising gears",
+        "text": "A pair of spur gears keeps the two fingers symmetric, so one servo opens and closes both."
+      },
+      "mount": {
+        "title": "Mounting part",
+        "text": "Redrawn after a SolidWorks topology study: 5.99 g before, 4.55 g after, a 24 % reduction.",
+        "evidence": "calculated"
+      },
+      "enclosure": {
+        "title": "Enclosure",
+        "text": "Holds the Arduino Nano, cells, two potentiometers and power electronics, closed with a snap-fit that relies on FDM tolerances."
+      },
+      "servo": {
+        "title": "Rotation servo",
+        "text": "The second degree of freedom: it turns the whole gripper module."
+      }
+    },
+    "stations": {
+      "overview": {
+        "caption": "The printed gripper closed around a reel of solder wire, lifted it and released it. That is a demonstration, not a measurement.",
+        "figure": "adaptive-gripper/full-assembly",
+        "figureCaption": "The team's assembly in SolidWorks."
+      },
+      "fingers": {
+        "caption": "The fingers bend in the intended direction; stress and strain concentrate around the ribs and cut-outs.",
+        "evidence": "simulated",
+        "figure": "adaptive-gripper/finger-deformation",
+        "figureCaption": "Preliminary finger deformation, ANSYS Mechanical."
+      },
+      "mechanism": {
+        "caption": "The topology study suggested about 3.33 g was enough; the hand-redrawn part keeps extra material at the feet and screw holes.",
+        "evidence": "calculated",
+        "figure": "adaptive-gripper/topology-material",
+        "figureCaption": "Topology study of the mounting part."
+      },
+      "print": {
+        "caption": "PLA parts sliced at 0.16 mm layers with 50 % gyroid infill; the two plates came to 119.81 g and 5 h 54 min. Layer lines in the animation are exaggerated.",
+        "evidence": "calculated",
+        "figure": "adaptive-gripper/slicer-plate",
+        "figureCaption": "Sliced plate in Bambu Studio."
+      }
+    },
+    "fallback": "adaptive-gripper/cad-assembly"
   }
 }

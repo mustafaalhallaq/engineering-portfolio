@@ -51,6 +51,8 @@ function state() {
     projects,
     site: readJson(rel('content/site.json')),
     profile: readJson(rel('content/profile.json')),
+    home: readJson(rel('content/home.json')),
+    experience: fs.readdirSync(rel('content/experience')).filter((f) => f.endsWith('.json') && !f.startsWith('_')).map((file) => ({ file, json: readJson(rel('content/experience', file)) })),
     media: Object.keys(readJson(rel('public/media/manifest.json'))),
     preview: preview ? `http://localhost:${PREVIEW_PORT}` : null,
   };
@@ -108,7 +110,14 @@ async function api(req, res, url) {
     });
     return send(res, 200, { ordered: files.length });
   }
-  if (m === 'PUT' && (p === '/api/site' || p === '/api/profile')) {
+  if (m === 'PUT' && p.startsWith('/api/experience/')) {
+    const file = decodeURIComponent(p.slice('/api/experience/'.length));
+    if (!/^[a-z0-9-]+\.json$/.test(file)) return send(res, 400, { error: 'Bad file name' });
+    const data = JSON.parse((await body(req)).toString('utf8'));
+    writeJson(rel('content/experience', file), data);
+    return send(res, 200, { saved: file });
+  }
+  if (m === 'PUT' && (p === '/api/site' || p === '/api/profile' || p === '/api/home')) {
     const data = JSON.parse((await body(req)).toString('utf8'));
     writeJson(rel(`content/${p.slice(5)}.json`), data);
     return send(res, 200, { saved: p.slice(5) });

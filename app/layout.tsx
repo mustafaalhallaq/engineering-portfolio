@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+import './v2.css';
+import Cursor from '@/components/v2/Cursor';
+import SmoothScroll from '@/components/v2/SmoothScroll';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { site } from '@/lib/content';
@@ -29,7 +32,7 @@ const plex = localFont({
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f2f1ec' },
+    { media: '(prefers-color-scheme: light)', color: '#ebe7de' },
     { media: '(prefers-color-scheme: dark)', color: '#111214' },
   ],
 };
@@ -48,6 +51,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        <Cursor />
+        <SmoothScroll />
       </body>
     </html>
   );

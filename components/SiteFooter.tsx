@@ -3,7 +3,7 @@ import { site } from '@/lib/content';
 
 export default function SiteFooter() {
   return (
-    <footer className="site-footer border-t border-line">
+    <footer className="site-footer relative z-[1] border-t border-line bg-paper">
       <div className="wrap py-10">
         {/* Laid out like the title block of a drawing sheet */}
         <div className="grid grid-cols-2 border border-line-strong text-sm md:grid-cols-6">

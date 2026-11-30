@@ -87,5 +87,57 @@
         "text": "Target competition."
       }
     ]
+  },
+  "environment": {
+    "scene": "rover",
+    "kicker": "Environment 02 · Planetary robotics laboratory",
+    "intro": "Drive each joint, switch on inverse kinematics and click the ground to send the tool there, or run a full rock pickup. The methods are the ones I use on the team's arm.",
+    "basis": [
+      {
+        "kind": "illustrative",
+        "text": "A generic six-axis arm with made-up proportions. It is not the HTU Mars Rover Team's design, and no team geometry, dimension or result is shown."
+      },
+      {
+        "kind": "illustrative",
+        "text": "Kinematics, workspace and the static moment readout are computed live for this illustrative arm only. Nothing here has been physically tested."
+      }
+    ],
+    "hotspots": {
+      "j1": {
+        "title": "Base yaw",
+        "text": "Rotates the whole arm about the vertical axis. In inverse kinematics it is solved first, from the target's bearing."
+      },
+      "j2": {
+        "title": "Shoulder",
+        "text": "Carries the largest static moment, so payload and reach are usually checked here first. The readout shows the moment per kilogram at the current reach."
+      },
+      "j3": {
+        "title": "Elbow",
+        "text": "With the shoulder it forms a two-link chain solved in closed form with the law of cosines, in the elbow-up branch."
+      },
+      "wrist": {
+        "title": "Wrist pitch and roll",
+        "text": "Holds the tool at a chosen angle, here pointing down for a ground pickup."
+      },
+      "gripper": {
+        "title": "Tool point",
+        "text": "The point the kinematics place in space. Its position is shown live in the readout."
+      }
+    },
+    "stations": {
+      "overview": {
+        "caption": "I derive the arm's requirements from the ERC rules, compute forward and inverse kinematics in MATLAB, and develop the assemblies in SolidWorks. The team's arm is preparing for ERC 2027."
+      },
+      "side": {
+        "caption": "Side elevation: the shoulder, elbow and wrist work in one vertical plane, which is why the reach problem reduces to a planar two-link solution."
+      },
+      "top": {
+        "caption": "Plan view with the reachable workspace of the illustrative arm. On the real arm a workspace study like this sets link lengths and pickup distances."
+      },
+      "wrist": {
+        "caption": "Wrist and gripper. Run the rock pickup to see an approach, grasp, lift and stow sequence planned by inverse kinematics."
+      }
+    },
+    "fallback": ""
   }
 }

@@ -4,7 +4,7 @@ import { METADATA_BASE } from '@/lib/site-url';
 export const dynamic = 'force-static';
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = METADATA_BASE.href.replace(/\/$/, '');
-  const pages = ['/', '/projects/', '/experience/', '/about/', '/cv/'];
+  const pages = ['/', '/projects/', '/experience/', '/about/', '/cv/', '/recruiter/'];
   const roles = getExperiencePages().map((e) => (e.slug === 'khutwa' ? '/khutwa/' : `/experience/${e.slug}/`));
   return [...pages, ...getProjects().map((p) => `/projects/${p.slug}/`), ...roles].map((u) => ({ url: base + u }));
 }

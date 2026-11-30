@@ -1,0 +1,112 @@
+/**
+ * Environment 05: mechanical systems and energy conversion. Compressed-air engine.
+ * Slider-crank geometry from the September report (bore 50.33 mm, crank radius
+ * 15 mm, rod 66.67 mm). Torque is computed here from that geometry with the report's
+ * own ideal model: full supply pressure on the piston for the whole stroke, no losses.
+ */
+import * as THREE from 'three';
+import { createEnv, wireSelection, SceneController } from '../env';
+import { buildEngine } from '../models';
+import { flowLines, flowMaterial } from '../flow';
+import type { ViewMode } from '../ink';
+
+export async function mount(host: HTMLElement): Promise<SceneController> {
+  const env = createEnv(host, {
+    palette: 'bone',
+    grid: { size: 8, divisions: 40, y: -0.55 },
+    stations: [
+      { id: 'overview', label: 'Overview', pos: [3.2, 2.0, 4.0], target: [0, 0.5, 0] },
+      { id: 'cutaway', label: 'Cutaway', pos: [0.05, 0.6, 3.0], target: [0, 0.55, 0] },
+      { id: 'valves', label: 'Valve train', pos: [1.4, 1.9, 1.4], target: [0, 1.1, 0] },
+      { id: 'crank', label: 'Crank and flywheel', pos: [1.3, 0.0, -2.2], target: [0, 0.05, 0] },
+    ],
+    minDistance: 1.0, maxDistance: 8,
+  });
+  const { stage, palette } = env;
+  const eng = buildEngine(palette);
+  stage.scene.add(eng.asm.root);
+  eng.asm.setMode('solid');
+  const sel = wireSelection(env, eng.asm);
+
+  const mm = 0.01;
+  const deck = eng.r + eng.l + 25;
+  const inFlow = flowMaterial('#4f86b8', 14, 1, 0.45);
+  const exFlow = flowMaterial('#8e9196', 14, 0.9, 0.45);
+  const inlet = flowLines([[new THREE.Vector3(0, (deck + 30) * mm, -0.7), new THREE.Vector3(0, (deck + 8) * mm, -0.5), new THREE.Vector3(0, (deck + 8) * mm, -0.12), new THREE.Vector3(0, (deck - 4) * mm, -0.12), new THREE.Vector3(0, (deck - 20) * mm, 0)]], inFlow);
+  const exhaust = flowLines([[new THREE.Vector3(0, (deck - 20) * mm, 0), new THREE.Vector3(0, (deck - 4) * mm, 0.12), new THREE.Vector3(0, (deck + 8) * mm, 0.12), new THREE.Vector3(0, (deck + 8) * mm, 0.5), new THREE.Vector3(0, (deck + 30) * mm, 0.7)]], exFlow);
+  stage.scene.add(inlet, exhaust);
+
+  let theta = 0, rpm = 60, pressureBar = 3, explode = 0, playing = !stage.reduced, showAir = true;
+  const A = Math.PI * (eng.bore / 1000) ** 2 / 4; // m^2
+  const torqueAt = (th: number) => {
+    // instantaneous torque = F r sin(th) (1 + r cos th / sqrt(l^2 - r^2 sin^2 th)), during the power stroke only
+    const r = eng.r / 1000, l = eng.l / 1000;
+    const F = pressureBar * 1e5 * A;
+    const s = Math.sin(th), c = Math.cos(th);
+    const m = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    if (m > Math.PI) return 0;
+    return F * r * s * (1 + (r * c) / Math.sqrt(l * l - r * r * s * s));
+  };
+  stage.onFrame(({ dt, t }) => {
+    if (playing) theta += dt * (rpm / 60) * Math.PI * 2 * 0.35;
+    eng.setAngle(theta);
+    eng.asm.setExplode(explode);
+    const m = ((theta % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    inlet.visible = showAir && m < Math.PI && explode < 0.05;
+    exhaust.visible = showAir && m >= Math.PI && explode < 0.05;
+    inFlow.uniforms.uTime.value = t * 2.2; exFlow.uniforms.uTime.value = t * 2.2;
+  });
+  stage.start();
+
+  let cut = false;
+  const ctl: SceneController = {
+    stage,
+    controls: [
+      { id: 'view', label: 'View', kind: 'mode', value: 'solid', options: [{ id: 'solid', label: 'Solid' }, { id: 'line', label: 'Wireframe' }, { id: 'mesh', label: 'Mesh' }] },
+      { id: 'play', label: 'Run', kind: 'toggle', value: playing },
+      { id: 'angle', label: 'Crank angle', kind: 'slider', min: 0, max: 360, step: 1, value: 0, unit: '°' },
+      { id: 'pressure', label: 'Supply pressure', kind: 'slider', min: 1, max: 5, step: 0.1, value: pressureBar, unit: 'bar' },
+      { id: 'air', label: 'Air path (illustrative)', kind: 'toggle', value: true },
+      { id: 'cutaway', label: 'Cutaway cylinder', kind: 'toggle', value: false },
+      { id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
+    ],
+    stations: env.stations,
+    hotspots: Object.entries(eng.anchors).map(([id, p]) => ({ id, at: () => p })),
+    set: (id, v) => {
+      if (id === 'view') eng.asm.setMode(v as ViewMode);
+      if (id === 'play') playing = !!v;
+      if (id === 'angle') { playing = false; theta = (Number(v) * Math.PI) / 180; }
+      if (id === 'pressure') pressureBar = Number(v);
+      if (id === 'air') showAir = !!v;
+      if (id === 'cutaway') { cut = !!v; ['cylinder', 'head'].forEach((k) => { const p = eng.asm.find(k); if (p) p.fill(cut ? 0.08 : k === 'cylinder' ? 0.32 : 1); }); }
+      if (id === 'explode') explode = Number(v);
+      stage.invalidate();
+    },
+    goTo: (id) => { env.goTo(id); if (id === 'cutaway') ctl.set('cutaway', true); if (id === 'overview') ctl.set('cutaway', false); },
+    readout: () => {
+      const deg = ((((theta * 180) / Math.PI) % 360) + 360) % 360;
+      const { x } = eng.kinematics(theta);
+      const disp = eng.r + eng.l - x;
+      return [
+        ['Crank angle', `${deg.toFixed(0)}° from top dead centre`],
+        ['Piston travel', `${disp.toFixed(1)} mm of 30.0 mm`],
+        ['Instantaneous torque', `${torqueAt(theta).toFixed(2)} N·m at ${pressureBar.toFixed(1)} bar`],
+        ['Basis', 'calculated, ideal model, upper bound'],
+      ];
+    },
+    onSelect: env.onSelect, parts: sel.parts, select: sel.select,
+    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch,
+  };
+  return ctl;
+}
+
+/** Ideal instantaneous torque curve for the published geometry, used by the 2D chart. */
+export function torqueCurve(pressureBar: number, bore = 50.33, r = 15, l = 66.67, n = 72) {
+  const A = Math.PI * (bore / 1000) ** 2 / 4, rr = r / 1000, ll = l / 1000, F = pressureBar * 1e5 * A;
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const th = (i / n) * Math.PI * 2;
+    const s = Math.sin(th), c = Math.cos(th);
+    const T = th > Math.PI ? 0 : F * rr * s * (1 + (rr * c) / Math.sqrt(ll * ll - rr * rr * s * s));
+    return [th * 180 / Math.PI, T] as [number, number];
+  });
+}

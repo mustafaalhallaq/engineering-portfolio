@@ -670,5 +670,76 @@
       "caption": "Von Mises stress under the pressure load mapped from Fluent.",
       "source": "Research report, p. 39"
     }
+  },
+  "environment": {
+    "scene": "aero",
+    "kicker": "Environment 01 · Aerospace and computational engineering",
+    "intro": "Rotate the flying wing, cut through its root section, and switch between the solid, wireframe and mesh views. Each camera view pairs the model with the matching ANSYS result from the study.",
+    "basis": [
+      {
+        "kind": "parametric",
+        "text": "Generated from the NACA 4412 equations, the 445.40 mm root chord, the 1500 mm tip plane and the 890.79 mm body chord in the report."
+      },
+      {
+        "kind": "illustrative",
+        "text": "Tip chord, sweep and winglets are approximated from the CAD views. Airflow lines, the pressure shading, the mode-shape playback and the morphing animation are drawing aids, not solver output."
+      },
+      {
+        "kind": "actual",
+        "text": "Images marked Actual result are my ANSYS Fluent and Mechanical results."
+      }
+    ],
+    "hotspots": {
+      "root": {
+        "title": "Root section",
+        "text": "NACA 4412 with a chord of about 445.40 mm. Using the same section family for the wing and the body keeps the junction smooth.",
+        "evidence": "reported"
+      },
+      "tip": {
+        "title": "Tip plane, 1500 mm from the root",
+        "text": "A loft between the root and the tip planes gives a tapered wing with no control-surface breaks, which is the starting point for a morphing wing.",
+        "evidence": "reported"
+      },
+      "body": {
+        "title": "Central body",
+        "text": "The same airfoil scaled to an 890.79 mm chord and 109.02 mm thickness, lofted over 100 mm.",
+        "evidence": "reported"
+      },
+      "le": {
+        "title": "Leading edge",
+        "text": "The pathlines show stagnation along the leading edge and acceleration over the upper surface, with no large separated region at 50 m/s.",
+        "evidence": "simulated"
+      },
+      "fin": {
+        "title": "Fin",
+        "text": "Part of the CAD configuration. The study analyses one fixed geometry; it does not model a morphing mechanism."
+      }
+    },
+    "stations": {
+      "overview": {
+        "caption": "At 50 m/s the configuration produced a lift coefficient of 0.934 and a drag coefficient of 0.0276, a lift-to-drag ratio of about 33.8.",
+        "evidence": "simulated",
+        "figure": "morphing-uav-wing/velocity-pathlines",
+        "figureCaption": "Pathlines coloured by velocity, ANSYS Fluent."
+      },
+      "section": {
+        "caption": "Root section drawing: NACA 4412 outline in vermilion, chord line and mean camber line dashed, root chord dimensioned.",
+        "evidence": "reported",
+        "figure": "morphing-uav-wing/naca4412-root",
+        "figureCaption": "The root section in my SolidWorks model."
+      },
+      "flow": {
+        "caption": "The moving lines only suggest the flow direction. The real pressure field, imported into ANSYS Mechanical as the structural load, is shown beside it.",
+        "figure": "morphing-uav-wing/pressure-pathlines",
+        "figureCaption": "Pressure-coloured pathlines, ANSYS Fluent."
+      },
+      "structure": {
+        "caption": "Mode shapes play back slowly with exaggerated amplitude. The frequencies in the readout are the modal analysis results; the first is 12.855 Hz.",
+        "evidence": "simulated",
+        "figure": "morphing-uav-wing/mode-01",
+        "figureCaption": "Mode 1, first wing bending, ANSYS Mechanical."
+      }
+    },
+    "fallback": "morphing-uav-wing/velocity-pathlines"
   }
 }

@@ -58,7 +58,9 @@
     <h2>New project</h2>
     <div class="row"><input type="text" id="newSlug" placeholder="slug, e.g. wind-tunnel-rig" style="flex:1"><button id="create">Create draft</button></div>
     <h2>Site</h2>
-    <div class="row"><button data-open="site">Name, intro, contact</button><button data-open="profile">Experience, awards, skills</button></div>
+    <div class="row"><button data-open="site">Name, intro, contact</button><button data-open="profile">Experience, awards, skills</button><button data-open="home">Home page chapters</button></div>
+    <div class="row" id="expButtons" style="margin-top:6px"></div>
+    <p class="small">Each project and role can carry an <span class="mono">environment</span> block: the 3D scene, its markers, camera-view captions and the result image for each view. See docs/V2-ENVIRONMENTS.md.</p>
   </aside>
   <section class="pane">
     <div class="tabs" role="tablist">
@@ -149,6 +151,8 @@ function render() {
   const sel = $('#mSlug'), keep = sel.value;
   sel.innerHTML = S.projects.map((p) => `<option>${p.json.slug}</option>`).join('');
   if (keep) sel.value = keep;
+  $('#expButtons').innerHTML = '';
+  (S.experience || []).forEach((x) => { const b = document.createElement('button'); b.textContent = `Role: ${x.json.organisation}`; b.onclick = () => { current = { kind: 'experience', file: x.file }; showEditor(`experience/${x.file}`, x.json); }; $('#expButtons').appendChild(b); });
   $('#cvInfo').textContent = `Current: ${S.site.cv}, revised ${S.site.cvUpdated}`;
   renderMedia();
 }
@@ -180,6 +184,7 @@ $('#save').onclick = async () => {
   let data; try { data = JSON.parse($('#json').value); } catch (e) { return msg('Invalid JSON: ' + e.message, false); }
   try {
     if (current.kind === 'project') await call('PUT', `/api/project/${current.file}`, data);
+    else if (current.kind === 'experience') await call('PUT', `/api/experience/${current.file}`, data);
     else await call('PUT', `/api/${current.kind}`, data);
     msg('Saved. Run Check content before building.'); await load();
   } catch (e) { msg(e.message, false); }

@@ -108,6 +108,22 @@ for (const f of files) {
   for (const d of p.documents ?? []) if (d.href && d.href.startsWith('/') && !publicFile(d.href)) err(f, `document ${d.href} is missing from public/`);
   scanText(f, p);
 }
+// v2 environments, home chapters and role pages
+const SCENES = ['aero', 'rover', 'motorsport', 'gripper', 'engine', 'bim'];
+function checkEnv(file, env) {
+  if (!env) return;
+  if (!SCENES.includes(env.scene)) err(file, `environment.scene "${env.scene}" is not one of ${SCENES.join(', ')}`);
+  if (!env.basis?.length) err(file, 'environment.basis must say what the 3D model is (parametric, illustrative or actual)');
+  for (const [id, st] of Object.entries(env.stations ?? {})) if (st.figure && !manifest[st.figure]) err(file, `environment.stations.${id}.figure "${st.figure}" is not in the media manifest`);
+  if (env.fallback && !manifest[env.fallback]) err(file, `environment.fallback "${env.fallback}" is not in the media manifest`);
+}
+for (const [f, p] of projects) checkEnv(f, p.environment);
+const home = rd('content/home.json');
+scanText('home.json', home);
+for (const c of home.chapters ?? []) if (c.project && !projects.some(([, p]) => p.slug === c.project)) err('home.json', `chapter ${c.id} points to missing project ${c.project}`);
+for (const f of fs.readdirSync(path.join(ROOT, 'content', 'experience')).filter((x) => x.endsWith('.json') && !x.startsWith('_'))) {
+  const e = rd(`content/experience/${f}`); scanText(f, e); checkEnv(f, e.environment);
+}
 const live = projects.filter(([, p]) => !p.draft);
 const slugs = new Set(projects.map(([, p]) => p.slug));
 for (const [f, p] of projects) for (const r of p.related ?? []) if (!slugs.has(r)) err(f, `related project "${r}" does not exist`);

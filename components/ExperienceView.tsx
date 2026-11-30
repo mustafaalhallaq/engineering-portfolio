@@ -3,6 +3,9 @@ import type { ExperiencePage } from '@/lib/types';
 import { md } from '@/lib/markdown';
 import { media } from '@/lib/media';
 import Gallery, { type GalleryItem } from './Gallery';
+import Environment from './v2/Environment';
+import KhutwaEnvironment from './v2/KhutwaEnvironment';
+import { envFigures } from '@/lib/v2/content';
 
 /** Renders a role page from content/experience/<slug>.json. Used for Epsilon, Khutwa and future roles. */
 export default function ExperienceView({ e, eyebrow }: { e: ExperiencePage; eyebrow: string }) {
@@ -10,13 +13,16 @@ export default function ExperienceView({ e, eyebrow }: { e: ExperiencePage; eyeb
     const m = media(f.src);
     return { src: m.src, srcSet: m.srcSet, width: m.width, height: m.height, alt: f.alt, caption: f.caption, source: f.source, credit: f.credit, num: String(i + 1) };
   });
+  const H = e.environment || e.slug === 'khutwa' ? 'p' : 'h1';
   return (
     <>
-      <section className="border-b border-line">
+      {e.environment && <Environment env={e.environment} title={e.organisation} number={e.kind === 'venture' ? '07' : '06'} next="summary" {...envFigures(e.environment)} />}
+      {!e.environment && e.slug === 'khutwa' && <KhutwaEnvironment />}
+      <section id="summary" className="scroll-mt-20 border-b border-line">
         <div className="wrap grid gap-10 pb-14 pt-14 sm:pt-20 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="mono m-0 text-muted">{eyebrow} · {e.period}</p>
-            <h1 className="display mt-4 text-[clamp(2.4rem,1.5rem+3.6vw,4.6rem)]">{e.organisation}</h1>
+            <H className="display mt-4 text-[clamp(2.4rem,1.5rem+3.6vw,4.6rem)]">{e.organisation}</H>
             <p className="mt-4 text-[1.15rem] text-ink-2 [font-stretch:104%]">{e.title}</p>
             <p className="lead mt-6 max-w-[50ch]">{e.lead}</p>
           </div>

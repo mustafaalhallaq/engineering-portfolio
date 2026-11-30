@@ -1,0 +1,80 @@
+{
+  "hero": {
+    "kicker": "Mechanical engineering · Al Hussein Technical University, Amman",
+    "line": "Aerodynamics, structures and the work in between. This page is a drawing office: scroll, and each project is drawn, assembled and set in motion.",
+    "titleBlock": [
+      ["Drawn by", "Mustafa Alhallaq"],
+      ["Discipline", "Mechanical engineering"],
+      ["Degree", "B.Sc., GPA 3.70 / 4.00"],
+      ["Graduation", "Expected June 2027"]
+    ]
+  },
+  "chapters": [
+    {
+      "id": "aero",
+      "num": "01",
+      "kicker": "Aerospace and computational engineering",
+      "project": "morphing-uav-wing",
+      "title": "A wing taken from CAD to CFD to structure",
+      "body": "A tailless flying wing lofted from the NACA 4412 section. I built the geometry, solved the flow in ANSYS Fluent at 50 m/s, and carried the pressure field into static, modal, buckling and harmonic analyses.",
+      "facts": ["Lift coefficient", "Drag coefficient", "First natural frequency"],
+      "cta": "Enter the aerospace environment",
+      "palette": "night"
+    },
+    {
+      "id": "rover",
+      "num": "02",
+      "kicker": "Planetary robotics",
+      "project": "htu-mars-rover-arm",
+      "title": "Designing a robotic arm from the rules backwards",
+      "body": "Mechanical design for the HTU Mars Rover Team's arm subsystem, preparing for the European Rover Challenge 2027: requirements from the rules, kinematics in MATLAB and SolidWorks assemblies. The arm you see is illustrative; the team's design stays private until it is released.",
+      "facts": [],
+      "cta": "Enter the robotics laboratory",
+      "palette": "oxide"
+    },
+    {
+      "id": "motorsport",
+      "num": "03",
+      "kicker": "Motorsport and vehicle engineering",
+      "project": "rc-car",
+      "title": "A two-stage gearbox, sized by hand and built",
+      "body": "A remote-controlled car whose drivetrain we sized with Shigley's methods: gears, shafts, fatigue and bearings, then printed and assembled. The gear train here turns with the design's exact tooth counts.",
+      "facts": ["Gear reduction", "Prototype mass", "Design top speed"],
+      "cta": "Enter the vehicle environment",
+      "palette": "graphite"
+    },
+    {
+      "id": "gripper",
+      "num": "04",
+      "kicker": "Advanced manufacturing and robotics",
+      "project": "adaptive-gripper",
+      "title": "Fingers that bend around the object",
+      "body": "A two-finger gripper with compliant TPU fingers, a synchronising gear pair and a rotation servo, designed for additive manufacturing. A topology study cut the mounting part by about a quarter.",
+      "facts": ["Mounting part, before", "Mounting part, after", "Mass reduction"],
+      "cta": "Enter the manufacturing environment",
+      "palette": "bone"
+    },
+    {
+      "id": "engine",
+      "num": "05",
+      "kicker": "Mechanical systems and energy conversion",
+      "project": "compressed-air-engine",
+      "title": "Compressed air into rotation",
+      "body": "A single-cylinder engine designed, calculated and printed in PLA. The piston, rod and crank move with the design's real proportions, and the torque follows the report's ideal model.",
+      "facts": ["Bore × stroke", "Piston force per bar", "Ideal mean torque per bar"],
+      "cta": "Enter the mechanical systems environment",
+      "palette": "bone"
+    },
+    {
+      "id": "bim",
+      "num": "06",
+      "kicker": "Building engineering and BIM",
+      "experience": "epsilon",
+      "title": "Services that have to fit in the same ceiling",
+      "body": "As an MEP and BIM apprentice at Epsilon Engineers & Architects I model HVAC, plumbing, drainage and fire protection in Revit MEP, run clash detection in Navisworks and check equipment against datasheets. The building shown is generic; no project is shown.",
+      "facts": [],
+      "cta": "Enter the building environment",
+      "palette": "bone"
+    }
+  ]
+}
