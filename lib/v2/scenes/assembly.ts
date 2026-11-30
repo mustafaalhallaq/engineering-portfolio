@@ -182,8 +182,18 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const offset = new THREE.Vector3();
   const sm = THREE.MathUtils.smoothstep;
 
+  // Stop drawing once the scene has settled and nobody has touched the page for a while;
+  // any pointer, key, wheel, touch or scroll picks it up again on the next frame.
+  const SETTLE_AFTER = 6000;
+  let lastInput = performance.now();
+  const onInput = () => { const was = stage.idle; lastInput = performance.now(); if (was) { stage.idle = false; stage.invalidate(); } };
+  const inputEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart', 'resize'] as const;
+  inputEvents.forEach((ev) => window.addEventListener(ev, onInput, { passive: true }));
+
   stage.onFrame(({ t, dt }) => {
     if (!posCurve || !lookCurve || rail.length !== CHAPTERS.length) return;
+    stage.idle = shown === progress && introDraw >= 1 && performance.now() - lastInput > SETTLE_AFTER
+      && stage.pointer.distanceTo(stage.pointerTarget) < 1e-3;
     if (!Number.isFinite(shown)) shown = progress;
     shown += (progress - shown) * (stage.reduced || dt === 0 ? 1 : 1 - Math.pow(0.0006, dt));
     if (Math.abs(progress - shown) < 1e-4) shown = progress;
@@ -247,6 +257,6 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
     /** Free screen area per chapter, measured by the page from its text layout. */
     setFrames: (f: Rect[]) => { frames = f; build(); },
     onLabels: (fn: (l: HomeLabel[]) => void) => { labelFn = fn; },
-    dispose: () => { labelFn = null; stage.dispose(); },
+    dispose: () => { labelFn = null; inputEvents.forEach((ev) => window.removeEventListener(ev, onInput)); stage.dispose(); },
   };
 }

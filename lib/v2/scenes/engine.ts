@@ -57,6 +57,33 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     inFlow.uniforms.uTime.value = t * 2.2; exFlow.uniforms.uTime.value = t * 2.2;
   });
   env.busy(() => playing);
+
+  // The energy conversion end: the generator's indicator LED (illustrative), lit with the
+  // power stroke while the engine runs. Its brightness follows the live torque curve.
+  const gen = eng.asm.find('generator');
+  const led = new THREE.Group();
+  if (gen) {
+    const gb = new THREE.Box3().setFromObject(gen.group);
+    const gc = gb.getCenter(new THREE.Vector3());
+    const at = new THREE.Vector3(gc.x + 0.16, gb.min.y + 0.05, gb.max.z + 0.14);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), new THREE.MeshBasicMaterial({ color: palette.accent }));
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshBasicMaterial({ color: palette.accent, transparent: true, opacity: 0, depthWrite: false }));
+    const legs = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(gc.x + 0.02, gb.min.y + 0.06, gb.max.z), new THREE.Vector3(at.x - 0.02, at.y + 0.01, at.z - 0.02),
+      new THREE.Vector3(gc.x + 0.06, gb.min.y + 0.04, gb.max.z), new THREE.Vector3(at.x + 0.01, at.y - 0.01, at.z - 0.02),
+    ].map((v) => v.sub(at))), new THREE.LineBasicMaterial({ color: palette.ink, transparent: true, opacity: 0.7 }));
+    led.add(core, halo, legs); led.position.copy(at);
+    eng.asm.root.add(led);
+    const peak = () => { let m = 0; for (let i = 0; i <= 60; i++) m = Math.max(m, torqueAt((i / 60) * Math.PI)); return m || 1; };
+    let pk = peak(), lastP = pressureBar;
+    stage.onFrame(() => {
+      if (lastP !== pressureBar) { lastP = pressureBar; pk = peak(); }
+      const k = playing ? Math.max(0.12, torqueAt(theta) / pk) : 0.08;
+      (core.material as THREE.MeshBasicMaterial).color.set(palette.accent).lerp(new THREE.Color(palette.paper), 0.75 * (1 - k));
+      (halo.material as THREE.MeshBasicMaterial).opacity = 0.35 * k;
+      led.visible = explode < 0.05;
+    });
+  }
   env.setBounds(eng.asm.root);
   stage.start();
 

@@ -267,6 +267,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
    * input and pick up again on the next pointer move, touch, key or scroll.
    */
   const PAUSE_AFTER = 15000;
+  const debug = /[?&]debug\b/.test(location.search);
   let lastActive = performance.now();
   const wake = () => { const was = performance.now() - lastActive >= PAUSE_AFTER; lastActive = performance.now(); if (was) stage.invalidate(); };
   const wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'] as const;
@@ -324,6 +325,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     // Render only while something moves: a flight, damping, or an animation a scene reports.
     const awake = performance.now() - lastActive < PAUSE_AFTER;
     stage.idle = !flight && !follow && !changed && !(awake && busy.some((f) => f()));
+    if (debug) (window as unknown as { __env?: object }).__env = { flight: !!flight, follow, changed, awake, busy: busy.map((f) => f()), dirty: (stage as unknown as { dirty: boolean }).dirty, w: stage.width, h: stage.height };
   });
 
   // Keyboard orbit when the canvas wrapper has focus

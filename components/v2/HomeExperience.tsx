@@ -45,6 +45,8 @@ function frameFor(id: string, W: number, H: number): Rect {
   const copy = sec.querySelector('.chapter-copy') as HTMLElement | null;
   if (!copy) return { top: header, right: 24, bottom: 40, left: 24 };
   const r = copy.getBoundingClientRect();
+  // a phone held sideways: text on the left, exhibit beside it
+  if (H < 520 && W > H) return { top: header + 8, right: 16, bottom: 16, left: Math.min(W * 0.6, r.right + 16) };
   if (mobile || W < 900) {
     return { top: header + 42, right: 10, bottom: Math.min(H * 0.6, Math.max(H * 0.36, r.height + 16)), left: 10 };
   }

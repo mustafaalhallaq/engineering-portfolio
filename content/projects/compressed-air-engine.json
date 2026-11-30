@@ -243,7 +243,7 @@
       },
       {
         "kind": "illustrative",
-        "text": "Head, valves, camshaft, timing belt, flywheel, generator, frame and base plate are simplified shapes, and the air path is an illustration."
+        "text": "Head, valves, camshaft, timing belt, flywheel, generator and its indicator LED, frame and base plate are simplified shapes, and the air path is an illustration. The LED brightens with the calculated torque only to show where the energy goes; the electrical output was not measured."
       },
       {
         "kind": "actual",
