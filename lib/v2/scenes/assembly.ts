@@ -184,7 +184,7 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
 
   // Stop drawing once the scene has settled and nobody has touched the page for a while;
   // any pointer, key, wheel, touch or scroll picks it up again on the next frame.
-  const SETTLE_AFTER = 6000;
+  const SETTLE_AFTER = 3500;
   let lastInput = performance.now();
   const onInput = () => { const was = stage.idle; lastInput = performance.now(); if (was) { stage.idle = false; stage.invalidate(); } };
   const inputEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart', 'resize'] as const;
