@@ -90,10 +90,20 @@ names, file paths or company names appear in the `asset` and `extras` fields.
   others live in the Technical drawer. Keep explore labels to one or two words.
 * **Grounds** (`lib/v2/stagecraft.ts`). Each scene stands on its own surface through the
   `ground` option of `createEnv`: `tunnel`, `terrain`, `track`, `printbed`, `bench`,
-  `site`, with an optional contact shadow.
+  `site`, with an optional contact shadow. Grounds take the palette's paper colour so
+  grid lines fade into the sheet instead of ending at an edge.
 * **Idle rendering.** A scene that animates on its own must call `env.busy(() => …)`
   with a test that is true while it moves; otherwise the render loop stops drawing when
-  nothing changes.
+  nothing changes. Even busy scenes pause after 15 s without input (`PAUSE_AFTER` in
+  `lib/v2/env.ts`) and resume on the next pointer, key, wheel, touch or scroll. The home
+  scene stops once the camera has settled and nothing has been touched for 3.5 s.
+  Add `?debug` to an environment URL to expose the loop's state as `window.__env`.
+* **Opening.** `components/v2/HeroDrawing.tsx` is a server-rendered SVG of the wing's
+  root section, so the title sheet shows an engineering drawing at first paint. It fades
+  out once the 3D stage is ready (`.home.has-stage`) and stays when WebGL is unavailable.
+* **Khutwa.** `components/v2/KhutwaMap.tsx` is a conceptual ecosystem drawing, not a
+  product screen. No logo, interface or internal material may be added without the
+  co-founders' permission.
 * **Home.** `components/v2/HomeExperience.tsx` measures where each chapter's text sits
   (`frameFor`) and the home scene (`lib/v2/scenes/assembly.ts`) fits each exhibit into
   the rest of the screen. Chapters alternate sides with `data-side`. Dimension labels on
