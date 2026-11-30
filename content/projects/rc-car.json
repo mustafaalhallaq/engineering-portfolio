@@ -1,0 +1,564 @@
+{
+  "slug": "rc-car",
+  "number": "03",
+  "title": "Remote-controlled car: drivetrain design, analysis and prototype",
+  "shortTitle": "Remote-controlled car",
+  "summary": "A 1 kg rear-wheel-drive car with a two-stage compound spur gearbox and rack-and-pinion steering, taken from vehicle-dynamics sizing through gear, shaft, bearing and fatigue checks to a working prototype.",
+  "categories": [
+    "Mechanical design",
+    "Machine design",
+    "Manufacturing"
+  ],
+  "status": "completed",
+  "featured": true,
+  "order": 3,
+  "layout": "drawing",
+  "period": "Spring 2026",
+  "context": "Machine Design course project, HTU. Instructors: Dr Firas Jarrar and Eng. Laith Tuffaha.",
+  "cover": {
+    "src": "rc-car/cad-assembly",
+    "alt": "SolidWorks render of the red 3D-printed RC car with rear wing, gearbox at the rear and black wheels.",
+    "caption": "Final SolidWorks assembly.",
+    "source": "Machine Design Report, p. 11, Fig. 1"
+  },
+  "myRole": "One of four team members. The design, calculations and build shown here are the team's shared work; the report does not assign sections to individuals.",
+  "team": [
+    {
+      "name": "Mustafa Alhallaq and three classmates"
+    }
+  ],
+  "supervisors": [
+    "Dr Firas Jarrar",
+    "Eng. Laith Tuffaha"
+  ],
+  "tools": [
+    "SolidWorks",
+    "Shigley's design methods",
+    "Bambu Studio",
+    "FDM (PLA)",
+    "SLA (grey resin)"
+  ],
+  "keyFacts": [
+    {
+      "label": "Gear reduction",
+      "value": "3.15 : 1",
+      "evidence": "calculated",
+      "note": "34/18 × 30/18"
+    },
+    {
+      "label": "Design top speed",
+      "value": "8",
+      "unit": "m/s",
+      "evidence": "design target",
+      "note": "Not measured on the prototype"
+    },
+    {
+      "label": "Prototype mass",
+      "value": "1.064",
+      "unit": "kg",
+      "evidence": "measured",
+      "note": "Design value 1.0 kg"
+    },
+    {
+      "label": "Wheel diameter",
+      "value": "65",
+      "unit": "mm",
+      "evidence": "reported"
+    },
+    {
+      "label": "Gearbox envelope",
+      "value": "78.5 × 47 × 35",
+      "unit": "mm",
+      "evidence": "reported",
+      "note": "From the CAD drawing; limit 80 × 60 × 50 mm"
+    },
+    {
+      "label": "Shaft fatigue factor of safety",
+      "value": "33.2",
+      "evidence": "calculated",
+      "note": "Modified Goodman, shaft B"
+    }
+  ],
+  "sections": [
+    {
+      "id": "brief",
+      "heading": "Brief and constraints",
+      "lead": "The brief was a durable toy car for children over eight, inside a sheet of A4 in plan, under 2 kg, reaching 6 to 8 m/s within five seconds.",
+      "body": "We chose a single-motor rear-wheel-drive layout so that the motor, gearbox, shafts and bearings could be packaged together at the back, leaving the front wheels to steer only. That kept the drivetrain short and gave a clean load path for the gear and shaft calculations.",
+      "details": [
+        {
+          "title": "Design constraint check",
+          "table": {
+            "head": [
+              "Requirement",
+              "Limit",
+              "Design value"
+            ],
+            "rows": [
+              [
+                "Overall length",
+                "≤ 297 mm",
+                "287.65 mm"
+              ],
+              [
+                "Overall width",
+                "≤ 210 mm",
+                "157 mm"
+              ],
+              [
+                "Overall height",
+                "≤ 150 mm",
+                "46.5 mm"
+              ],
+              [
+                "Vehicle mass",
+                "≤ 2.0 kg",
+                "1.0 kg (measured 1.064 kg)"
+              ],
+              [
+                "Top speed",
+                "6 to 8 m/s",
+                "8 m/s (design target)"
+              ],
+              [
+                "Wheel diameter",
+                "60 to 70 mm",
+                "65 mm"
+              ],
+              [
+                "Steering angle",
+                "≥ 60°",
+                "60°"
+              ],
+              [
+                "Gearbox",
+                "≤ 80 × 60 × 50 mm",
+                "78.5 × 47 × 35 mm"
+              ],
+              [
+                "Motor torque",
+                "≥ 0.1 N·m",
+                "0.1564 N·m"
+              ],
+              [
+                "Static factor of safety",
+                "≥ 2.0",
+                "14.1 (chassis hand check)"
+              ],
+              [
+                "Shaft fatigue factor of safety",
+                "≥ 1.5",
+                "33.2"
+              ]
+            ],
+            "caption": "Machine Design Report, p. 6, Table 1."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sizing",
+      "heading": "Sizing the drivetrain",
+      "body": "Speed and acceleration targets set the tractive force, which set the wheel torque and the gear ratio. With a 1000 KV motor on a 7.4 V pack, the no-load motor speed is about 7400 rpm. Reaching 8 m/s on 65 mm wheels needs about 2351 rpm at the wheel, so the reduction is about 3.15:1, which we split into an 18/34 stage and an 18/30 stage.\n\nWe sized everything for a 3° incline as the conservative case: 2.41 N of tractive force, 0.0783 N·m at the wheel and about 24 W of input power at 80 % drivetrain efficiency. Aerodynamic drag was neglected at this scale.",
+      "details": [
+        {
+          "title": "Tractive force and power",
+          "equations": [
+            {
+              "tex": "a = \\frac{V_{max}}{t} = \\frac{8}{5} = 1.6\\ \\text{m/s}^2"
+            },
+            {
+              "tex": "F_t = ma + C_{rr} mg\\cos\\theta + mg\\sin\\theta = 1.6 + 0.294 + 0.514 = 2.408\\ \\text{N} \\quad (\\theta = 3^\\circ)"
+            },
+            {
+              "tex": "P_{in} = \\frac{F_t V_{max}}{\\eta} = \\frac{2.408 \\times 8}{0.80} = 24.08\\ \\text{W}"
+            },
+            {
+              "tex": "T_{out} = F_t r = 2.408 \\times 0.0325 = 0.0783\\ \\text{N·m}"
+            }
+          ],
+          "body": "Assumptions: m = 1 kg, C_rr = 0.03, r = 32.5 mm, η = 0.80. The flat-road case gives 1.894 N, 18.94 W and 0.0616 N·m."
+        },
+        {
+          "title": "Gear ratio",
+          "equations": [
+            {
+              "tex": "N_{wheel} = \\frac{60\\,V_{max}}{\\pi D} = \\frac{60 \\times 8}{\\pi \\times 0.065} \\approx 2350.8\\ \\text{rpm}"
+            },
+            {
+              "tex": "GR = \\frac{K_v V_b}{N_{wheel}} = \\frac{1000 \\times 7.4}{2350.8} \\approx 3.15 \\qquad GR_{total} = \\frac{34}{18}\\times\\frac{30}{18} = 3.15"
+            }
+          ],
+          "body": "The no-load speed overstates the loaded motor speed, so 8 m/s is an upper design target. We did not measure top speed or acceleration on the prototype."
+        }
+      ]
+    },
+    {
+      "id": "gearbox",
+      "heading": "Two-stage compound gearbox",
+      "lead": "Module 1 mm, 20° pressure angle, 15 mm face width. Gear 1 and pinion 2 are printed as one compound part on the intermediate shaft.",
+      "body": "Drag the speed control or select a shaft to follow speed and torque through the train. Values come from the gear tables in the report, using the 19.26 W incline case.",
+      "widget": "gear-train",
+      "figures": [
+        {
+          "src": "rc-car/drawing-compound-gear",
+          "alt": "Engineering drawing of the compound gear with 34 and 18 teeth.",
+          "caption": "Compound part: gear 1 (34 teeth) and pinion 2 (18 teeth).",
+          "source": "Machine Design Report, p. 58, Fig. 14"
+        },
+        {
+          "src": "rc-car/drawing-pinion-1",
+          "alt": "Engineering drawing of the 18-tooth input pinion.",
+          "caption": "Pinion 1, 18 teeth.",
+          "source": "Machine Design Report, p. 58, Fig. 15"
+        },
+        {
+          "src": "rc-car/drawing-gear-2",
+          "alt": "Engineering drawing of the 30-tooth output gear.",
+          "caption": "Gear 2, 30 teeth.",
+          "source": "Machine Design Report, p. 59, Fig. 16"
+        },
+        {
+          "src": "rc-car/drawing-gearbox",
+          "alt": "Drawing of the gearbox housing and cover with bearing holes.",
+          "caption": "Gearbox housing and cover, 78.5 × 47 × 35 mm.",
+          "source": "Machine Design Report, p. 57, Fig. 13"
+        }
+      ],
+      "figureLayout": "grid",
+      "details": [
+        {
+          "title": "Interference check",
+          "body": "For 20° full-depth teeth, the minimum pinion tooth count that avoids involute interference is:",
+          "equations": [
+            {
+              "tex": "N_{p,min} = \\frac{2k}{(1+2m_G)\\sin^2\\phi}\\left[m_G + \\sqrt{m_G^2 + (1+2m_G)\\sin^2\\phi}\\right]"
+            },
+            {
+              "tex": "\\text{Stage 1: } m_G = 1.889 \\Rightarrow N_{p,min} = 14.03 \\to 15 < 18 \\qquad \\text{Stage 2: } m_G = 1.667 \\Rightarrow N_{p,min} = 13.73 \\to 14 < 18"
+            }
+          ]
+        },
+        {
+          "title": "Mesh loads",
+          "table": {
+            "head": [
+              "Parameter",
+              "Pinion 1 / Gear 1",
+              "Pinion 2 / Gear 2"
+            ],
+            "rows": [
+              [
+                "Speed ratio",
+                "1.889",
+                "1.667"
+              ],
+              [
+                "Centre distance",
+                "26 mm",
+                "24 mm"
+              ],
+              [
+                "Contact ratio",
+                "2.59",
+                "2.48"
+              ],
+              [
+                "Pitch-line velocity",
+                "6.97 m/s",
+                "3.69 m/s"
+              ],
+              [
+                "Tangential load",
+                "2.76 N",
+                "5.22 N"
+              ],
+              [
+                "Radial load",
+                "1.01 N",
+                "1.90 N"
+              ]
+            ],
+            "caption": "Machine Design Report, p. 24, Table 3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "shafts",
+      "heading": "Shafts, stresses and bearings",
+      "tone": "inset",
+      "body": "Shaft B carries both gear 1 and pinion 2, so it is the critical shaft. The interactive diagram rebuilds its shear force and bending moment from the bearing reactions in the report; you can switch to the output shaft C for comparison.\n\nBecause the transmitted power is only about 19 W, the stresses are small: 4.48 MPa of bending and 1.91 MPa of torsional shear at the critical section. The 5 mm stainless steel shaft was chosen to match the 625ZZ bearing bore, not because the load demanded it, which is why every margin is large.",
+      "widget": "shaft-loading",
+      "facts": [
+        {
+          "label": "Maximum moment, shaft B",
+          "value": "55.0",
+          "unit": "N·mm",
+          "evidence": "calculated"
+        },
+        {
+          "label": "Static factor of safety, shaft B",
+          "value": "36.7",
+          "evidence": "calculated"
+        },
+        {
+          "label": "Required bearing C₁₀",
+          "value": "37",
+          "unit": "N",
+          "evidence": "calculated",
+          "note": "625ZZ rating 2150 N, 1000 h life"
+        }
+      ],
+      "figures": [
+        {
+          "src": "rc-car/mohr-circle",
+          "alt": "Mohr's circle for the critical section of shaft B.",
+          "caption": "Mohr's circle at the critical section of shaft B.",
+          "source": "Machine Design Report, p. 43, Fig. 7"
+        },
+        {
+          "src": "rc-car/stress-elements",
+          "alt": "Stress element diagrams rotated to principal and maximum shear orientations.",
+          "caption": "Stress elements at 0°, 20.23° and 65.23°.",
+          "source": "Machine Design Report, p. 44, Fig. 8"
+        },
+        {
+          "src": "rc-car/free-body-stages",
+          "alt": "Hand-drawn free-body diagrams of both gear stages.",
+          "caption": "Free-body diagrams of the two stages.",
+          "source": "Machine Design Report, p. 27, Fig. 2"
+        },
+        {
+          "src": "rc-car/shaft-b-layout",
+          "alt": "Hand sketch of shaft B with bearing, pinion and gear positions.",
+          "caption": "Shaft B layout.",
+          "source": "Machine Design Report, p. 31, Fig. 3"
+        }
+      ],
+      "figureLayout": "grid",
+      "details": [
+        {
+          "title": "Mohr's circle for shaft B",
+          "equations": [
+            {
+              "tex": "\\sigma_x = \\frac{32M}{\\pi d^3} = 4.48\\ \\text{MPa} \\qquad \\tau_{xy} = \\frac{16T}{\\pi d^3} = 1.91\\ \\text{MPa}"
+            },
+            {
+              "tex": "\\sigma_{1,2} = \\frac{\\sigma_x}{2} \\pm \\sqrt{\\left(\\frac{\\sigma_x}{2}\\right)^2 + \\tau_{xy}^2} = 2.24 \\pm 2.94 \\Rightarrow 5.18,\\ -0.70\\ \\text{MPa}"
+            },
+            {
+              "tex": "\\theta_p = 20.23^\\circ \\qquad \\tau_{max} = 2.94\\ \\text{MPa}"
+            }
+          ],
+          "body": "d = 5 mm, M = 55.0 N·mm, T = 47.0 N·mm. Stress concentrations at shoulders and couplings were neglected in this preliminary check."
+        },
+        {
+          "title": "Fatigue (modified Goodman)",
+          "equations": [
+            {
+              "tex": "\\frac{1}{n_f} = \\frac{\\sigma'_a}{S_e} + \\frac{\\sigma'_m}{S_{ut}} = \\frac{4.48}{189.1} + \\frac{3.31}{515} = 0.0301 \\Rightarrow n_f = 33.2"
+            }
+          ],
+          "body": "Bending is treated as fully reversed and torque as steady. S_e is the Marin-corrected endurance limit. The margin is large mainly because the loads are small; adding realistic stress-concentration factors would lower it, but not close to the 1.5 requirement."
+        },
+        {
+          "title": "Chassis static check",
+          "equations": [
+            {
+              "tex": "F = 3mg = 29.43\\ \\text{N} \\qquad M_{max} = \\frac{FL}{4} = \\frac{29.43 \\times 255.5}{4} = 1880.8\\ \\text{N·mm}"
+            },
+            {
+              "tex": "\\sigma_{max} = \\frac{Mc}{I} = \\frac{1880.8 \\times 2.25}{1192.2} = 3.55\\ \\text{MPa} \\qquad n = \\frac{50}{3.55} = 14.1"
+            }
+          ],
+          "body": "The 4.5 mm PLA plate is modelled as a simply supported beam between the axles with three times the vehicle weight at mid-span. This is a hand check on a simplified model. It ignores printing anisotropy, holes and impact loads, so it shows that the chassis is not strength-critical rather than giving a precise margin."
+        },
+        {
+          "title": "Bearing life",
+          "equations": [
+            {
+              "tex": "C_{10} = a_f F_D\\left(\\frac{L_D}{L_{10}}\\right)^{1/3} = 1.2(5.00)(235.06)^{1/3} = 37.0\\ \\text{N}"
+            }
+          ],
+          "body": "For a 1000-hour design life, the required rating is far below the 2150 N dynamic rating of the 625ZZ bearing."
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "heading": "Manufacturing and testing",
+      "lead": "The car moved under its own power, the servo steered the front wheels and the resin gears ran without major jamming.",
+      "body": "Body and structural parts were printed in PLA by FDM, with M3 heat-set inserts so the car could be taken apart during testing. The gears were printed in grey resin by SLA for better tooth accuracy. Three 5 mm stainless steel rods run in nine 625ZZ bearings, an MG995 servo drives the rack and pinion, and an ESP32 controls the 30 A ESC.\n\nTesting was functional and qualitative. We did not instrument the car, so top speed, acceleration and efficiency remain calculated values. The finished car weighed 1.064 kg against the 1.0 kg design assumption.",
+      "figures": [
+        {
+          "src": "rc-car/prototype-on-scale",
+          "alt": "The finished red RC car on a digital scale reading 1.064 kg.",
+          "caption": "The finished prototype on the scale: 1.064 kg.",
+          "source": "Machine Design Report, p. 59, Fig. 17"
+        },
+        {
+          "src": "rc-car/drawing-views",
+          "alt": "Multi-view drawing of the final RC car.",
+          "caption": "Multi-view drawing of the final assembly.",
+          "source": "Machine Design Report, p. 56, Fig. 10"
+        },
+        {
+          "src": "rc-car/drawing-dimensions",
+          "alt": "Drawing with overall vehicle dimensions 287.65 by 157 by 46.5 mm.",
+          "caption": "Overall dimensions against the size limit.",
+          "source": "Machine Design Report, p. 56, Fig. 11"
+        },
+        {
+          "src": "rc-car/drawing-shafts",
+          "alt": "Drawing of one 110 mm and two 60 mm stainless steel rods of 5 mm diameter.",
+          "caption": "Shaft drawing.",
+          "source": "Machine Design Report, p. 57, Fig. 12"
+        }
+      ],
+      "figureLayout": "grid",
+      "details": [
+        {
+          "title": "Prototype verification",
+          "table": {
+            "head": [
+              "Item",
+              "Target",
+              "Result"
+            ],
+            "rows": [
+              [
+                "Overall size",
+                "≤ 297 × 210 × 150 mm",
+                "287.65 × 157 × 46.5 mm (CAD)"
+              ],
+              [
+                "Gearbox size",
+                "≤ 80 × 60 × 50 mm",
+                "78.5 × 47 × 35 mm (CAD)"
+              ],
+              [
+                "Steering",
+                "Front wheels must steer",
+                "Worked"
+              ],
+              [
+                "Drivetrain",
+                "Moves under its own power",
+                "Moved successfully"
+              ],
+              [
+                "Gearbox",
+                "Smooth transmission",
+                "No major jamming observed"
+              ]
+            ],
+            "caption": "Machine Design Report, p. 55, Table 7. Results are observations, not measurements."
+          }
+        },
+        {
+          "title": "Cost",
+          "body": "The bill of materials comes to about 146.8 JD, with the motor, ESC, wheels and controller as the largest items."
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Top speed, acceleration and efficiency were not measured.",
+    "Stress concentrations and FDM anisotropy were neglected in the hand calculations.",
+    "Motor speed was taken at no load, which overstates the achievable top speed."
+  ],
+  "nextSteps": [
+    "Measure speed and current draw to compare with the sizing calculation.",
+    "Re-check the gear ratio against the loaded motor speed."
+  ],
+  "documents": [
+    {
+      "title": "Machine Design Report (62 pages)",
+      "note": "Team report. Available on request."
+    }
+  ],
+  "related": [
+    "adaptive-gripper",
+    "compressed-air-engine"
+  ],
+  "data": {
+    "stages": [
+      {
+        "id": "A",
+        "name": "Shaft A, motor",
+        "gears": "Pinion 1 (18 T)",
+        "rpm": 7400,
+        "omega": 774.9,
+        "torqueNmm": 24.9
+      },
+      {
+        "id": "B",
+        "name": "Shaft B, intermediate",
+        "gears": "Gear 1 (34 T) + pinion 2 (18 T)",
+        "rpm": 3917.6,
+        "omega": 410.3,
+        "torqueNmm": 47.0
+      },
+      {
+        "id": "C",
+        "name": "Shaft C, output",
+        "gears": "Gear 2 (30 T)",
+        "rpm": 2350.6,
+        "omega": 246.2,
+        "torqueNmm": 78.3
+      }
+    ],
+    "shafts": {
+      "B": {
+        "length": 60,
+        "supports": [
+          {
+            "x": 4,
+            "label": "Bearing 1",
+            "R": 5.0
+          },
+          {
+            "x": 56,
+            "label": "Bearing 2",
+            "R": 3.49
+          }
+        ],
+        "loads": [
+          {
+            "x": 15,
+            "label": "Pinion 2",
+            "F": 5.56
+          },
+          {
+            "x": 45,
+            "label": "Gear 1",
+            "F": 2.94
+          }
+        ]
+      },
+      "C": {
+        "length": 110,
+        "supports": [
+          {
+            "x": 29,
+            "label": "Bearing 1",
+            "R": 4.38
+          },
+          {
+            "x": 81,
+            "label": "Bearing 2",
+            "R": 1.18
+          }
+        ],
+        "loads": [
+          {
+            "x": 40,
+            "label": "Gear 2",
+            "F": 5.56
+          }
+        ]
+      }
+    }
+  }
+}

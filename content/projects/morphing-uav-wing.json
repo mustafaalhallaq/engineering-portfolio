@@ -1,0 +1,674 @@
+{
+  "slug": "morphing-uav-wing",
+  "number": "01",
+  "title": "Multiphysics investigation of a spanwise morphing UAV wing",
+  "shortTitle": "Morphing UAV wing",
+  "summary": "Independent CFD and FEA study of a NACA 4412 flying-wing UAV: steady RANS aerodynamics in Fluent, then static, modal, buckling and harmonic analyses on the mapped pressure load.",
+  "categories": [
+    "Aerodynamics",
+    "CFD",
+    "FEA",
+    "Research"
+  ],
+  "status": "completed",
+  "featured": true,
+  "order": 1,
+  "layout": "flagship",
+  "period": "March to June 2026",
+  "context": "Independent research proposal, School of Engineering Technology, HTU. Advisor: Dr Feras Kafiah.",
+  "cover": {
+    "src": "morphing-uav-wing/velocity-pathlines",
+    "alt": "ANSYS Fluent pathlines coloured by velocity magnitude flowing over the UAV wing, with a legend from 0 to 144 metres per second.",
+    "caption": "Pathlines coloured by velocity magnitude at a freestream of 50 m/s. ANSYS Fluent.",
+    "source": "Research report, p. 36, Fig. 19"
+  },
+  "myRole": "Sole author. I built the geometry, set up and ran every simulation, and wrote the report.",
+  "supervisors": [
+    "Dr Feras Kafiah"
+  ],
+  "tools": [
+    "SolidWorks",
+    "ANSYS Fluent 2023 R1",
+    "ANSYS Mechanical 2023 R1"
+  ],
+  "keyFacts": [
+    {
+      "label": "Freestream velocity",
+      "value": "50",
+      "unit": "m/s",
+      "evidence": "design target"
+    },
+    {
+      "label": "Reynolds number",
+      "value": "1.37 × 10⁶",
+      "evidence": "calculated",
+      "note": "Based on a 0.4 m reference chord"
+    },
+    {
+      "label": "Lift coefficient",
+      "value": "0.934",
+      "evidence": "simulated"
+    },
+    {
+      "label": "Drag coefficient",
+      "value": "0.0276",
+      "evidence": "simulated"
+    },
+    {
+      "label": "Lift-to-drag ratio",
+      "value": "33.8",
+      "evidence": "calculated",
+      "note": "From the simulated coefficients"
+    },
+    {
+      "label": "First natural frequency",
+      "value": "12.855",
+      "unit": "Hz",
+      "evidence": "simulated"
+    }
+  ],
+  "sections": [
+    {
+      "id": "problem",
+      "heading": "The question",
+      "lead": "Hinged flaps and ailerons work, but the gaps and steps they create cost drag. A morphing wing changes its shape smoothly instead. Before anyone builds one, it is worth knowing what a continuous, airfoil-based wing actually experiences in flight.",
+      "body": "I set out to take one UAV configuration through the whole chain that a design team would use: CAD geometry, a steady CFD solution, and the structural checks that follow from it. The aim was a single, traceable workflow in which the aerodynamic pressure field becomes the structural load, rather than a set of disconnected simulations.\n\nThe configuration is a tailless flying wing whose wing and central body are both lofted from the NACA 4412 section. This study analyses one fixed geometry. It does not model a morphing mechanism or compare morphed and unmorphed shapes; that comparison is the natural next step."
+    },
+    {
+      "id": "workflow",
+      "heading": "Workflow",
+      "body": "Geometry was modelled in SolidWorks and imported into ANSYS. Fluent solved the external flow, and the converged surface pressure was mapped into ANSYS Mechanical for four structural analyses. The coupling is one way: the wing's deflection is not fed back into the flow.",
+      "figures": [
+        {
+          "src": "morphing-uav-wing/methodology",
+          "alt": "Flowchart of the research method from airfoil selection to structural evaluation.",
+          "caption": "Method, from airfoil selection to the final structural comparison.",
+          "source": "Research report, p. 22, Fig. 1"
+        }
+      ],
+      "figureLayout": "wide"
+    },
+    {
+      "id": "geometry",
+      "heading": "Geometry",
+      "body": "The root section is a NACA 4412 profile with a chord of about 445.40 mm. A second reference plane 1500 mm from the root defines the tip section, and a loft between the two gives a tapered wing with no discrete control-surface breaks.\n\nThe central body uses the same airfoil scaled to a chord of about 890.79 mm and a maximum thickness of 109.02 mm, lofted between the base plane and a plane offset by 100 mm. Using one section family for both parts keeps the wing-body junction smooth.",
+      "facts": [
+        {
+          "label": "Root chord",
+          "value": "445.40",
+          "unit": "mm",
+          "evidence": "reported"
+        },
+        {
+          "label": "Tip plane from root",
+          "value": "1500",
+          "unit": "mm",
+          "evidence": "reported"
+        },
+        {
+          "label": "Body chord",
+          "value": "890.79",
+          "unit": "mm",
+          "evidence": "reported"
+        },
+        {
+          "label": "Reference area",
+          "value": "3.517",
+          "unit": "m²",
+          "evidence": "reported"
+        }
+      ],
+      "figures": [
+        {
+          "src": "morphing-uav-wing/uav-views",
+          "alt": "Rendered UAV in isometric, top and side views.",
+          "caption": "Complete configuration: isometric, top and side views.",
+          "source": "Research report, p. 26, Fig. 8"
+        },
+        {
+          "src": "morphing-uav-wing/naca4412-root",
+          "alt": "SolidWorks sketch of the NACA 4412 root airfoil with chord dimension 445.40 mm.",
+          "caption": "NACA 4412 root section in SolidWorks.",
+          "source": "Research report, p. 23, Fig. 2"
+        },
+        {
+          "src": "morphing-uav-wing/lofted-wing",
+          "alt": "SolidWorks lofted wing surface between airfoil sections.",
+          "caption": "Wing lofted from spanwise airfoil sections.",
+          "source": "Research report, p. 23, Fig. 3"
+        },
+        {
+          "src": "morphing-uav-wing/tip-plane",
+          "alt": "SolidWorks reference plane placed 1500 mm from the root.",
+          "caption": "Reference plane at 1500 mm defining the tip section.",
+          "source": "Research report, p. 24, Fig. 4"
+        },
+        {
+          "src": "morphing-uav-wing/body-airfoil",
+          "alt": "Scaled NACA 4412 sketch for the central body with chord 890.79 mm.",
+          "caption": "Scaled section for the central body.",
+          "source": "Research report, p. 25, Fig. 5"
+        },
+        {
+          "src": "morphing-uav-wing/lofted-body",
+          "alt": "Lofted central body in SolidWorks.",
+          "caption": "Central body lofted from two airfoil sections.",
+          "source": "Research report, p. 26, Fig. 7"
+        }
+      ],
+      "figureLayout": "grid"
+    },
+    {
+      "id": "domain",
+      "heading": "Domain, boundary conditions and mesh",
+      "tone": "inset",
+      "body": "The fluid domain extends about 11 m horizontally, with a 6 m radius vertically and a depth of 4 m, and the aircraft sits centrally. A symmetry plane along the longitudinal axis halves the cell count, which is acceptable because the case has no sideslip.\n\nA velocity inlet imposes 50 m/s, a pressure outlet sits downstream and the aircraft surfaces are no-slip walls. Air is at 288.16 K with a dynamic viscosity of 1.7894 × 10⁻⁵ kg/(m·s).\n\nThe mesh is unstructured. Far-field elements are about 0.2 m, a 2.5 m sphere of influence around the aircraft refines them to 0.05 m, about 100 divisions control the airfoil edges, and five inflation layers with a growth rate of 1.1 resolve the near-wall region.",
+      "facts": [
+        {
+          "label": "Global element size",
+          "value": "0.2",
+          "unit": "m",
+          "evidence": "reported"
+        },
+        {
+          "label": "Refined element size",
+          "value": "0.05",
+          "unit": "m",
+          "evidence": "reported"
+        },
+        {
+          "label": "Inflation layers",
+          "value": "5",
+          "evidence": "reported",
+          "note": "Growth rate 1.1"
+        }
+      ],
+      "figures": [
+        {
+          "src": "morphing-uav-wing/mesh-global",
+          "alt": "ANSYS mesh of the D-shaped computational domain with a 10 m scale bar.",
+          "caption": "Global discretisation of the domain.",
+          "source": "Research report, p. 30, Fig. 10"
+        },
+        {
+          "src": "morphing-uav-wing/mesh-section",
+          "alt": "Section through the domain mesh showing refinement around the aircraft.",
+          "caption": "Section plane through the mesh showing the local refinement.",
+          "source": "Research report, p. 30, Fig. 11"
+        },
+        {
+          "src": "morphing-uav-wing/enclosure",
+          "alt": "ANSYS enclosure dimensions around the UAV.",
+          "caption": "Enclosure dimensions.",
+          "source": "Research report, p. 28, Fig. 9"
+        }
+      ],
+      "figureLayout": "grid",
+      "details": [
+        {
+          "title": "Reynolds number",
+          "equations": [
+            {
+              "tex": "Re = \\frac{\\rho V c}{\\mu} = \\frac{(1.225)(50)(0.4)}{1.7894 \\times 10^{-5}} \\approx 1.37 \\times 10^{6}"
+            }
+          ],
+          "body": "The 0.4 m chord is a representative value. Using the 445.4 mm root chord instead gives about 1.52 × 10⁶, which does not change the conclusion that the boundary layer is turbulent over most of the wing."
+        }
+      ]
+    },
+    {
+      "id": "solver",
+      "heading": "Solver and convergence",
+      "body": "Fluent ran a pressure-based, steady solver with the SST k-ω turbulence model, SIMPLE pressure-velocity coupling and second-order spatial discretisation. SST suits this case because it holds up near the wall under adverse pressure gradients while staying insensitive to freestream turbulence values.\n\nResidual targets were 10⁻⁶ for continuity and momentum and 10⁻³ for k and ω. In practice the lift, drag and both coefficients flattened after about 200 iterations, and I stopped the run once those monitors were steady rather than waiting for every residual to reach its target. The residual plot shows where each equation actually ended.",
+      "figures": [
+        {
+          "src": "morphing-uav-wing/residuals",
+          "alt": "Fluent scaled residuals over about 280 iterations.",
+          "caption": "Scaled residuals.",
+          "source": "Research report, p. 33, Fig. 13"
+        },
+        {
+          "src": "morphing-uav-wing/cl-history",
+          "alt": "Lift coefficient monitor settling at about 0.934.",
+          "caption": "Lift coefficient history.",
+          "source": "Research report, p. 35, Fig. 16"
+        },
+        {
+          "src": "morphing-uav-wing/cd-history",
+          "alt": "Drag coefficient monitor settling at about 0.0276.",
+          "caption": "Drag coefficient history.",
+          "source": "Research report, p. 34, Fig. 14"
+        },
+        {
+          "src": "morphing-uav-wing/fl-history",
+          "alt": "Lift force monitor settling at about 5028 N.",
+          "caption": "Lift force history.",
+          "source": "Research report, p. 35, Fig. 17"
+        },
+        {
+          "src": "morphing-uav-wing/fd-history",
+          "alt": "Drag force monitor settling at about 148.6 N.",
+          "caption": "Drag force history.",
+          "source": "Research report, p. 34, Fig. 15"
+        },
+        {
+          "src": "morphing-uav-wing/sst-dialog",
+          "alt": "Fluent viscous model dialog with k-omega SST selected.",
+          "caption": "SST k-ω model settings.",
+          "source": "Research report, p. 31, Fig. 12"
+        }
+      ],
+      "figureLayout": "grid"
+    },
+    {
+      "id": "aerodynamics",
+      "heading": "Aerodynamic results",
+      "lead": "At 50 m/s the configuration produced a lift coefficient of 0.934 and a drag coefficient of 0.0276, a lift-to-drag ratio of about 33.8.",
+      "body": "That corresponds to about 5028.5 N of lift and 148.6 N of drag on the 3.517 m² reference area. The pathlines show the expected picture: acceleration and low pressure over the upper surface, stagnation along the leading edge, and no large separated region at this condition.\n\nThe report does not state the angle of attack for this case, so these coefficients describe one operating point rather than a polar.",
+      "facts": [
+        {
+          "label": "Lift force",
+          "value": "5028.5",
+          "unit": "N",
+          "evidence": "simulated"
+        },
+        {
+          "label": "Drag force",
+          "value": "148.6",
+          "unit": "N",
+          "evidence": "simulated"
+        },
+        {
+          "label": "Peak local velocity",
+          "value": "144",
+          "unit": "m/s",
+          "evidence": "simulated",
+          "note": "Legend maximum in the pathline plot"
+        }
+      ],
+      "figures": [
+        {
+          "src": "morphing-uav-wing/pressure-pathlines",
+          "alt": "Fluent pathlines coloured by static pressure around the UAV.",
+          "caption": "Pathlines coloured by static pressure.",
+          "source": "Research report, p. 36, Fig. 18"
+        },
+        {
+          "src": "morphing-uav-wing/velocity-pathlines",
+          "alt": "Fluent pathlines coloured by velocity magnitude around the UAV.",
+          "caption": "Pathlines coloured by velocity magnitude.",
+          "source": "Research report, p. 36, Fig. 19"
+        },
+        {
+          "src": "morphing-uav-wing/surface-pressure-plot",
+          "alt": "XY plot of static pressure against spanwise position.",
+          "caption": "Static pressure along the surface against position.",
+          "source": "Research report, p. 37, Fig. 20"
+        }
+      ],
+      "figureLayout": "pair",
+      "details": [
+        {
+          "title": "Force check: consistency, not validation",
+          "body": "I recomputed the forces by hand from the Fluent coefficients. The agreement below confirms that the reference area, density and velocity used for post-processing are consistent with the force monitors. Because the hand calculation takes its coefficients from the CFD itself, it is not an independent validation: no wind-tunnel data, published polar or mesh-independence study is compared here. A 3D wing-body has no closed-form solution to check against.",
+          "equations": [
+            {
+              "tex": "F_L = \\tfrac{1}{2}\\rho V^2 S C_L = \\tfrac{1}{2}(1.225)(50)^2(3.517193)(0.934) \\approx 5033\\ \\text{N}"
+            },
+            {
+              "tex": "F_D = \\tfrac{1}{2}\\rho V^2 S C_D = \\tfrac{1}{2}(1.225)(50)^2(3.517193)(0.0276) \\approx 148.7\\ \\text{N}"
+            },
+            {
+              "tex": "\\frac{L}{D} = \\frac{C_L}{C_D} = \\frac{0.934}{0.0276} \\approx 33.8"
+            }
+          ],
+          "table": {
+            "head": [
+              "Quantity",
+              "Hand calculation",
+              "Fluent monitor",
+              "Difference"
+            ],
+            "rows": [
+              [
+                "Lift force",
+                "5033 N",
+                "5028.5 N",
+                "0.09 %"
+              ],
+              [
+                "Drag force",
+                "148.7 N",
+                "148.6 N",
+                "0.07 %"
+              ],
+              [
+                "Lift coefficient",
+                "0.934",
+                "0.9337",
+                "0.03 %"
+              ],
+              [
+                "Drag coefficient",
+                "0.0276",
+                "0.0276",
+                "0.00 %"
+              ]
+            ],
+            "caption": "Research report, p. 37, Table 9. The small differences come from rounding the coefficients."
+          }
+        }
+      ]
+    },
+    {
+      "id": "static",
+      "heading": "One-way coupling and static structure",
+      "tone": "inset",
+      "body": "The converged surface pressure was mapped from Fluent into ANSYS Mechanical, with a fixed support at the fuselage attachment. Under that load the wing tip deflected about 0.129 mm and the peak von Mises stress, at the root junction, was about 0.665 MPa. The safety factor plot reads 15 everywhere, which is the ceiling ANSYS reports, so the minimum is at least 15 under this load case.\n\nThose margins are very large, and I treat them as a sign that the load case needs scrutiny rather than as proof of a robust structure. The imported pressure ranges from about 107 Pa to 937 Pa and is positive everywhere. The upper-surface suction that produces most of the lift does not appear in that range, so the next step is to check how gauge pressure was mapped and to compare the integrated structural load with the 5028 N lift.",
+      "facts": [
+        {
+          "label": "Maximum deformation",
+          "value": "0.129",
+          "unit": "mm",
+          "evidence": "simulated"
+        },
+        {
+          "label": "Maximum von Mises stress",
+          "value": "0.665",
+          "unit": "MPa",
+          "evidence": "simulated"
+        },
+        {
+          "label": "Maximum elastic strain",
+          "value": "3.34 × 10⁻⁶",
+          "evidence": "simulated"
+        },
+        {
+          "label": "Imported pressure range",
+          "value": "107 to 937",
+          "unit": "Pa",
+          "evidence": "simulated"
+        }
+      ],
+      "figures": [
+        {
+          "src": "morphing-uav-wing/imported-pressure",
+          "alt": "Imported pressure contour on the wing with a range of 106.72 to 937.49 Pa.",
+          "caption": "Pressure imported from Fluent into Mechanical.",
+          "source": "Research report, p. 42, Fig. 26"
+        },
+        {
+          "src": "morphing-uav-wing/static-deformation",
+          "alt": "Total deformation contour with maximum 0.00012855 m at the wing tips.",
+          "caption": "Total deformation.",
+          "source": "Research report, p. 39, Fig. 21"
+        },
+        {
+          "src": "morphing-uav-wing/static-stress",
+          "alt": "Von Mises stress contour with maximum 6.648e5 Pa near the root.",
+          "caption": "Equivalent von Mises stress.",
+          "source": "Research report, p. 39, Fig. 22"
+        },
+        {
+          "src": "morphing-uav-wing/static-strain",
+          "alt": "Equivalent elastic strain contour.",
+          "caption": "Equivalent elastic strain.",
+          "source": "Research report, p. 40, Fig. 23"
+        },
+        {
+          "src": "morphing-uav-wing/structural-error",
+          "alt": "Structural error contour with maximum 4.66e-6 J.",
+          "caption": "Structural error, an indicator of local mesh quality.",
+          "source": "Research report, p. 41, Fig. 24"
+        },
+        {
+          "src": "morphing-uav-wing/safety-factor",
+          "alt": "Safety factor contour reading 15 across the whole wing.",
+          "caption": "Safety factor, capped at 15 by ANSYS.",
+          "source": "Research report, p. 41, Fig. 25"
+        }
+      ],
+      "figureLayout": "grid",
+      "details": [
+        {
+          "title": "Material properties used",
+          "body": "Both materials were defined as isotropic. With E = 70 GPa, the \"carbon fibre composite\" behaves much like an aluminium alloy that is 40 % lighter. A layered orthotropic laminate would change the stiffness distribution and the mode shapes, so this is one of the first things I would refine.",
+          "table": {
+            "head": [
+              "Property",
+              "Carbon fibre composite",
+              "Aluminium alloy"
+            ],
+            "rows": [
+              [
+                "Young's modulus",
+                "70 GPa",
+                "69 GPa"
+              ],
+              [
+                "Poisson's ratio",
+                "0.33",
+                "0.33"
+              ],
+              [
+                "Density",
+                "1600 kg/m³",
+                "2700 kg/m³"
+              ],
+              [
+                "Yield strength",
+                "600 MPa",
+                "276 MPa"
+              ],
+              [
+                "Ultimate tensile strength",
+                "800 MPa",
+                "310 MPa"
+              ]
+            ],
+            "caption": "Research report, p. 43, Table 10."
+          }
+        }
+      ]
+    },
+    {
+      "id": "modal",
+      "heading": "Modal analysis",
+      "lead": "The first bending pair sits at 12.86 Hz. The modes arrive in near-identical pairs, as expected for a symmetric aircraft with a symmetric and an antisymmetric form of each shape.",
+      "body": "I extracted ten modes from a prestressed modal analysis. Select a mode in the chart to see its shape. The colour scale in each plot is a normalised mode-shape displacement, so it shows the pattern of motion rather than a physical amplitude.",
+      "widget": "modal-chart",
+      "figureLayout": "strip"
+    },
+    {
+      "id": "buckling",
+      "heading": "Eigenvalue buckling",
+      "body": "The first eigenvalue buckling load multiplier is −63,381. A negative multiplier means the structure would only buckle in this mode if the applied pressure were reversed, and then only at more than sixty thousand times its magnitude. In plain terms, buckling is not a governing failure mode for this load case. A fuller check would extract several modes and include a reversed or manoeuvre load case.",
+      "facts": [
+        {
+          "label": "First load multiplier",
+          "value": "−63,381",
+          "evidence": "simulated"
+        }
+      ],
+      "figures": [
+        {
+          "src": "morphing-uav-wing/buckling",
+          "alt": "Eigenvalue buckling mode shape with load multiplier -63381.",
+          "caption": "First buckling mode shape.",
+          "source": "Research report, p. 49, Fig. 33"
+        }
+      ],
+      "figureLayout": "wide"
+    },
+    {
+      "id": "harmonic",
+      "heading": "Harmonic response",
+      "tone": "inset",
+      "body": "A harmonic analysis on the prestressed model swept excitation from 50 Hz to 300 Hz to represent propulsion and aerodynamic forcing. The chart plots the peak von Mises stress from each saved contour against frequency, with the natural frequencies marked.\n\nThe largest response in the saved results is 7.12 MPa at 100 Hz, which lies between the 92.6 Hz and 116.6 Hz mode pairs. The report's summary quotes 1.62 MPa at 50 Hz as the maximum; the 100 Hz contour shows a higher value, and I take the contour plots as the record. Two further points matter: the first bending pair at 12.9 Hz sits below the sweep, and the stress is only sampled at six frequencies, so the true peaks between them are not captured.",
+      "widget": "harmonic-chart",
+      "figures": [
+        {
+          "src": "morphing-uav-wing/harmonic-300-deformation",
+          "alt": "Harmonic total deformation at 300 Hz with maximum 2.41e-6 m.",
+          "caption": "Total deformation at 300 Hz.",
+          "source": "Research report, p. 52, Fig. 40"
+        },
+        {
+          "src": "morphing-uav-wing/harmonic-300-strain",
+          "alt": "Maximum principal elastic strain at 300 Hz.",
+          "caption": "Maximum principal elastic strain at 300 Hz.",
+          "source": "Research report, p. 53, Fig. 41"
+        }
+      ],
+      "figureLayout": "pair"
+    }
+  ],
+  "limitations": [
+    "One fixed geometry. No morphing mechanism or morphed shapes were simulated, so the study does not yet quantify a morphing benefit.",
+    "One operating point, and the angle of attack is not recorded in the report.",
+    "No mesh-independence study or wall y+ check, and no comparison with experimental or published data.",
+    "One-way coupling only. Wing deflection is not fed back into the flow, and no flutter or other aeroelastic stability analysis was carried out, despite the original proposal title.",
+    "Materials modelled as isotropic; the composite is not represented as a laminate.",
+    "The mapped structural load appears to omit upper-surface suction, which would make the static stresses and margins optimistic.",
+    "Harmonic stresses were saved at 50 Hz intervals only, and the sweep starts above the first natural frequency."
+  ],
+  "nextSteps": [
+    "Run a mesh-independence study and record y+.",
+    "Sweep angle of attack to build lift and drag polars, and compare the 2D section with published NACA 4412 data.",
+    "Verify the pressure mapping and compare the integrated structural load with the CFD lift.",
+    "Model a morphed geometry and compare it with this baseline at matched lift.",
+    "Move to two-way coupling and a flutter assessment once the static coupling is trustworthy."
+  ],
+  "documents": [
+    {
+      "title": "Research report (69 pages)",
+      "note": "Available on request."
+    }
+  ],
+  "related": [
+    "rc-car",
+    "adaptive-gripper"
+  ],
+  "data": {
+    "modes": [
+      {
+        "n": 1,
+        "f": 12.855,
+        "shape": "First wing bending",
+        "img": "morphing-uav-wing/mode-01"
+      },
+      {
+        "n": 2,
+        "f": 12.875,
+        "shape": "Bending, paired with mode 1",
+        "img": "morphing-uav-wing/mode-02"
+      },
+      {
+        "n": 3,
+        "f": 78.424,
+        "shape": "Spanwise bending-torsion coupling",
+        "img": "morphing-uav-wing/mode-03"
+      },
+      {
+        "n": 4,
+        "f": 78.524,
+        "shape": "Higher-order bending",
+        "img": "morphing-uav-wing/mode-04"
+      },
+      {
+        "n": 5,
+        "f": 92.62,
+        "shape": "Tip-dominated deformation",
+        "img": "morphing-uav-wing/mode-05"
+      },
+      {
+        "n": 6,
+        "f": 92.707,
+        "shape": "Combined bending and torsion",
+        "img": "morphing-uav-wing/mode-06"
+      },
+      {
+        "n": 7,
+        "f": 116.64,
+        "shape": "Higher-frequency tip bending",
+        "img": "morphing-uav-wing/mode-07"
+      },
+      {
+        "n": 8,
+        "f": 116.74,
+        "shape": "Localised torsion",
+        "img": "morphing-uav-wing/mode-08"
+      },
+      {
+        "n": 9,
+        "f": 210.49,
+        "shape": "Coupled bending",
+        "img": "morphing-uav-wing/mode-09"
+      },
+      {
+        "n": 10,
+        "f": 210.7,
+        "shape": "Higher-order torsion and spanwise bending",
+        "img": "morphing-uav-wing/mode-10"
+      }
+    ],
+    "harmonic": [
+      {
+        "f": 50,
+        "stressPa": 1616800,
+        "img": "morphing-uav-wing/harmonic-050"
+      },
+      {
+        "f": 100,
+        "stressPa": 7121600,
+        "img": "morphing-uav-wing/harmonic-100"
+      },
+      {
+        "f": 150,
+        "stressPa": 711820,
+        "img": "morphing-uav-wing/harmonic-150"
+      },
+      {
+        "f": 200,
+        "stressPa": 309200,
+        "img": "morphing-uav-wing/harmonic-200"
+      },
+      {
+        "f": 250,
+        "stressPa": 187060,
+        "img": "morphing-uav-wing/harmonic-250"
+      },
+      {
+        "f": 300,
+        "stressPa": 122670,
+        "img": "morphing-uav-wing/harmonic-300"
+      }
+    ]
+  },
+  "feature": {
+    "kicker": "Independent research",
+    "text": "I took one flying-wing geometry from SolidWorks through a steady RANS solution in Fluent and into four structural analyses in ANSYS Mechanical, using the CFD pressure field as the structural load. The case study also sets out what the study does not yet show.",
+    "stats": [
+      [
+        "Lift coefficient",
+        "0.934"
+      ],
+      [
+        "L/D",
+        "33.8"
+      ],
+      [
+        "First mode",
+        "12.86 Hz"
+      ]
+    ],
+    "evidence": "simulated",
+    "evidenceNote": "simulated, ANSYS 2023 R1",
+    "figure": {
+      "src": "morphing-uav-wing/static-stress",
+      "alt": "ANSYS Mechanical von Mises stress contour on the UAV wing under the mapped aerodynamic load, peak 0.665 MPa at the root.",
+      "caption": "Von Mises stress under the pressure load mapped from Fluent.",
+      "source": "Research report, p. 39"
+    }
+  }
+}

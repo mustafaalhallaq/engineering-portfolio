@@ -1,0 +1,334 @@
+{
+  "slug": "adaptive-gripper",
+  "number": "04",
+  "title": "Adaptive robotic gripper designed for additive manufacturing",
+  "shortTitle": "Adaptive gripper",
+  "summary": "A two-finger, two-degree-of-freedom gripper with compliant TPU fingers and a PLA structure, developed with parametric SolidWorks models, a topology-guided weight reduction and FDM-specific design rules.",
+  "categories": [
+    "Robotics",
+    "Mechanical design",
+    "Additive manufacturing",
+    "FEA"
+  ],
+  "status": "completed",
+  "featured": true,
+  "order": 4,
+  "layout": "split",
+  "period": "Spring 2026",
+  "context": "Digital and Additive Manufacturing (course 101563), HTU. Instructors: Eng. Mohammad Alshawabkeh and Eng. Mohammad Aljanaideh.",
+  "cover": {
+    "src": "adaptive-gripper/cad-assembly",
+    "alt": "SolidWorks render of the gripper: a dark electronics enclosure with two ribbed triangular TPU fingers.",
+    "caption": "Final CAD assembly with the electronics enclosure and two-finger end-effector.",
+    "source": "Adaptive Grippers report, p. 14, Fig. 4"
+  },
+  "myRole": "One of four team members. The work shown is the team's; the report does not assign sections to individuals.",
+  "team": [
+    {
+      "name": "Mustafa Alhallaq and three classmates"
+    }
+  ],
+  "supervisors": [
+    "Eng. Mohammad Alshawabkeh",
+    "Eng. Mohammad Aljanaideh"
+  ],
+  "tools": [
+    "SolidWorks (equations, topology study, simulation)",
+    "ANSYS Mechanical 2023 R1",
+    "Bambu Studio",
+    "Cura",
+    "Bambu Lab A1",
+    "Ultimaker S3 and S5"
+  ],
+  "keyFacts": [
+    {
+      "label": "Mounting part, before",
+      "value": "5.99",
+      "unit": "g",
+      "evidence": "calculated",
+      "note": "SolidWorks mass properties"
+    },
+    {
+      "label": "Mounting part, after",
+      "value": "4.55",
+      "unit": "g",
+      "evidence": "calculated"
+    },
+    {
+      "label": "Mass reduction",
+      "value": "24.0",
+      "unit": "%",
+      "evidence": "calculated"
+    },
+    {
+      "label": "Degrees of freedom",
+      "value": "2",
+      "evidence": "reported",
+      "note": "Rotation, and opening and closing"
+    },
+    {
+      "label": "Servo motors",
+      "value": "2",
+      "evidence": "reported"
+    },
+    {
+      "label": "TPU finger deformation",
+      "value": "16.712",
+      "unit": "mm",
+      "evidence": "simulated",
+      "note": "Preliminary ANSYS result"
+    }
+  ],
+  "sections": [
+    {
+      "id": "concept",
+      "heading": "Concept",
+      "lead": "Rigid jaws need the object to match them. Compliant fingers let the gripper match the object.",
+      "body": "The gripper uses two triangular TPU fingers with ribbed contact faces and internal cut-outs, so that they bend around an object rather than pinching it at two points. Everything that has to stay stiff, from the enclosure and linkage to the gears and servo mounts, is PLA.\n\nWe started from a three-finger concept driven by one servo. It promised better centring, but needed a more complex mechanism and more precise printing, so we moved to two fingers and a second servo for rotation.",
+      "figures": [
+        {
+          "src": "adaptive-gripper/fingers-mechanism",
+          "alt": "Front view of the open fingers and the gear and linkage mechanism.",
+          "caption": "Fingers, linkage and spur gears.",
+          "source": "Adaptive Grippers report, p. 16, Fig. 5"
+        },
+        {
+          "src": "adaptive-gripper/three-finger-concept",
+          "alt": "CAD of an early three-finger gripper concept with a servo on top.",
+          "caption": "Early three-finger concept, not taken forward.",
+          "source": "Adaptive Grippers report, p. 28, Fig. 12"
+        }
+      ],
+      "figureLayout": "pair"
+    },
+    {
+      "id": "mechanism",
+      "heading": "Mechanism and enclosure",
+      "body": "One servo opens and closes the fingers through a linkage and a pair of spur gears that keep the two fingers symmetric. A second servo rotates the whole gripper module. An Arduino Nano, lithium cells, two potentiometers for manual control and the power electronics sit in a printed enclosure closed with a snap-fit cover.\n\nStandard parts (servos, Arduino Nano, batteries, potentiometers and fasteners) were placed in the assembly from manufacturer CAD models, which let us fix clearances and the enclosure size before printing anything.",
+      "figures": [
+        {
+          "src": "adaptive-gripper/full-assembly",
+          "alt": "Full SolidWorks assembly including the enclosure and gripper.",
+          "caption": "Full assembly.",
+          "source": "Adaptive Grippers report, p. 31, Fig. 13"
+        },
+        {
+          "src": "adaptive-gripper/linkage-gears",
+          "alt": "Close view of the servo-driven linkage and spur gears.",
+          "caption": "Servo, linkage and spur gears.",
+          "source": "Adaptive Grippers report, p. 33, Fig. 15"
+        },
+        {
+          "src": "adaptive-gripper/rotation-servo",
+          "alt": "Gripper showing the rotational servo arrangement.",
+          "caption": "Rotational degree of freedom.",
+          "source": "Adaptive Grippers report, p. 34, Fig. 16"
+        },
+        {
+          "src": "adaptive-gripper/enclosure-internals",
+          "alt": "Enclosure internals with batteries, button and Arduino Nano.",
+          "caption": "Electronics layout inside the enclosure.",
+          "source": "Adaptive Grippers report, p. 35, Fig. 17"
+        },
+        {
+          "src": "adaptive-gripper/tpu-finger",
+          "alt": "TPU finger with ribbed face and triangular cut-outs.",
+          "caption": "TPU finger: ribbed face and triangular cut-outs.",
+          "source": "Adaptive Grippers report, p. 32, Fig. 14"
+        },
+        {
+          "src": "adaptive-gripper/snap-fit",
+          "alt": "Section of the enclosure wall with snap-fit features circled.",
+          "caption": "Snap-fit feature on the enclosure.",
+          "source": "Adaptive Grippers report, p. 36, Fig. 18"
+        }
+      ],
+      "figureLayout": "grid"
+    },
+    {
+      "id": "optimisation",
+      "heading": "Weight reduction of the mounting part",
+      "tone": "inset",
+      "lead": "A SolidWorks topology study pointed at the material that was doing no work. We redrew the part as clean, printable geometry rather than printing the raw topology output.",
+      "body": "The study minimised mass with the screw feet fixed, a vertical load on the upper face, a 2 mm minimum member thickness and a target factor of safety of 5. It suggested about 3.33 g was enough. We then redesigned the handle by hand around that result and kept extra material at the feet and screw holes, ending at 4.55 g.\n\nDrag the divider to compare the original and the optimised part.",
+      "widget": "before-after",
+      "facts": [
+        {
+          "label": "Volume, before to after",
+          "value": "5992.4 to 4552.4",
+          "unit": "mm³",
+          "evidence": "calculated"
+        },
+        {
+          "label": "Topology estimate",
+          "value": "3.33",
+          "unit": "g",
+          "evidence": "simulated"
+        },
+        {
+          "label": "Minimum factor of safety",
+          "value": "4.8",
+          "evidence": "simulated",
+          "note": "Target 5"
+        },
+        {
+          "label": "Maximum displacement",
+          "value": "0.395",
+          "unit": "mm",
+          "evidence": "simulated"
+        }
+      ],
+      "figures": [
+        {
+          "src": "adaptive-gripper/topology-material",
+          "alt": "SolidWorks topology material mass plot of the handle.",
+          "caption": "Topology study: material to keep and remove.",
+          "source": "Adaptive Grippers report, p. 42"
+        },
+        {
+          "src": "adaptive-gripper/topology-fos",
+          "alt": "SolidWorks factor of safety plot of the handle.",
+          "caption": "Factor of safety check.",
+          "source": "Adaptive Grippers report, p. 42"
+        },
+        {
+          "src": "adaptive-gripper/topology-stress",
+          "alt": "SolidWorks von Mises stress plot of the handle.",
+          "caption": "Von Mises stress, maximum about 10.5 MPa.",
+          "source": "Adaptive Grippers report, p. 42"
+        },
+        {
+          "src": "adaptive-gripper/equations",
+          "alt": "SolidWorks equations dialog driving gripper dimensions.",
+          "caption": "Equation-driven parametric dimensions.",
+          "source": "Adaptive Grippers report, p. 22"
+        }
+      ],
+      "figureLayout": "grid",
+      "details": [
+        {
+          "title": "What the 24 % means",
+          "equations": [
+            {
+              "tex": "\\Delta m = \\frac{5.99 - 4.55}{5.99} \\times 100 = 24.0\\ \\%"
+            }
+          ],
+          "body": "The mass figures come from SolidWorks with no material assigned, so they use the default density of 1 g/cm³ and equal the volume in cubic centimetres. Printed in PLA (about 1.24 g/cm³) the part would weigh more, but the 24 % reduction is a volume ratio and holds either way. The minimum factor of safety of 4.8 sits just under the target of 5, which is why material was added back around the load path."
+        }
+      ]
+    },
+    {
+      "id": "dfam",
+      "heading": "Designing for the printer",
+      "body": "Parts were split by function so each could be printed in the right material and orientation: TPU for the fingers, PLA for everything else. Fillets, generous screw clearances, support-conscious orientation and a snap-fit that relies on FDM tolerances all came from that decision. Key dimensions (lengths, thicknesses, hole and slot sizes, fillet radii) are driven by SolidWorks global variables, so a tolerance change after a test print is an edit, not a remodel.\n\nIn Bambu Studio the PLA parts were sliced with a 0.4 mm nozzle, 0.16 mm layers, 50 % gyroid infill and tree supports. The two PLA plates shown came to 119.81 g and 5 h 54 min, excluding the TPU fingers.",
+      "facts": [
+        {
+          "label": "PLA material, two plates",
+          "value": "119.81",
+          "unit": "g",
+          "evidence": "calculated",
+          "note": "Slicer estimate"
+        },
+        {
+          "label": "PLA print time",
+          "value": "5 h 54 min",
+          "evidence": "calculated",
+          "note": "Slicer estimate"
+        },
+        {
+          "label": "Layer height",
+          "value": "0.16",
+          "unit": "mm",
+          "evidence": "reported"
+        }
+      ],
+      "figures": [
+        {
+          "src": "adaptive-gripper/slicer-plate",
+          "alt": "Bambu Studio build plate with sliced PLA parts.",
+          "caption": "PLA parts sliced in Bambu Studio.",
+          "source": "Adaptive Grippers report, p. 25, Fig. 11"
+        },
+        {
+          "src": "adaptive-gripper/electronics-enclosure",
+          "alt": "Transparent view of the enclosure with electronics.",
+          "caption": "Enclosure sized around the electronics.",
+          "source": "Adaptive Grippers report, p. 20"
+        }
+      ],
+      "figureLayout": "pair"
+    },
+    {
+      "id": "finger-fea",
+      "heading": "Preliminary finger simulation",
+      "body": "A static structural run in ANSYS, with 1.0 mm elements and large-deflection effects active, gave a peak total deformation of about 16.7 mm and showed the finger bending in the intended direction. Stress and strain concentrate around the internal ribs and cut-outs.\n\nThis is a preliminary design check, not validated performance. TPU properties vary strongly with infill and print orientation, and the result has not yet been compared with a physical finger.",
+      "figures": [
+        {
+          "src": "adaptive-gripper/finger-deformation",
+          "alt": "ANSYS total deformation of the TPU finger with maximum 16.712 mm.",
+          "caption": "Total deformation, maximum 16.712 mm.",
+          "source": "Adaptive Grippers report, p. 65, Fig. 21"
+        },
+        {
+          "src": "adaptive-gripper/finger-directional",
+          "alt": "ANSYS directional deformation of the TPU finger.",
+          "caption": "Directional deformation.",
+          "source": "Adaptive Grippers report, p. 66, Fig. 24"
+        },
+        {
+          "src": "adaptive-gripper/finger-strain",
+          "alt": "ANSYS equivalent elastic strain of the TPU finger.",
+          "caption": "Equivalent elastic strain.",
+          "source": "Adaptive Grippers report, p. 66, Fig. 25"
+        },
+        {
+          "src": "adaptive-gripper/finger-mesh",
+          "alt": "ANSYS mesh of the TPU finger.",
+          "caption": "Mesh, 1.0 mm elements.",
+          "source": "Adaptive Grippers report, p. 65, Fig. 22"
+        }
+      ],
+      "figureLayout": "grid"
+    },
+    {
+      "id": "status",
+      "heading": "Build and demonstration",
+      "body": "The PLA and TPU parts were printed and assembled. Driven by hand through its two potentiometers, the finished gripper closed around a reel of solder wire, lifted it clear of the bench and released it.\n\nThat shows the mechanism works as intended. It is a demonstration, not a measurement: we did not record gripping force, cycle life or gear wear, so the report's test plan (opening and closing, rotation, finger flexibility, objects of different shapes, gear meshing, enclosure fit and the snap-fit) is only partly covered.\n\nThe obvious next tests are gripping force against TPU infill, recovery after repeated cycles and wear on the PLA gears."
+    }
+  ],
+  "limitations": [
+    "No measured gripping force or cycle testing recorded; the grasp was demonstrated, not measured.",
+    "Finger simulation used assumed TPU properties and has not been compared with a physical part.",
+    "PLA gears are likely to wear under repeated use."
+  ],
+  "nextSteps": [
+    "Measure gripping force for several TPU infill settings.",
+    "Move gears and linkages to SLS nylon.",
+    "Add force or position feedback."
+  ],
+  "documents": [
+    {
+      "title": "Adaptive Grippers using DfAM report (71 pages)",
+      "note": "Team report. Available on request."
+    }
+  ],
+  "related": [
+    "rc-car",
+    "htu-mars-rover-arm"
+  ],
+  "data": {
+    "beforeAfter": {
+      "before": {
+        "src": "adaptive-gripper/handle-before",
+        "label": "Original",
+        "detail": "5.99 g · 5992.40 mm³"
+      },
+      "after": {
+        "src": "adaptive-gripper/handle-after",
+        "label": "Optimised",
+        "detail": "4.55 g · 4552.40 mm³"
+      },
+      "source": "SolidWorks mass properties screenshots, Adaptive Grippers report, p. 24, Fig. 10"
+    }
+  }
+}

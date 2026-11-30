@@ -1,0 +1,84 @@
+{
+  "slug": "epsilon",
+  "organisation": "Epsilon Engineers & Architects",
+  "title": "Mechanical Engineering Apprentice, MEP & BIM",
+  "period": "October 2026 to present",
+  "order": 1,
+  "kind": "professional",
+  "lead": "An apprenticeship in a multidisciplinary design office, working on the mechanical services of buildings. It runs until June 2027, alongside the final year of my degree.",
+  "facts": [
+    [
+      "Organisation",
+      "Epsilon Engineers & Architects"
+    ],
+    [
+      "Role",
+      "Mechanical Engineering Apprentice, MEP & BIM"
+    ],
+    [
+      "Period",
+      "October 2026 to June 2027"
+    ],
+    [
+      "Systems",
+      "HVAC, plumbing, drainage, fire protection"
+    ],
+    [
+      "Software",
+      "Autodesk Revit MEP, Autodesk Navisworks Manage"
+    ]
+  ],
+  "process": {
+    "heading": "How the work fits together",
+    "caption": "The sequence of my tasks on a building services model, described in general terms. No project information is shown.",
+    "steps": [
+      {
+        "title": "Model",
+        "text": "HVAC, plumbing, drainage and fire-protection systems in Revit MEP."
+      },
+      {
+        "title": "Build families",
+        "text": "Custom parametric families for equipment and instrumentation."
+      },
+      {
+        "title": "Detect clashes",
+        "text": "Clash detection in Navisworks Manage."
+      },
+      {
+        "title": "Coordinate",
+        "text": "Resolution of clashes with the other engineering disciplines."
+      },
+      {
+        "title": "Verify",
+        "text": "Flow rate, pressure, capacity and power against equipment datasheets."
+      },
+      {
+        "title": "Compare",
+        "text": "Technical comparisons of equipment options."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "work",
+      "heading": "The work",
+      "body": "**Modelling building services.** I model HVAC, plumbing, drainage and fire-protection systems in Autodesk Revit MEP. Where the standard content does not cover a piece of equipment or an instrument, I build custom parametric families for it, so that its geometry and connection data can change with its parameters rather than being redrawn.\n\n**Clash detection and coordination.** I run clash detection in Autodesk Navisworks Manage and coordinate the resolution of the clashes it finds with the other engineering disciplines in the office.\n\n**Checking equipment data.** I check the flow rate, pressure, capacity and power requirements stated in equipment datasheets, and prepare technical comparisons between options."
+    }
+  ],
+  "confidentiality": {
+    "heading": "What this page does not show",
+    "body": "The work belongs to the company and its clients, so this page describes my role only in general terms.",
+    "items": [
+      "Project names, clients and locations",
+      "Drawings, models, screenshots and renders",
+      "Equipment selections, specifications and calculations",
+      "Internal documents, standards and workflows"
+    ]
+  },
+  "links": [
+    {
+      "label": "Skills and other experience",
+      "href": "/about/#exp"
+    }
+  ]
+}

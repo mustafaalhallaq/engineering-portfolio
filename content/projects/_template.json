@@ -1,0 +1,45 @@
+{
+  "slug": "new-project",
+  "number": "06",
+  "title": "Full project title",
+  "shortTitle": "Short title",
+  "summary": "One or two sentences on what was designed or analysed, and how.",
+  "categories": ["Mechanical design"],
+  "status": "completed",
+  "featured": false,
+  "order": 6,
+  "layout": "compact",
+  "period": "Spring 2027",
+  "context": "Course or team, institution. Supervisor: Name.",
+  "cover": {
+    "src": "new-project/cover",
+    "alt": "Describe what the image shows for someone who cannot see it.",
+    "caption": "Short caption.",
+    "source": "Report name, p. 0, Fig. 0"
+  },
+  "myRole": "One sentence on what you personally did.",
+  "team": [{ "name": "Team member" }],
+  "supervisors": ["Supervisor name"],
+  "tools": ["SolidWorks"],
+  "keyFacts": [
+    { "label": "Example figure", "value": "1.23", "unit": "mm", "evidence": "calculated", "note": "Optional short note" }
+  ],
+  "sections": [
+    {
+      "id": "design",
+      "heading": "Design",
+      "lead": "Optional larger first sentence.",
+      "body": "Paragraphs separated by a blank line.\n\n- Lists start with a hyphen and a space.\n- Inline maths uses $F = PA$.",
+      "figures": [
+        { "src": "new-project/figure-name", "alt": "What the figure shows.", "caption": "Caption.", "source": "Report, p. 0" }
+      ],
+      "figureLayout": "grid"
+    }
+  ],
+  "limitations": ["What this work does not show."],
+  "nextSteps": ["What you would do next."],
+  "documents": [{ "title": "Project report", "note": "Available on request." }],
+  "related": [],
+  "data": {},
+  "draft": true
+}

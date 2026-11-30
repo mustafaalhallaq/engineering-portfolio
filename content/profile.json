@@ -1,0 +1,135 @@
+{
+  "experience": [
+    {
+      "organisation": "Epsilon Engineers & Architects",
+      "title": "Mechanical Engineering Apprentice, MEP & BIM",
+      "period": "October 2026 to present",
+      "kind": "professional",
+      "summary": "Apprenticeship running to June 2027, working on mechanical building services in a multidisciplinary design office.",
+      "points": [
+        "Model HVAC, plumbing, drainage and fire-protection systems in Autodesk Revit MEP, including custom parametric families for equipment and instrumentation.",
+        "Run clash detection in Autodesk Navisworks Manage and coordinate the resolution of clashes with the other engineering disciplines.",
+        "Check flow rate, pressure, capacity and power requirements in equipment datasheets and prepare technical comparisons."
+      ],
+      "note": "Project names, clients, drawings and models are confidential and are not shown.",
+      "link": "/experience/epsilon/"
+    },
+    {
+      "organisation": "HTU Mars Rover Team",
+      "title": "Mechanical Design Team Member, Robotic Arm Subsystem",
+      "period": "April 2026 to present",
+      "kind": "team",
+      "summary": "Preparing for the European Rover Challenge 2027.",
+      "points": [
+        "Derive robotic-arm requirements and mechanical constraints from the ERC rules with the electrical and software teams.",
+        "Compute forward and inverse kinematics in MATLAB to size arm links and evaluate the reachable workspace.",
+        "Develop arm assemblies in SolidWorks, iterating designs through structural simulation ahead of physical prototyping."
+      ],
+      "link": "/projects/htu-mars-rover-arm/"
+    }
+  ],
+  "education": [
+    {
+      "institution": "Al Hussein Technical University (HTU)",
+      "place": "Amman, Jordan",
+      "award": "B.Sc. Mechanical Engineering",
+      "period": "Expected June 2027",
+      "detail": "GPA 3.70 / 4.00"
+    },
+    {
+      "institution": "Montanuniversität Leoben",
+      "place": "Leoben, Austria",
+      "award": "Exchange semester",
+      "period": "September 2025 to February 2026",
+      "detail": "Finite Element Methods, Modelling and Simulation, Thermal Analysis, Computational Engineering (Abaqus)"
+    }
+  ],
+  "exchange": "I spent the autumn and winter semester of 2025/26 at Montanuniversität Leoben in Austria, taking courses in finite element methods, modelling and simulation, thermal analysis and computational engineering, the last using Abaqus. I began the UAV wing study the month after I returned.",
+  "awards": [
+    {
+      "title": "Best Overall Project Award",
+      "issuer": "Al Hussein Technical University",
+      "year": ""
+    },
+    {
+      "title": "ANSYS Innovation Course: External Aerodynamics of an FSAE Car",
+      "issuer": "Ansys",
+      "year": ""
+    },
+    {
+      "title": "MATLAB Onramp",
+      "issuer": "MathWorks",
+      "year": "2025"
+    },
+    {
+      "title": "Simulink Onramp",
+      "issuer": "MathWorks",
+      "year": "2025"
+    },
+    {
+      "title": "Participation, QRCE entrepreneurship competition, with Khutwa",
+      "issuer": "Queen Rania Center for Entrepreneurship",
+      "year": ""
+    }
+  ],
+  "skills": [
+    {
+      "group": "Simulation and CAE",
+      "items": [
+        "ANSYS Fluent",
+        "ANSYS Mechanical",
+        "Abaqus",
+        "SolidWorks Simulation",
+        "SolidWorks Flow Simulation"
+      ]
+    },
+    {
+      "group": "CAD and BIM",
+      "items": [
+        "SolidWorks",
+        "AutoCAD",
+        "Autodesk Revit MEP",
+        "Autodesk Navisworks Manage"
+      ]
+    },
+    {
+      "group": "Programming",
+      "items": [
+        "MATLAB",
+        "Simulink",
+        "Python",
+        "C"
+      ]
+    },
+    {
+      "group": "Manufacturing",
+      "items": [
+        "FDM (Bambu Studio, Cura)",
+        "SLA (PreForm)",
+        "Design for additive manufacturing"
+      ]
+    },
+    {
+      "group": "Languages",
+      "items": [
+        "Arabic, native",
+        "English, professional working proficiency",
+        "French, A1"
+      ]
+    }
+  ],
+  "venture": {
+    "name": "Khutwa",
+    "title": "Co-Founder & Chief Financial Officer",
+    "period": "2026 to present",
+    "oneLine": "A career-development platform connecting students, graduates, universities and employers.",
+    "body": "Khutwa is a career-development start-up. The platform is designed to connect students, graduates, universities and employers in one place.",
+    "role": [
+      "Lead the venture's financial planning and budgeting.",
+      "Prepare business and investment materials.",
+      "Share founder responsibilities across the venture's early development."
+    ],
+    "competition": "With Khutwa, I took part in the entrepreneurship competition run by the Queen Rania Center for Entrepreneurship (QRCE).",
+    "confidential": "Financial models, ownership and internal documents are confidential and are not published."
+  }
+}

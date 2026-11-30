@@ -1,0 +1,56 @@
+{
+  "slug": "khutwa",
+  "organisation": "Khutwa",
+  "title": "Co-Founder & Chief Financial Officer",
+  "period": "2026 to present",
+  "order": 3,
+  "kind": "venture",
+  "lead": "A career-development start-up. The platform is designed to connect students, graduates, universities and employers in one place.",
+  "facts": [
+    [
+      "Venture",
+      "Khutwa, career-development platform"
+    ],
+    [
+      "My role",
+      "Co-Founder & Chief Financial Officer"
+    ],
+    [
+      "Since",
+      "2026"
+    ],
+    [
+      "Programme",
+      "Queen Rania Center for Entrepreneurship (QRCE)"
+    ]
+  ],
+  "sections": [
+    {
+      "id": "role",
+      "heading": "My role as CFO",
+      "body": "- I lead the venture's financial planning and forecasting, which runs from 2026 to 2029.\n- I model the platform's costs, including its AI and IT services and the cost of serving each user, and use them to shape the pricing plans and the break-even point.\n- I set the marketing budget and review the tax position.\n- I prepare the investor and pitch materials, and look for funding and grant opportunities."
+    },
+    {
+      "id": "qrce",
+      "heading": "QRCE",
+      "body": "With Khutwa, I took part in the entrepreneurship programme run by the Queen Rania Center for Entrepreneurship (QRCE), including its session on finance for start-ups in April 2026."
+    }
+  ],
+  "figures": [],
+  "confidentiality": {
+    "heading": "What this page does not show",
+    "body": "Khutwa is an early-stage company, so its numbers and internal material stay private.",
+    "items": [
+      "Financial models, budgets, projections and prices",
+      "Ownership, agreements and investment terms",
+      "Internal documents, plans and partner discussions",
+      "User, partner and pilot data"
+    ]
+  },
+  "links": [
+    {
+      "label": "Back to engineering work",
+      "href": "/"
+    }
+  ]
+}

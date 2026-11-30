@@ -1,0 +1,91 @@
+{
+  "slug": "htu-mars-rover-arm",
+  "number": "02",
+  "title": "HTU Mars Rover Team: robotic arm subsystem",
+  "shortTitle": "Mars rover robotic arm",
+  "summary": "Mechanical design of the robotic arm for the HTU Mars Rover Team, preparing for the European Rover Challenge 2027: requirements from the rules, kinematics in MATLAB, and SolidWorks assemblies checked by simulation ahead of hardware.",
+  "categories": [
+    "Robotics",
+    "Mechanical design",
+    "Team"
+  ],
+  "status": "in development",
+  "featured": true,
+  "order": 2,
+  "layout": "programme",
+  "period": "April 2026 to present",
+  "context": "HTU Mars Rover Team, preparing for the European Rover Challenge (ERC) 2027. Requirements were derived from the ERC 2026 rules, the latest published at the time.",
+  "myRole": "Mechanical design team member on the robotic arm subsystem.",
+  "tools": [
+    "SolidWorks",
+    "SolidWorks Simulation",
+    "MATLAB R2022b",
+    "Simulink",
+    "Python"
+  ],
+  "keyFacts": [],
+  "sections": [
+    {
+      "id": "role",
+      "heading": "What I work on",
+      "lead": "The arm is designed from the competition rules backwards: what it has to reach, lift and survive sets the links, the joints and the structure.",
+      "body": "- I derive the arm's requirements and mechanical constraints from the ERC rules, working with the electrical and software teams so that the mechanical design, actuation and control assumptions agree.\n- I compute forward and inverse kinematics in MATLAB to size the arm links and check the reachable workspace.\n- I develop arm assemblies in SolidWorks and iterate them through structural simulation ahead of physical prototyping."
+    },
+    {
+      "id": "timeline",
+      "heading": "Progress",
+      "body": "The project is ongoing. Specifications, results and images will be published here once the team has approved them for release.",
+      "widget": "timeline"
+    }
+  ],
+  "related": [
+    "adaptive-gripper",
+    "morphing-uav-wing"
+  ],
+  "data": {
+    "timeline": [
+      {
+        "date": "April 2026",
+        "title": "Joined the arm subsystem",
+        "state": "done",
+        "text": "Started on the robotic arm within the mechanical team."
+      },
+      {
+        "date": "2026",
+        "title": "Requirements from the ERC rules",
+        "state": "ongoing",
+        "text": "Arm requirements and mechanical constraints, agreed with the electrical and software teams."
+      },
+      {
+        "date": "2026",
+        "title": "Kinematics and workspace",
+        "state": "ongoing",
+        "text": "Forward and inverse kinematics in MATLAB to size links and evaluate reach."
+      },
+      {
+        "date": "October 2026",
+        "title": "Concept CAD",
+        "state": "done",
+        "text": "SolidWorks concept assemblies of the arm on a test frame."
+      },
+      {
+        "date": "November 2026",
+        "title": "Arm model and reach study",
+        "state": "done",
+        "text": "A consistent model of the arm, a ground pickup study and automated model checks, ready for simulation by the software team."
+      },
+      {
+        "date": "Next",
+        "title": "Physical prototyping",
+        "state": "upcoming",
+        "text": "Build and test of the arm hardware."
+      },
+      {
+        "date": "2027",
+        "title": "European Rover Challenge",
+        "state": "upcoming",
+        "text": "Target competition."
+      }
+    ]
+  }
+}

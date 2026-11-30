@@ -1,0 +1,235 @@
+{
+  "slug": "compressed-air-engine",
+  "number": "05",
+  "title": "Single-cylinder compressed-air engine",
+  "shortTitle": "Compressed-air engine",
+  "summary": "A 3D-printed single-cylinder engine with a belt-driven camshaft and valves, sized from first-principles force, work and torque estimates and printed in PLA under a 250 g mass limit.",
+  "categories": [
+    "Mechanical design",
+    "Thermofluids",
+    "Manufacturing"
+  ],
+  "status": "completed",
+  "featured": false,
+  "order": 5,
+  "layout": "compact",
+  "period": "2026",
+  "context": "STEM II Modelling and Prototyping, HTU. Supervisor: Fares Alsalem.",
+  "cover": {
+    "src": "compressed-air-engine/assembly-transparent",
+    "alt": "Transparent SolidWorks view of the engine showing piston, crank, flywheel and the overhead camshaft.",
+    "caption": "Complete assembly, transparent view.",
+    "source": "Compressed Air Engine report, p. 34, Fig. 15"
+  },
+  "myRole": "One of four team members on the design, calculations, CAD and printing.",
+  "team": [
+    {
+      "name": "Mustafa Alhallaq and three classmates"
+    }
+  ],
+  "supervisors": [
+    "Fares Alsalem"
+  ],
+  "tools": [
+    "SolidWorks (parts, assembly, motion study)",
+    "Bambu Studio",
+    "Bambu Lab A1",
+    "PLA"
+  ],
+  "keyFacts": [
+    {
+      "label": "Bore × stroke",
+      "value": "50.33 × 30",
+      "unit": "mm",
+      "evidence": "reported"
+    },
+    {
+      "label": "Swept volume",
+      "value": "59.7",
+      "unit": "cm³",
+      "evidence": "calculated"
+    },
+    {
+      "label": "Piston force per bar",
+      "value": "199",
+      "unit": "N",
+      "evidence": "calculated"
+    },
+    {
+      "label": "Ideal mean torque per bar",
+      "value": "0.95",
+      "unit": "N·m",
+      "evidence": "calculated",
+      "note": "Upper bound, see below"
+    },
+    {
+      "label": "Printed mass",
+      "value": "177",
+      "unit": "g",
+      "evidence": "calculated",
+      "note": "Slicer estimate; limit 250 g"
+    }
+  ],
+  "sections": [
+    {
+      "id": "design",
+      "heading": "Design",
+      "lead": "A short-stroke, large-bore slider-crank with its own valve train, rather than a copy of the supplied laboratory engine.",
+      "body": "The brief limited the crank radius to 25 mm and the printed mass to 250 g. We chose a 15 mm crank radius, giving a 30 mm stroke, with a 50.33 mm bore, a 50 mm piston and a 66.67 mm connecting rod (a rod-to-crank ratio of 4.44). A belt drives an overhead camshaft that opens vertical inlet and exhaust valves in step with the crank, and a 58.33 mm rim flywheel carries the crank through the dead centres.",
+      "figures": [
+        {
+          "src": "compressed-air-engine/subassembly",
+          "alt": "Piston, connecting rod, crank and flywheel subassembly.",
+          "caption": "Piston, rod, crank and flywheel.",
+          "source": "Compressed Air Engine report, p. 34, Fig. 14"
+        },
+        {
+          "src": "compressed-air-engine/assembly-dimensions",
+          "alt": "Side view of the slider-crank with 66.67 mm rod and 15 mm crank radius dimensions.",
+          "caption": "Slider-crank dimensions.",
+          "source": "Compressed Air Engine report, p. 34, Fig. 16"
+        },
+        {
+          "src": "compressed-air-engine/piston",
+          "alt": "SolidWorks piston with ring grooves, 50 mm diameter.",
+          "caption": "Piston.",
+          "source": "Compressed Air Engine report, p. 30, Fig. 5"
+        },
+        {
+          "src": "compressed-air-engine/crank",
+          "alt": "Crank web with 15 mm throw.",
+          "caption": "Crank.",
+          "source": "Compressed Air Engine report, p. 31, Fig. 7"
+        },
+        {
+          "src": "compressed-air-engine/camshaft",
+          "alt": "Camshaft with two cam lobes.",
+          "caption": "Camshaft.",
+          "source": "Compressed Air Engine report, p. 32, Fig. 8"
+        },
+        {
+          "src": "compressed-air-engine/flywheel",
+          "alt": "Spoked rim flywheel, 58.33 mm diameter.",
+          "caption": "Flywheel.",
+          "source": "Compressed Air Engine report, p. 32, Fig. 12"
+        }
+      ],
+      "figureLayout": "grid"
+    },
+    {
+      "id": "motion",
+      "heading": "Motion study",
+      "body": "A SolidWorks animation of the assembly shows the piston, connecting rod, crank and valve gear moving together through the cycle. It is an animation of the CAD model, not footage of the printed engine running.",
+      "figures": [
+        {
+          "src": "compressed-air-engine/cad-animation",
+          "video": "compressed-air-engine/cad-animation.mp4",
+          "alt": "Line rendering of the vertical single-cylinder engine assembly, with the crank and flywheel at the base and the valve gear at the top",
+          "caption": "SolidWorks animation of the engine assembly.",
+          "source": "Team SolidWorks animation, August 2026"
+        }
+      ],
+      "figureLayout": "pair"
+    },
+    {
+      "id": "calculations",
+      "heading": "Force, work and torque",
+      "tone": "inset",
+      "body": "The calculations deliberately use a simple model: full supply pressure acts on the piston for the whole stroke, one working stroke per revolution and no losses. That makes them useful for sizing and for comparing pressures, and it makes them an upper bound. Real cylinder pressure falls during expansion, and valve restrictions, leakage and friction all take their share.\n\nMove the pressure to see how the ideal figures scale.",
+      "widget": "pressure-torque",
+      "details": [
+        {
+          "title": "Derivation",
+          "equations": [
+            {
+              "tex": "A = \\frac{\\pi D^2}{4} = \\frac{\\pi (0.05033)^2}{4} = 1.99 \\times 10^{-3}\\ \\text{m}^2 \\qquad V_s = A S = 5.97 \\times 10^{-5}\\ \\text{m}^3"
+            },
+            {
+              "tex": "F = P A = 199\\,P_{bar}\\ \\text{N} \\qquad W = P V_s = 5.97\\,P_{bar}\\ \\text{J}"
+            },
+            {
+              "tex": "\\bar{T} = \\frac{W}{2\\pi} = 0.95\\,P_{bar}\\ \\text{N·m} \\qquad P_{mech} = \\frac{W N}{60}"
+            },
+            {
+              "tex": "ER = \\frac{V_c + V_s}{V_c} = \\frac{27.73 + 59.70}{27.73} = 3.15"
+            }
+          ],
+          "body": "Clearance height 13.94 mm. The flywheel, treated as a thin rim of 11.8 g at 29.17 mm radius, stores only about 0.2 mJ at 60 rpm, so its job is smoothing rotation rather than storing energy."
+        }
+      ],
+      "figures": [
+        {
+          "src": "compressed-air-engine/torque-angle-chart",
+          "alt": "Chart of simplified instantaneous crank torque against crank angle at 2, 4 and 6 bar.",
+          "caption": "Simplified instantaneous crank torque against crank angle at 2, 4 and 6 bar, from the report.",
+          "source": "Compressed Air Engine report, p. 16, Fig. 1"
+        }
+      ],
+      "figureLayout": "wide"
+    },
+    {
+      "id": "build",
+      "heading": "Printing and the generator",
+      "body": "All parts were printed in PLA on a Bambu Lab A1 with 0.20 mm layers, three walls and 15 % gyroid infill. Bambu Studio put the parts at 177 g, plus 29 g of support, leaving 73 g of margin under the 250 g limit.\n\nThe engine was designed to drive a small DC generator and light an LED, closing the loop from stored air to electrical output. The electrical output was predicted, not measured: the report records no speed, voltage or current.",
+      "figures": [
+        {
+          "src": "compressed-air-engine/printed-cylinder",
+          "alt": "Printed red PLA cylinder with bearing.",
+          "caption": "Printed cylinder.",
+          "source": "Compressed Air Engine report, p. 38, Fig. 24"
+        },
+        {
+          "src": "compressed-air-engine/printed-piston",
+          "alt": "Printed red PLA piston.",
+          "caption": "Printed piston.",
+          "source": "Compressed Air Engine report, p. 38, Fig. 29"
+        },
+        {
+          "src": "compressed-air-engine/printed-flywheel",
+          "alt": "Printed red PLA flywheel.",
+          "caption": "Printed flywheel.",
+          "source": "Compressed Air Engine report, p. 38, Fig. 25"
+        },
+        {
+          "src": "compressed-air-engine/printed-head",
+          "alt": "Printed cylinder head and camshaft support with bearing.",
+          "caption": "Printed head and camshaft support.",
+          "source": "Compressed Air Engine report, p. 38, Fig. 27"
+        },
+        {
+          "src": "compressed-air-engine/printed-rod",
+          "alt": "Printed connecting rod.",
+          "caption": "Printed connecting rod.",
+          "source": "Compressed Air Engine report, p. 38, Fig. 28"
+        },
+        {
+          "src": "compressed-air-engine/generator",
+          "alt": "Small DC motor used as the generator, with a brass coupling.",
+          "caption": "DC motor used as the generator.",
+          "source": "Compressed Air Engine report, p. 24, Fig. 3"
+        }
+      ],
+      "figureLayout": "grid"
+    }
+  ],
+  "limitations": [
+    "Torque and power are ideal estimates at constant supply pressure; no indicator or dynamometer data.",
+    "Generator output was not measured."
+  ],
+  "documents": [
+    {
+      "title": "Compressed Air Engine report, Part 1 (39 pages)",
+      "note": "Team report. Available on request."
+    }
+  ],
+  "related": [
+    "rc-car",
+    "adaptive-gripper"
+  ],
+  "data": {
+    "bore": 0.05033,
+    "stroke": 0.03,
+    "minBar": 1,
+    "maxBar": 5
+  }
+}

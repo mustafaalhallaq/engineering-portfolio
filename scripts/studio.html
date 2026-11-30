@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Portfolio Studio</title>
+<style>
+  :root { --paper:#f2f1ec; --paper-2:#e8e6df; --ink:#17181a; --muted:#676a70; --line:#c9c6bd; --accent:#c8461c; --ok:#2f6b3a; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  header { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid var(--line); background:#16171a; color:#e9e7e1; position:sticky; top:0; z-index:2; }
+  header b { font-weight:600; } header span { color:#9b9ea3; font-size:13px; }
+  .mono, code, textarea { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size:13px; }
+  main { display:grid; grid-template-columns: 340px 1fr; min-height: calc(100vh - 54px); }
+  aside { border-right:1px solid var(--line); padding:16px; background:var(--paper-2); overflow:auto; }
+  section.pane { padding:20px; min-width:0; }
+  h2 { font-size:15px; margin:18px 0 8px; font-weight:600; } h2:first-child { margin-top:0; }
+  button, select, input[type=text] { font:inherit; border:1px solid var(--ink); background:var(--paper); color:var(--ink); padding:5px 10px; }
+  button { cursor:pointer; } button.primary { background:var(--ink); color:var(--paper); } button:hover { border-color:var(--accent); }
+  button:disabled { opacity:.4; cursor:default; }
+  ul.list { list-style:none; margin:0; padding:0; border-top:1px solid var(--line); }
+  ul.list li { border-bottom:1px solid var(--line); padding:8px 0; }
+  ul.list li.sel .t { color:var(--accent); }
+  .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .t { cursor:pointer; font-weight:600; flex:1; min-width:120px; }
+  .small { font-size:12px; color:var(--muted); }
+  .tabs { display:flex; gap:0; border-bottom:1px solid var(--line); margin-bottom:12px; }
+  .tabs button { border:0; border-bottom:2px solid transparent; background:none; padding:8px 14px; }
+  .tabs button[aria-selected=true] { border-bottom-color:var(--accent); color:var(--accent); }
+  textarea { width:100%; height: calc(100vh - 230px); min-height:360px; border:1px solid var(--line); background:#fff; padding:12px; line-height:1.45; tab-size:2; }
+  #msg { min-height:22px; margin:8px 0; white-space:pre-wrap; }
+  #msg.err { color:var(--accent); } #msg.ok { color:var(--ok); }
+  pre { background:#fff; border:1px solid var(--line); padding:12px; overflow:auto; max-height:50vh; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+  .grid figure { margin:0; border:1px solid var(--line); background:#fff; padding:6px; }
+  .grid img { width:100%; aspect-ratio:4/3; object-fit:contain; display:block; }
+  .grid figcaption { font-size:11px; word-break:break-all; margin-top:4px; }
+  fieldset { border:1px solid var(--line); padding:12px; margin:0 0 14px; } legend { font-weight:600; padding:0 4px; }
+  label { display:block; margin:6px 0 2px; font-size:13px; color:var(--muted); }
+  .hidden { display:none; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } aside { border-right:0; border-bottom:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <div><b>Portfolio Studio</b> <span>Local only. Visitors never see this.</span></div>
+  <div class="row">
+    <button id="check">Check content</button>
+    <button id="preview" class="primary">Preview with drafts</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <h2>Projects</h2>
+    <p class="small">Order sets the position on the site. Featured projects appear on the home page. Drafts are never built.</p>
+    <ul class="list" id="projects"></ul>
+    <h2>New project</h2>
+    <div class="row"><input type="text" id="newSlug" placeholder="slug, e.g. wind-tunnel-rig" style="flex:1"><button id="create">Create draft</button></div>
+    <h2>Site</h2>
+    <div class="row"><button data-open="site">Name, intro, contact</button><button data-open="profile">Experience, awards, skills</button></div>
+  </aside>
+  <section class="pane">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="editor" aria-selected="true">Editor</button>
+      <button role="tab" data-tab="media" aria-selected="false">Media and files</button>
+      <button role="tab" data-tab="checks" aria-selected="false">Checks</button>
+    </div>
+    <div id="msg" role="status"></div>
+
+    <div data-panel="editor">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <b id="editing">Select a project</b>
+        <div class="row"><button id="format">Format</button><button id="save" class="primary" disabled>Save</button></div>
+      </div>
+      <textarea id="json" spellcheck="false" aria-label="JSON content" disabled></textarea>
+      <p class="small">The structure is described in docs/ADDING-PROJECTS.md. Evidence must be one of measured, calculated, simulated, design target, reported. Saving keeps the previous version in private/backups/.</p>
+    </div>
+
+    <div data-panel="media" class="hidden">
+      <fieldset>
+        <legend>Add an image, video or 3D model to a project</legend>
+        <div class="row">
+          <div><label for="mSlug">Project</label><select id="mSlug"></select></div>
+          <div><label for="mName">Figure name</label><input type="text" id="mName" placeholder="e.g. mesh-detail"></div>
+          <div><label for="mFile">File</label><input type="file" id="mFile" accept="image/*,video/mp4,video/webm,.stl,.glb"></div>
+          <div><label>&nbsp;</label><button id="mUpload" class="primary">Upload</button></div>
+        </div>
+        <p class="small">Images become WebP with an 800 px variant and are added to the manifest. 3D models must be STL or GLB exported from your own CAD. Your original file is not changed. Do not upload anything confidential: everything in public/ is downloadable once the site is deployed.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Add a document or CAD download</legend>
+        <div class="row">
+          <div><label for="dName">File name</label><input type="text" id="dName" placeholder="e.g. rc-car-summary"></div>
+          <div><label for="dFile">File (PDF, STEP, STL, ZIP)</label><input type="file" id="dFile" accept=".pdf,.step,.stp,.stl,.zip"></div>
+          <div><label>&nbsp;</label><button id="dUpload">Upload</button></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Replace the CV</legend>
+        <div class="row">
+          <input type="file" id="cvFile" accept="application/pdf"><button id="cvUpload">Replace CV</button>
+          <span class="small" id="cvInfo"></span>
+        </div>
+      </fieldset>
+      <h2>Media in <span id="mediaFor"></span></h2>
+      <div class="grid" id="mediaGrid"></div>
+    </div>
+
+    <div data-panel="checks" class="hidden">
+      <p>Runs the same checks as <code>npm run check</code>: missing images, alt text, evidence labels, related links, em dashes and inflated wording.</p>
+      <pre id="checkOut">Not run yet.</pre>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+let S = null, current = null; // current = { kind: 'project'|'site'|'profile', file? }
+const msg = (t, ok = true) => { const m = $('#msg'); m.textContent = t; m.className = ok ? 'ok' : 'err'; };
+async function call(method, url, data, headers = {}) {
+  const r = await fetch(url, { method, headers: data instanceof Blob ? headers : { 'Content-Type': 'application/json', ...headers }, body: data === undefined ? undefined : data instanceof Blob ? data : JSON.stringify(data) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+async function load() { S = await call('GET', '/api/state'); render(); }
+
+function render() {
+  const ul = $('#projects'); ul.innerHTML = '';
+  S.projects.forEach((p, i) => {
+    const j = p.json, li = document.createElement('li');
+    if (current?.file === p.file) li.className = 'sel';
+    li.innerHTML = `<div class="row"><span class="mono small">${String(i + 1).padStart(2, '0')}</span><span class="t"></span>
+      <button title="Move up" ${i === 0 ? 'disabled' : ''} data-up>Up</button><button title="Move down" ${i === S.projects.length - 1 ? 'disabled' : ''} data-down>Down</button></div>
+      <div class="row small" style="margin-top:4px">
+        <label style="margin:0"><input type="checkbox" data-featured ${j.featured ? 'checked' : ''}> Featured</label>
+        <label style="margin:0"><input type="checkbox" data-draft ${j.draft ? 'checked' : ''}> Draft</label>
+        <select data-status>${['completed', 'in development', 'planned'].map((s) => `<option ${j.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      </div>`;
+    li.querySelector('.t').textContent = j.shortTitle || j.slug;
+    li.querySelector('.t').onclick = () => openProject(p.file);
+    li.querySelector('[data-up]').onclick = () => move(i, -1);
+    li.querySelector('[data-down]').onclick = () => move(i, 1);
+    li.querySelector('[data-featured]').onchange = (e) => quick(p, { featured: e.target.checked });
+    li.querySelector('[data-draft]').onchange = (e) => quick(p, { draft: e.target.checked || undefined });
+    li.querySelector('[data-status]').onchange = (e) => quick(p, { status: e.target.value });
+    ul.appendChild(li);
+  });
+  const sel = $('#mSlug'), keep = sel.value;
+  sel.innerHTML = S.projects.map((p) => `<option>${p.json.slug}</option>`).join('');
+  if (keep) sel.value = keep;
+  $('#cvInfo').textContent = `Current: ${S.site.cv}, revised ${S.site.cvUpdated}`;
+  renderMedia();
+}
+function renderMedia() {
+  const slug = $('#mSlug').value; $('#mediaFor').textContent = slug;
+  $('#mediaGrid').innerHTML = S.media.filter((k) => k.startsWith(slug + '/')).map((k) =>
+    `<figure><img loading="lazy" src="/media/${k}${k.endsWith('.webp') ? '' : '.webp'}" alt=""><figcaption class="mono">${k}</figcaption></figure>`).join('') || '<p class="small">No media yet.</p>';
+}
+async function quick(p, patch) {
+  const j = { ...p.json, ...patch }; Object.keys(j).forEach((k) => j[k] === undefined && delete j[k]);
+  try { await call('PUT', `/api/project/${p.file}`, j); msg(`Saved ${p.file}`); await load(); if (current?.file === p.file) openProject(p.file); } catch (e) { msg(e.message, false); }
+}
+async function move(i, d) {
+  const files = S.projects.map((p) => p.file); [files[i], files[i + d]] = [files[i + d], files[i]];
+  try { await call('POST', '/api/order', { files }); msg('Order saved'); await load(); } catch (e) { msg(e.message, false); }
+}
+function openProject(file) {
+  const p = S.projects.find((x) => x.file === file);
+  current = { kind: 'project', file };
+  showEditor(`Project: ${file}`, p.json); render();
+}
+function showEditor(title, data) {
+  tab('editor'); $('#editing').textContent = title;
+  const t = $('#json'); t.disabled = false; t.value = JSON.stringify(data, null, 2); $('#save').disabled = false;
+}
+document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { current = { kind: b.dataset.open }; showEditor(`${b.dataset.open}.json`, S[b.dataset.open]); render(); });
+$('#format').onclick = () => { try { $('#json').value = JSON.stringify(JSON.parse($('#json').value), null, 2); msg('Formatted'); } catch (e) { msg('Invalid JSON: ' + e.message, false); } };
+$('#save').onclick = async () => {
+  let data; try { data = JSON.parse($('#json').value); } catch (e) { return msg('Invalid JSON: ' + e.message, false); }
+  try {
+    if (current.kind === 'project') await call('PUT', `/api/project/${current.file}`, data);
+    else await call('PUT', `/api/${current.kind}`, data);
+    msg('Saved. Run Check content before building.'); await load();
+  } catch (e) { msg(e.message, false); }
+};
+$('#json').addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); $('#save').click(); }
+  if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); }
+});
+$('#create').onclick = async () => {
+  try { const r = await call('POST', '/api/project', { slug: $('#newSlug').value.trim() }); msg(`Created ${r.created} as a draft`); await load(); openProject(r.created); } catch (e) { msg(e.message, false); }
+};
+async function upload(kind, fileInput, params = {}) {
+  const f = $(fileInput).files[0]; if (!f) return msg('Choose a file first', false);
+  const q = new URLSearchParams({ kind, ...params });
+  msg('Uploading...');
+  try { const r = await call('POST', `/api/upload?${q}`, f, { 'X-Filename': encodeURIComponent(f.name) }); msg(r.message); $(fileInput).value = ''; await load(); } catch (e) { msg(e.message, false); }
+}
+$('#mUpload').onclick = () => upload('media', '#mFile', { slug: $('#mSlug').value, name: $('#mName').value.trim() });
+$('#dUpload').onclick = () => upload('document', '#dFile', { name: $('#dName').value.trim() });
+$('#cvUpload').onclick = () => upload('cv', '#cvFile');
+$('#mSlug').onchange = renderMedia;
+$('#check').onclick = async () => { tab('checks'); $('#checkOut').textContent = 'Running...'; const r = await call('POST', '/api/check'); $('#checkOut').textContent = r.output; msg(r.ok ? 'Checks passed' : 'Checks found errors', r.ok); };
+$('#preview').onclick = async () => { const r = await call('POST', '/api/preview'); msg(`Preview starting at ${r.url}. The first page can take a few seconds.`); setTimeout(() => window.open(r.url, '_blank', 'noopener'), 4000); };
+function tab(name) { document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name)); document.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== name)); }
+document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => tab(b.dataset.tab));
+load().catch((e) => msg(e.message, false));
+</script>
+</body>
+</html>
