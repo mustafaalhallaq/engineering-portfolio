@@ -26,7 +26,7 @@ const LOADERS: Record<EnvironmentContent['scene'], () => Promise<{ mount: (h: HT
 
 /** Where the title block sits; each environment has its own composition. */
 const LAYOUT: Record<EnvironmentContent['scene'], 'left' | 'right' | 'top'> = {
-  aero: 'left', rover: 'right', motorsport: 'top', gripper: 'right', engine: 'left', bim: 'top',
+  aero: 'left', rover: 'right', motorsport: 'left', gripper: 'right', engine: 'left', bim: 'right',
 };
 
 export interface EnvironmentProps {

@@ -49,6 +49,12 @@ export interface HomeLabel { id: string; text: string; x: number; y: number; o: 
 
 const SPACING = 8;
 
+/** Fill factor for casings on the home page, so each exhibit reads as a section drawing. */
+const GHOST: Record<string, Record<string, number>> = {
+  motorsport: { housing: 0.16 },
+  engine: { cylinder: 0.32, head: 0.7 },
+};
+
 export function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const stage = new Stage(host, { fov: 26, onLost });
   const { scene, camera } = stage;
@@ -191,12 +197,13 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
 
     // colour of the environment we are in, blended between neighbours
     const a = PALETTES[CHAPTERS[i0].palette], b = PALETTES[CHAPTERS[i0 + 1].palette];
-    paper.copy(ca.set(a.paper).lerp(cb.set(b.paper), k));
-    ink.copy(ca.set(a.ink).lerp(cb.set(b.ink), k));
-    accent.copy(ca.set(a.accent).lerp(cb.set(b.accent), k));
+    const kc = sm(k, 0.4, 0.6); // no muddy mid-tones: the sheet changes colour quickly, at mid-travel
+    paper.copy(ca.set(a.paper).lerp(cb.set(b.paper), kc));
+    ink.copy(ca.set(a.ink).lerp(cb.set(b.ink), kc));
+    accent.copy(ca.set(a.accent).lerp(cb.set(b.accent), kc));
     fmat.color.copy(ink);
 
-    introDraw = Math.min(1, introDraw + dt * 0.5);
+    introDraw = Math.min(1, introDraw + dt * 0.9);
     labels.length = 0;
     exhibits.forEach((e) => {
       // the wing is in focus for both the title sheet and its own chapter
@@ -205,14 +212,17 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
       e.root.visible = visible; e.shadow.visible = visible;
       if (!visible) return;
       let draw: number, fill: number, explode: number, lift = 0;
-      if (d < 0) { const q = -d; draw = 1 - sm(q, 0.4, 0.92); fill = 1 - sm(q, 0.12, 0.5); explode = sm(q, 0.05, 0.7) * 0.4; }
-      else { draw = 1 - sm(d, 0.3, 0.85); fill = 1 - sm(d, 0.1, 0.42); explode = sm(d, 0.05, 0.7) * 0.32; lift = sm(d, 0.1, 0.9) * 0.4; }
-      if (e.id === 'aero' && shown < 0.6) { draw = Math.min(draw, sm(introDraw, 0, 0.75)); fill = Math.min(fill, sm(introDraw, 0.55, 1)); }
+      if (d < 0) { const q = -d; draw = 1 - sm(q, 0.22, 0.62); fill = 1 - sm(q, 0.06, 0.34); explode = sm(q, 0.04, 0.5) * 0.4; }
+      else { draw = 1 - sm(d, 0.16, 0.55); fill = 1 - sm(d, 0.05, 0.3); explode = sm(d, 0.04, 0.5) * 0.32; lift = sm(d, 0.08, 0.6) * 0.4; }
+      if (e.id === 'aero' && shown < 0.6) { draw = Math.min(draw, sm(introDraw, 0, 0.35)); fill = Math.min(fill, sm(introDraw, 0.25, 1)); }
       e.asm.setInk(paper, ink, accent);
       e.update(stage.reduced ? 0 : t, shown);
       e.asm.setExplode(explode);
       e.asm.draw(draw);
       e.asm.fill(fill);
+      // casings are drawn as see-through sections so the mechanism inside reads
+      const g = GHOST[e.id];
+      if (g) e.asm.parts.forEach((pt) => { const k = g[pt.id]; if (k !== undefined) pt.fill(fill * k); });
       e.root.position.y = lift;
       e.root.rotation.y = -d * 0.5 + stage.pointer.x * 0.04;
       const so = e.shadow.material as THREE.MeshBasicMaterial;

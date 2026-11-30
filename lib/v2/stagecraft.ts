@@ -70,7 +70,7 @@ export type GroundKind = 'tunnel' | 'terrain' | 'track' | 'printbed' | 'bench' |
  * The surface each environment stands on, one per discipline. Terrain and rocks are
  * generic and illustrative.
  */
-export function ground(kind: GroundKind, ink: string, accent: string, y: number, size = 10) {
+export function ground(kind: GroundKind, ink: string, accent: string, y: number, size = 10, paper?: string) {
   const g = new THREE.Group();
   g.position.y = y;
   const lineMat = (o: number, c = ink) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
@@ -80,21 +80,36 @@ export function ground(kind: GroundKind, ink: string, accent: string, y: number,
     // test-section floor: a fine grid with stronger lines every metre
     g.add(grid(size, size * 4, 0.07), grid(size, size, 0.12));
   } else if (kind === 'terrain') {
-    // a gently undulating regolith plane with shallow craters, drawn as contour-like grid
-    const geo = new THREE.PlaneGeometry(size * 1.6, size * 1.6, 120, 120); geo.rotateX(-Math.PI / 2);
-    const p = geo.attributes.position;
-    const craters = [[2.4, -1.6, 0.9], [-2.6, 1.8, 1.2], [3.6, 2.6, 0.7], [-3.4, -2.8, 1.0]];
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i);
+    // Regolith with shallow craters, drawn as contour-like grid lines that fade into the
+    // distance, plus far ridges for depth. Lines only along x and z keep it light to draw.
+    const n = 64, ext = size * 1.6, craters = [[2.4, -1.6, 0.9], [-2.6, 1.8, 1.2], [3.6, 2.6, 0.7], [-3.4, -2.8, 1.0]];
+    const hAt = (x: number, z: number) => {
       let h = Math.sin(x * 0.7) * 0.05 + Math.cos(z * 0.55 + x * 0.2) * 0.06 + Math.sin(x * 2.1 + z * 1.7) * 0.012;
       for (const [cx, cz, r] of craters) { const d = Math.hypot(x - cx, z - cz) / r; if (d < 1.4) h += d < 1 ? -0.12 * (1 - d * d) : 0.05 * Math.sin((d - 1) / 0.4 * Math.PI); }
-      const fade = Math.min(1, Math.hypot(x, z) / 1.6);
-      p.setY(i, h * fade);
+      return h * Math.min(1, Math.hypot(x, z) / 1.6);
+    };
+    const geo = new THREE.PlaneGeometry(ext, ext, n, n); geo.rotateX(-Math.PI / 2);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, hAt(p.getX(i), p.getZ(i)));
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: ink, transparent: true, opacity: 0.045, depthWrite: false })));
+    const inkC = new THREE.Color(ink), farC = new THREE.Color(paper ?? ink);
+    const pts: number[] = [], cols: number[] = [];
+    const push = (x: number, z: number) => { const f = paper ? Math.min(1, Math.hypot(x, z) / (ext * 0.5)) : 0; const c = inkC.clone().lerp(farC, f * f); pts.push(x, hAt(x, z), z); cols.push(c.r, c.g, c.b); };
+    const step = ext / n;
+    for (let a = 0; a <= n; a += 2) for (let b = 0; b < n; b++) {
+      const u = -ext / 2 + a * step, v0 = -ext / 2 + b * step, v1 = v0 + step;
+      push(u, v0); push(u, v1); push(v0, u); push(v1, u);
     }
-    geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: ink, transparent: true, opacity: 0.05, depthWrite: false }));
-    const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo), lineMat(0.07));
-    g.add(mesh, wire);
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    lg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false })));
+    // far ridges: three silhouettes at increasing distance, each paler than the last
+    [[-7.5, 0.55, 0.32], [-9.5, 0.9, 0.2], [-12, 1.3, 0.12]].forEach(([z, amp, o], k) => {
+      const rp: THREE.Vector3[] = [];
+      for (let i = 0; i <= 90; i++) { const x = -14 + i * (28 / 90); rp.push(new THREE.Vector3(x, Math.max(0, amp * (0.55 + 0.45 * Math.sin(x * 0.45 + k * 2) * Math.cos(x * 0.21 + k))), z)); }
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rp), lineMat(o)));
+    });
   } else if (kind === 'track') {
     // asphalt with a racing line and kerb dashes
     g.add(grid(size * 1.4, 28, 0.05));

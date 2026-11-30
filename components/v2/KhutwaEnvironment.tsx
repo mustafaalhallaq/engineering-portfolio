@@ -6,13 +6,7 @@
  * for publication yet.
  */
 import { useState } from 'react';
-
-const NODES = [
-  { id: 'students', label: 'Students', x: 18, y: 26 },
-  { id: 'graduates', label: 'Graduates', x: 18, y: 74 },
-  { id: 'universities', label: 'Universities', x: 82, y: 26 },
-  { id: 'employers', label: 'Employers', x: 82, y: 74 },
-];
+import KhutwaMap from './KhutwaMap';
 
 const STREAMS = [
   { id: 'plan', title: 'Financial planning', text: 'Planning and forecasting for 2026 to 2029.' },
@@ -29,7 +23,6 @@ const TIMELINE = [
 ];
 
 export default function KhutwaEnvironment() {
-  const [node, setNode] = useState<string | null>(null);
   const [stream, setStream] = useState(STREAMS[0].id);
   const s = STREAMS.find((x) => x.id === stream)!;
   return (
@@ -54,28 +47,7 @@ export default function KhutwaEnvironment() {
           </div>
         </div>
         <div className="lg:col-span-7">
-          <svg className="k-map" viewBox="0 0 100 100" role="group" aria-label="Diagram: the platform at the centre, connected to students, graduates, universities and employers.">
-            <defs><pattern id="kgrid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="currentColor" strokeOpacity=".08" strokeWidth=".2" /></pattern></defs>
-            <rect width="100" height="100" fill="url(#kgrid)" />
-            {NODES.map((n) => (
-              <g key={n.id} className={`k-link ${node && node !== n.id ? 'dim' : ''}`}>
-                <line x1="50" y1="50" x2={n.x} y2={n.y} />
-                <line className="k-flow" x1={n.x} y1={n.y} x2="50" y2="50" />
-              </g>
-            ))}
-            <g className="k-core">
-              <rect x="38" y="44" width="24" height="12" />
-              <text x="50" y="51.6" textAnchor="middle">Khutwa</text>
-            </g>
-            {NODES.map((n) => (
-              <g key={n.id} className={`k-node ${node === n.id ? 'on' : ''}`} tabIndex={0} role="button" aria-pressed={node === n.id}
-                onClick={() => setNode((v) => (v === n.id ? null : n.id))} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setNode((v) => (v === n.id ? null : n.id)); } }}
-                onMouseEnter={() => setNode(n.id)} onMouseLeave={() => setNode(null)} data-cursor-label={n.label}>
-                <circle cx={n.x} cy={n.y} r="7.5" />
-                <text x={n.x} y={n.y + 12.5} textAnchor="middle">{n.label}</text>
-              </g>
-            ))}
-          </svg>
+          <KhutwaMap />
           <ol className="k-timeline">
             {TIMELINE.map((t) => <li key={t.when}><span className="mono">{t.when}</span><p>{t.what}</p></li>)}
           </ol>

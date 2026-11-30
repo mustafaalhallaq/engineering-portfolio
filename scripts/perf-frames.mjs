@@ -1,0 +1,59 @@
+// Measures frame times and draw calls during real interaction, in an installed browser
+// with the machine's own GPU. Not part of the build.
+//
+//   npm i --no-save playwright-core
+//   node scripts/perf-frames.mjs http://localhost:4322 msedge      (or chrome)
+//
+// Prints one line per page: mean and 95th-percentile frame time while scrolling (home)
+// or orbiting (environments), draw calls per frame, and draws while left idle.
+import { chromium } from 'playwright-core';
+
+const [, , base = 'http://localhost:4322', channel = 'msedge', w = '1440', h = '900'] = process.argv;
+const ENVS = ['/projects/morphing-uav-wing/', '/projects/htu-mars-rover-arm/', '/projects/rc-car/', '/projects/adaptive-gripper/', '/projects/compressed-air-engine/', '/experience/epsilon/'];
+
+const init = () => {
+  window.__draws = 0; window.__frames = [];
+  for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
+    if (!C) continue;
+    for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+      const o = C.prototype[f]; if (!o) continue;
+      C.prototype[f] = function (...a) { window.__draws++; return o.apply(this, a); };
+    }
+  }
+  let last = 0; const tick = (t) => { if (last) window.__frames.push(t - last); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+};
+const stats = (a) => {
+  const s = [...a].sort((x, y) => x - y); const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))] || 0;
+  const mean = s.reduce((x, y) => x + y, 0) / (s.length || 1);
+  return `mean ${mean.toFixed(1)} ms (${(1000 / mean).toFixed(0)} fps), p95 ${q(0.95).toFixed(1)} ms`;
+};
+
+const b = await chromium.launch({ channel, headless: false, args: ['--disable-renderer-backgrounding', '--disable-background-timer-throttling'] });
+const ctx = await b.newContext({ viewport: { width: +w, height: +h } });
+await ctx.addInitScript(init);
+const p = await ctx.newPage();
+const gpu = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl'); const e = g && g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
+console.log(`GPU: ${gpu}  viewport ${w}x${h}  browser ${channel}`);
+await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
+await p.evaluate(() => { window.__frames = []; window.__draws = 0; });
+const H = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+for (let y = 0; y < H; y += 40) { await p.mouse.wheel(0, 40); await p.waitForTimeout(16); }
+let r = await p.evaluate(() => ({ f: window.__frames, d: window.__draws }));
+console.log(`home scroll: ${stats(r.f)}, draw calls per frame ${(r.d / r.f.length).toFixed(0)}`);
+await p.waitForTimeout(2500); await p.evaluate(() => { window.__draws = 0; }); await p.waitForTimeout(2000);
+console.log(`home idle: ${await p.evaluate(() => window.__draws)} draw calls in 2 s`);
+for (const u of ENVS) {
+  await p.goto(base + u, { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
+  const c = await p.locator('.env-canvas').boundingBox();
+  await p.evaluate(() => { window.__frames = []; window.__draws = 0; });
+  await p.mouse.move(c.x + c.width * 0.85, c.y + c.height * 0.3); await p.mouse.down();
+  await p.mouse.move(c.x + c.width * 0.95, c.y + c.height * 0.35, { steps: 90 }); await p.mouse.up();
+  await p.waitForTimeout(1200);
+  r = await p.evaluate(() => ({ f: window.__frames.slice(0, 150), d: window.__draws, n: window.__frames.length }));
+  await p.evaluate(() => { window.__draws = 0; }); await p.waitForTimeout(2000);
+  const idle = await p.evaluate(() => window.__draws);
+  await p.waitForTimeout(14000); await p.evaluate(() => { window.__draws = 0; }); await p.waitForTimeout(2000);
+  const paused = await p.evaluate(() => window.__draws);
+  console.log(`${u} orbit: ${stats(r.f)}, draw calls per frame ${(r.d / r.n).toFixed(0)}, draws in 2 s idle ${idle}, after 16 s without input ${paused}`);
+}
+await b.close();

@@ -4,6 +4,8 @@ import { getExperiencePages, getProjects, profile, site } from '@/lib/content';
 import { media, withBase } from '@/lib/media';
 import type { Fact } from '@/lib/types';
 import HomeExperience, { type ChapterContent } from '@/components/v2/HomeExperience';
+import HeroDrawing from '@/components/v2/HeroDrawing';
+import KhutwaMap from '@/components/v2/KhutwaMap';
 
 interface HomeChapter { id: string; num: string; kicker: string; project?: string; experience?: string; title: string; body: string; facts: string[]; cta: string; palette: string }
 const home = homeJson as { hero: { kicker: string; line: string; titleBlock: [string, string][] }; chapters: HomeChapter[] };
@@ -31,6 +33,7 @@ export default function Home() {
     <HomeExperience chapters={chapters}>
       {/* 00: the title sheet. The wing is drawn above; name and links sit on the lower edge. */}
       <section id="ch-intro" className="chapter hero" aria-labelledby="hero-name">
+        <HeroDrawing />
         <div className="chapter-inner hero-inner">
           <p className="chapter-num hero-kicker">00 <span>{home.hero.kicker}</span></p>
           <div className="hero-low">
@@ -90,6 +93,7 @@ export default function Home() {
             <h2 className="h-section mt-4">{venture.name}: {venture.title}</h2>
             <p className="mt-4 max-w-[46ch] text-ink-2">{venture.oneLine} {venture.competition}</p>
             <Link href="/khutwa/" className="enter">Enter the Khutwa environment</Link>
+            <KhutwaMap compact />
           </div>
           <div className="lg:col-span-7">
             <h2 id="index-h" className="h-sub">Index of work</h2>

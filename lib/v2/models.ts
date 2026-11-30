@@ -201,8 +201,19 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     chassis = ch.group;
     // Illustrative body shell: a lofted canopy, not the team's decals or body.
     const shellGeo = bodyShell(2.9, 1.16, 0.42);
-    const b = asm.add('body', 'Body shell (illustrative)', shellGeo, { at: V(xC * mm - 0.95, -0.22, 0), explode: V(0, 1.2, 0), base: '#8e9196', opacity: 1 });
+    const b = asm.add('body', 'Body shell (illustrative)', shellGeo, { at: V(xC * mm - 0.95, -0.22, 0), explode: V(0, 1.2, 0), base: '#c4452d', opacity: 1 });
     body = b.group;
+    // Rear wing, as on the team's published prototype images; shape and size illustrative.
+    const wingGeo = (() => {
+      const parts: THREE.BufferGeometry[] = [];
+      const plank = new THREE.BoxGeometry(0.3, 0.028, 1.12); plank.rotateZ(-0.12); plank.translate(0, 0.2, 0); parts.push(plank);
+      const flap = new THREE.BoxGeometry(0.14, 0.02, 1.12); flap.rotateZ(-0.42); flap.translate(0.17, 0.235, 0); parts.push(flap);
+      [-0.57, 0.57].forEach((z) => { const ep = new THREE.BoxGeometry(0.38, 0.2, 0.016); ep.translate(0.04, 0.2, z); parts.push(ep); });
+      [-0.2, 0.2].forEach((z) => { const st = new THREE.BoxGeometry(0.05, 0.22, 0.02); st.translate(0, 0.08, z); parts.push(st); });
+      return mergeGeometries(parts.map((g) => g.toNonIndexed()))!;
+    })();
+    const rw = asm.add('body-wing', 'Rear wing (illustrative)', wingGeo, { at: V(xC * mm + 0.28, 0.02, 0), explode: V(0.2, 1.5, 0), base: '#2b2d31' });
+    b.group.add(rw.group); rw.rest.sub(b.rest); rw.group.position.copy(rw.rest);
   }
   // Exact ratios: shaft B turns at -18/34 of the motor, shaft C at +(18/34)(18/30); 3.15 : 1 overall.
   const turn = (th: number) => {

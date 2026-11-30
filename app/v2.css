@@ -318,7 +318,14 @@
 .home-rail:hover .home-rail-t, .home-rail a:focus-visible .home-rail-t, .home-rail a[aria-current="step"] .home-rail-t { opacity: 1; transform: none; }
 html[data-home-tone="dark"] .home-rail { --rail: #9a9ca1; --accent: #ff6a3d; }
 html[data-home-tone="oxide"] .home-rail { --rail: #3a2016; --accent: #f4ead9; }
-@media (max-width: 1099px) { .home-rail { display: none; } }
+@media (max-width: 1099px) {
+  /* Phones and tablets: one small chip at the top right of the sheet names the current chapter */
+  .home-rail { top: auto; bottom: auto; top: calc(var(--header-h, 56px) + 10px); right: 12px; transform: none; }
+  .home-rail li { display: none; }
+  .home-rail li:has(a[aria-current="step"]) { display: block; }
+  .home-rail a { height: 26px; padding: 0 10px; background: color-mix(in srgb, var(--home-bgc, #ebe7de) 88%, transparent); border: 1px solid currentColor; flex-direction: row-reverse; }
+  .home-rail a::after { display: none; }
+}
 .home-rail:has(~ .home.no-webgl) { display: none; }
 
 .chapter { position: relative; min-height: 100svh; display: grid; align-items: center; }
@@ -457,17 +464,26 @@ dialog.qv::backdrop { background: rgba(10, 10, 12, .55); }
 .k-streams button span { color: var(--muted); margin-right: 6px; }
 .k-streams button[aria-selected="true"] { color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; transition: padding .3s var(--ease-out); }
 .k-stream-text { margin: 12px 0 0; font-size: 1.05rem; min-height: 3em; }
-.k-map { width: 100%; height: auto; max-height: 520px; color: var(--ink); display: block; }
-.k-link line { stroke: var(--ink); stroke-width: .25; opacity: .5; transition: opacity .3s; }
-.k-link .k-flow { stroke: var(--accent); stroke-width: .6; stroke-dasharray: 1.2 3; opacity: 1; animation: kflow 2.4s linear infinite; }
-.k-link.dim line { opacity: .12; }
-@keyframes kflow { to { stroke-dashoffset: -8.4; } }
-.k-core rect { fill: var(--ink); }
-.k-core text { fill: #f1ece0; font-family: var(--font-sans); font-size: 4px; font-weight: 600; font-stretch: 112%; letter-spacing: -.02em; }
+.k-sheet { margin: 0; color: var(--ink, #16171a); }
+.k-map { width: 100%; height: auto; max-height: 560px; display: block; overflow: visible; }
+.k-border { fill: none; stroke: currentColor; stroke-width: .35; }
+.k-con line, .k-con circle { fill: none; stroke: currentColor; stroke-width: .18; stroke-dasharray: 1.4 1; opacity: .35; }
+.k-link path { fill: none; stroke: currentColor; stroke-width: .3; opacity: .55; transition: opacity .3s; }
+.k-link .k-flow { stroke: var(--accent, #a5301a); stroke-width: .7; stroke-dasharray: 1.2 3; opacity: 1; animation: kflow 2.4s linear infinite; }
+.k-link.dim path { opacity: .12; }
+.k-core-box { fill: none; stroke: currentColor; stroke-width: .5; }
+.k-core text { fill: currentColor; font-family: var(--font-sans); font-size: 3.6px; font-weight: 650; font-stretch: 112%; letter-spacing: -.02em; }
+.k-core .k-core-sub { font-family: var(--font-mono); font-size: 2.1px; font-weight: 400; letter-spacing: .02em; }
 .k-node { cursor: pointer; outline: none; }
-.k-node circle { fill: #f1ece0; stroke: var(--ink); stroke-width: .35; transition: fill .3s, r .3s; }
-.k-node text { fill: var(--ink); font-family: var(--font-mono); font-size: 2.9px; }
-.k-node.on circle, .k-node:focus-visible circle { fill: var(--accent); stroke: var(--accent); }
+.k-node circle { fill: var(--env-bg, #f1ece0); stroke: currentColor; stroke-width: .35; transition: fill .3s; }
+.k-node .k-glyph { fill: none; stroke: currentColor; stroke-width: .38; stroke-linejoin: round; stroke-linecap: round; }
+.k-node text { fill: currentColor; font-family: var(--font-mono); font-size: 2.8px; }
+.k-node.on circle, .k-node:focus-visible circle { fill: var(--accent, #a5301a); stroke: var(--accent, #a5301a); }
+.k-node.on .k-glyph, .k-node:focus-visible .k-glyph { stroke: #f1ece0; }
+.k-title rect, .k-title line { fill: none; stroke: currentColor; stroke-width: .3; }
+.k-title text { fill: currentColor; font-family: var(--font-mono); font-size: 2.1px; }
+.k-sheet figcaption { margin-top: 8px; font-size: .72rem; color: var(--muted); }
+.k-compact { margin-top: 22px; max-width: 30rem; --env-bg: var(--home-bgc, #ebe7de); }
 .k-timeline { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line-strong); }
 @media (min-width: 700px) { .k-timeline { grid-template-columns: repeat(3, 1fr); } }
 .k-timeline li { padding: 10px 14px 0 0; }
@@ -483,3 +499,39 @@ dialog.qv::backdrop { background: rgba(10, 10, 12, .55); }
 @media (max-width: 699px) { .hero-side .title-block { display: none; } }
 /* A drag that starts on a hotspot or the toolbar should not select the page's text */
 .env-hotspots, .env-dock, .env-canvas { -webkit-user-select: none; user-select: none; }
+
+/* Opening sheet: the root section is on screen from the first paint, then hands over to the 3D wing */
+.hero { position: relative; }
+.hero-drawing { position: absolute; z-index: 0; pointer-events: none; color: var(--home-ink, #16171a); left: 53%; top: 26%; width: min(42vw, 860px); height: auto; overflow: visible; transition: opacity .6s var(--ease-io) .75s, transform 1.2s var(--ease-io) .5s; }
+.hero-drawing .hd-out { fill: none; stroke: currentColor; stroke-width: 2.4; }
+.hero-drawing .hd-mean { fill: none; stroke: #e0401c; stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; animation: hd-draw .8s var(--ease-io) .1s forwards; }
+.hero-drawing .hd-hatch { fill: color-mix(in srgb, currentColor 8%, transparent); stroke: none; }
+.hero-drawing .hd-con line, .hero-drawing .hd-con circle { stroke: currentColor; stroke-width: 1; fill: none; opacity: .28; stroke-dasharray: 10 6; }
+.hero-drawing .hd-con { opacity: 0; animation: hd-fade .4s ease forwards; }
+.hero-drawing .hd-dim line { stroke: currentColor; stroke-width: 1.2; }
+.hero-drawing .hd-dim text { font-family: var(--font-mono); font-size: 19px; fill: currentColor; letter-spacing: .02em; }
+.hero-drawing .hd-dim { opacity: 0; animation: hd-fade .4s ease .25s forwards; }
+@keyframes hd-draw { to { stroke-dashoffset: 0; } }
+@keyframes hd-fade { to { opacity: 1; } }
+.home.has-stage .hero-drawing { opacity: 0; transform: translateY(-14px) scale(.98); }
+.home.no-webgl .hero-drawing { opacity: 1; transform: none; }
+@media (max-width: 1099px) { .hero-drawing { left: 6%; width: 88%; top: 130px; } }
+@media (max-width: 699px) { .hero-drawing { left: 4%; width: 92%; top: 22%; } }
+@media (prefers-reduced-motion: reduce) { .hero-drawing * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+.hero-inner { position: relative; z-index: 1; }
+@keyframes kflow { to { stroke-dashoffset: -8.4; } }
+/* Buttons and fills inside the home page follow the chapter tone too */
+.home { --paper: var(--home-bgc, #ebe7de); }
+.home .btn { transition: background-color .6s var(--ease-io), color .6s var(--ease-io), border-color .6s var(--ease-io); }
+/* Chapter rail: larger marks, and the current chapter is always named */
+.home-rail a { height: 30px; }
+.home-rail .mono { font-size: .72rem; }
+.home-rail a::after { width: 18px; height: 1.5px; }
+.home-rail a[aria-current="step"]::after { width: 34px; }
+.home-rail a[aria-current="step"] .home-rail-t { opacity: 1; transform: none; }
+.home-rail-t { font-size: .8rem; }
+@media (max-width: 699px) {
+  /* the hero text keeps its own sheet behind it, so the wing never crosses the name while it re-frames */
+  .hero-low { position: relative; }
+  .hero-low::before { content: ""; position: absolute; z-index: -1; inset: -36px -16px -24px; background: linear-gradient(to top, var(--home-bgc, #ebe7de) 0, var(--home-bgc, #ebe7de) calc(100% - 36px), transparent); transition: background .6s var(--ease-io); }
+}

@@ -46,7 +46,7 @@ function frameFor(id: string, W: number, H: number): Rect {
   if (!copy) return { top: header, right: 24, bottom: 40, left: 24 };
   const r = copy.getBoundingClientRect();
   if (mobile || W < 900) {
-    return { top: header + 10, right: 10, bottom: Math.min(H * 0.64, Math.max(H * 0.42, r.height + 20)), left: 10 };
+    return { top: header + 42, right: 10, bottom: Math.min(H * 0.6, Math.max(H * 0.36, r.height + 16)), left: 10 };
   }
   const side = sec.dataset.side === 'right' ? 'right' : 'left';
   return side === 'left'

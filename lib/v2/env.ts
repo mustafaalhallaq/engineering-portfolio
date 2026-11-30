@@ -243,7 +243,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   };
 
   if (o.ground) {
-    const gr = ground(o.ground.kind, palette.ink, palette.accent, o.ground.y, o.ground.size ?? 10);
+    const gr = ground(o.ground.kind, palette.ink, palette.accent, o.ground.y, o.ground.size ?? 10, palette.paper);
     scene.add(gr);
     const sh = o.ground.shadow;
     if (sh) { const c = contactShadow(sh.r, palette.ink, 0.22, sh.stretch ?? 1); c.position.set(sh.x ?? 0, o.ground.y + 0.004, sh.z ?? 0); scene.add(c); }
@@ -262,6 +262,15 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
    * swells mid-flight so the camera clears the model when moving between close views.
    */
   const busy: (() => boolean)[] = [];
+  /*
+   * Running demonstrations (gears, engine, grip cycle) pause after a spell without any
+   * input and pick up again on the next pointer move, touch, key or scroll.
+   */
+  const PAUSE_AFTER = 15000;
+  let lastActive = performance.now();
+  const wake = () => { const was = performance.now() - lastActive >= PAUSE_AFTER; lastActive = performance.now(); if (was) stage.invalidate(); };
+  const wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'] as const;
+  wakeEvents.forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
   let flight: { s0: THREE.Spherical; s1: THREE.Spherical; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number; dur: number; boost: number } | null = null;
   const fly = (to: THREE.Vector3, tTo: THREE.Vector3, dur = 1.5) => {
     const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
@@ -313,7 +322,8 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     }
     const changed = controls.update();
     // Render only while something moves: a flight, damping, or an animation a scene reports.
-    stage.idle = !flight && !follow && !changed && !busy.some((f) => f());
+    const awake = performance.now() - lastActive < PAUSE_AFTER;
+    stage.idle = !flight && !follow && !changed && !(awake && busy.some((f) => f()));
   });
 
   // Keyboard orbit when the canvas wrapper has focus
@@ -383,6 +393,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     },
     dispose: () => {
       host.removeEventListener('keydown', onKey);
+      wakeEvents.forEach((ev) => window.removeEventListener(ev, wake));
       el.removeEventListener('wheel', onWheel);
       controls.dispose();
       selectFns = []; movedFns = [];
