@@ -11,11 +11,11 @@ interface Mode { n: number; f: number; shape: string }
 export async function mount(host: HTMLElement, ctx: { data?: Record<string, unknown> }): Promise<SceneController> {
   const env = createEnv(host, {
     palette: 'night',
-    grid: { size: 10, divisions: 40, y: -0.45 },
+    ground: { kind: 'tunnel', y: -0.45, size: 10, shadow: { r: 1.1, stretch: 1.6 } },
     stations: [
       { id: 'overview', label: 'Overview', pos: [-3.9, 2.3, 4.6], target: [0.35, 0, 0.1] },
-      { id: 'section', label: 'Root section', pos: [0.3, 0.05, 2.3], target: [0.3, 0.02, 0] },
-      { id: 'flow', label: 'Airflow', pos: [-1.6, 0.6, 3.4], target: [0.5, 0, 0.6] },
+      { id: 'section', label: 'Root section', pos: [0.3, 0.05, 2.3], target: [0.3, 0.02, 0], radius: 0.36 },
+      { id: 'flow', label: 'Airflow', pos: [-1.6, 0.6, 3.4], target: [0.5, 0, 0.6], radius: 1.05 },
       { id: 'structure', label: 'Structure', pos: [2.2, 3.2, 3.6], target: [0.4, 0, 0.2] },
     ],
     minDistance: 1.2, maxDistance: 8,
@@ -102,6 +102,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       wing.asm.setMode(mode);
     }
   });
+  env.setBounds(wing.asm.root);
   stage.start();
 
   const ctl: SceneController = {
@@ -111,9 +112,9 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       { id: 'analysis', label: 'Analysis', kind: 'mode', value: 'none', options: [{ id: 'none', label: 'Static' }, { id: 'modal', label: 'Mode shapes' }, { id: 'morph', label: 'Morphing concept' }] },
       { id: 'mode', label: 'Mode number', kind: 'slider', min: 1, max: Math.max(1, modes.length), step: 1, value: 1 },
       { id: 'morph', label: 'Morph', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
-      { id: 'flow', label: 'Airflow lines (illustrative)', kind: 'toggle', value: false },
+      { tier: 'explore', id: 'flow', label: 'Airflow (illustrative)', kind: 'toggle', value: false },
       { id: 'section', label: 'Root section drawing', kind: 'toggle', value: false },
-      { id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
+      { tier: 'explore', id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
     ],
     stations: env.stations,
     hotspots: Object.entries(wing.anchors).map(([id, p]) => ({ id, at: () => p })),
@@ -124,7 +125,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       if (id === 'morph') { morph = Number(v); if (analysis !== 'morph') analysis = 'morph'; }
       if (id === 'flow') { flows.visible = !!v; }
       if (id === 'section') { section.visible = !!v; wing.asm.parts.forEach((p) => p.fill(v ? 0.25 : 1)); }
-      if (id === 'explode') explode = Number(v);
+      if (id === 'explode') { explode = Number(v); env.setSpread(explode); }
       stage.invalidate();
     },
     goTo: (id) => {
@@ -150,7 +151,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     onFrame: env.onFrame,
     project: env.project,
     dispose: env.dispose,
-    captureTouch: env.captureTouch,
+    captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved,
   };
   return ctl;
 }

@@ -3,24 +3,66 @@
  * Home page narrative. A fixed canvas behind the text holds the signature assembly;
  * scrolling moves the camera through the environments. All text is ordinary HTML in
  * the document, so it is readable, selectable and indexable with or without 3D.
+ *
+ * The page measures where each chapter's text sits and hands the scene the free part of
+ * the screen for that chapter, so every exhibit is framed as large as the layout allows
+ * and never under its text, on any screen size or orientation.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { HomeLabel } from '@/lib/v2/scenes/assembly';
 
 export interface ChapterContent {
   id: string;
   tone: 'light' | 'dark' | 'oxide';
   bg: string;
+  /** Short name for the progress rail */
+  label?: string;
+}
+
+type Rect = { top: number; right: number; bottom: number; left: number };
+
+function frameFor(id: string, W: number, H: number): Rect {
+  const sec = document.getElementById(`ch-${id}`);
+  const mobile = W < 700;
+  const header = mobile ? 60 : 76;
+  if (!sec) return { top: header, right: 24, bottom: 40, left: 24 };
+  if (id === 'intro') {
+    const low = sec.querySelector('.hero-low') as HTMLElement | null;
+    const lowH = low ? low.getBoundingClientRect().height : H * 0.4;
+    const kick = sec.querySelector('.hero-kicker') as HTMLElement | null;
+    const kickB = kick ? kick.getBoundingClientRect().bottom + window.scrollY - sec.offsetTop : header + 28;
+    if (mobile) {
+      const name = sec.querySelector('.hero-name') as HTMLElement | null;
+      const nameT = name ? name.getBoundingClientRect().top + window.scrollY - sec.offsetTop : H - lowH;
+      return { top: Math.max(header + 20, kickB + 6), right: 8, bottom: Math.max(H * 0.3, H - nameT + 10), left: 8 };
+    }
+    if (W >= 1100) return { top: header + 24, right: 56, bottom: 64, left: W * 0.5 };
+    return { top: header + 36, right: 32, bottom: Math.min(H * 0.6, lowH + 48), left: 32 };
+  }
+  const copy = sec.querySelector('.chapter-copy') as HTMLElement | null;
+  if (!copy) return { top: header, right: 24, bottom: 40, left: 24 };
+  const r = copy.getBoundingClientRect();
+  if (mobile || W < 900) {
+    return { top: header + 10, right: 10, bottom: Math.min(H * 0.64, Math.max(H * 0.42, r.height + 20)), left: 10 };
+  }
+  const side = sec.dataset.side === 'right' ? 'right' : 'left';
+  return side === 'left'
+    ? { top: header + 12, right: 64, bottom: 48, left: r.right + 48 }
+    : { top: header + 12, right: W - r.left + 48, bottom: 48, left: 40 };
 }
 
 export default function HomeExperience({ chapters, children }: { chapters: ChapterContent[]; children: React.ReactNode }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const homeRef = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
-    const host = stageRef.current!, home = homeRef.current!;
+    const host = stageRef.current!, home = homeRef.current!, labelHost = labelsRef.current!;
     let dispose = () => {};
     let setProgress: (v: number) => void = () => {};
-    let raf = 0, alive = true;
+    let setFrames: (f: Rect[]) => void = () => {};
+    let raf = 0, alive = true, lastActive = -1;
     const sections = chapters.map((c) => document.getElementById(`ch-${c.id}`)).filter(Boolean) as HTMLElement[];
 
     const applyTone = (i: number) => {
@@ -28,7 +70,8 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
       host.style.setProperty('--home-bg', c.bg);
       home.style.setProperty('--home-bgc', c.bg);
       home.dataset.tone = c.tone;
-      document.documentElement.style.setProperty('--header-tone', c.tone);
+      document.documentElement.dataset.homeTone = c.tone;
+      if (i !== lastActive) { lastActive = i; setActive(i); }
     };
 
     const measure = () => {
@@ -42,7 +85,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
           if (mid >= centres[i] && mid <= centres[i + 1]) {
             const k = (mid - centres[i]) / (centres[i + 1] - centres[i]);
             // hold on each exhibit for a while, then travel: a plateau easing
-            const hold = 0.28;
+            const hold = 0.26;
             const kk = k < hold ? 0 : k > 1 - hold ? 1 : (k - hold) / (1 - 2 * hold);
             p = i + (kk < 0.5 ? 2 * kk * kk : 1 - Math.pow(-2 * kk + 2, 2) / 2);
             break;
@@ -53,6 +96,27 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
       applyTone(Math.round(p));
     };
     const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure); };
+    const reframe = () => {
+      const W = window.innerWidth, H = window.innerHeight;
+      setFrames(chapters.map((c) => frameFor(c.id, W, H)));
+      measure();
+    };
+    let rt = 0;
+    const onResize = () => { clearTimeout(rt); rt = window.setTimeout(reframe, 120); onScroll(); };
+
+    // Dimension labels: a fixed pool of spans moved every frame, no React re-render.
+    const pool = new Map<string, HTMLSpanElement>();
+    const showLabels = (list: HomeLabel[]) => {
+      const seen = new Set<string>();
+      list.forEach((l) => {
+        let el = pool.get(l.id);
+        if (!el) { el = document.createElement('span'); el.className = 'home-dim mono'; el.textContent = l.text; labelHost.appendChild(el); pool.set(l.id, el); }
+        el.style.transform = `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -50%)`;
+        el.style.opacity = l.o.toFixed(2);
+        seen.add(l.id);
+      });
+      pool.forEach((el, id) => { if (!seen.has(id)) el.style.opacity = '0'; });
+    };
 
     (async () => {
       const { webglAvailable } = await import('@/lib/v2/stage');
@@ -62,22 +126,45 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
         if (!alive) return;
         const a = mountAssembly(host, () => home.classList.add('no-webgl'));
         setProgress = a.setProgress;
+        setFrames = a.setFrames;
+        a.onLabels(showLabels);
         dispose = a.dispose;
-        measure();
+        reframe();
+        document.fonts?.ready.then(() => alive && reframe());
+        home.classList.add('has-stage');
       } catch (e) {
         console.error(e);
         home.classList.add('no-webgl');
       }
     })();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('resize', onResize);
     applyTone(0);
-    return () => { alive = false; window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf); dispose(); document.documentElement.style.removeProperty('--header-tone'); };
+    return () => {
+      alive = false;
+      window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(raf); clearTimeout(rt); dispose();
+      pool.forEach((el) => el.remove());
+      delete document.documentElement.dataset.homeTone;
+    };
   }, [chapters]);
 
+  const rail = chapters.filter((c) => c.label);
   return (
     <>
-      <div ref={stageRef} className="home-stage grain" aria-hidden="true" />
+      <div ref={stageRef} className="home-stage grain" aria-hidden="true"><div ref={labelsRef} className="home-labels" /></div>
+      <nav className="home-rail" aria-label="Chapters">
+        <ol>
+          {rail.map((c) => {
+            const i = chapters.indexOf(c);
+            return (
+              <li key={c.id}>
+                <a href={`#ch-${c.id}`} aria-current={active === i ? 'step' : undefined}><span className="mono">{String(i).padStart(2, '0')}</span><span className="home-rail-t">{c.label}</span></a>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
       <div ref={homeRef} className="home" data-tone="light">{children}</div>
     </>
   );

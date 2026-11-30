@@ -1,13 +1,19 @@
 'use client';
 /**
- * The interactive environment at the top of a project page. It loads its scene only
- * when it comes into view, renders every control the scene declares, and keeps the
- * engineering basis of the model visible at all times. Without WebGL it shows a
- * still image and the same text.
+ * The interactive environment at the top of a project page.
+ *
+ * Two levels of interaction share one canvas:
+ *  - Explore: camera views, a few visual tools and the numbered markers on the model.
+ *  - Technical: a drawer with every parameter, live values and the part list.
+ *
+ * The overlay measures what it covers and tells the scene, which frames the model in
+ * the space that is left, so text and controls never sit on top of the subject.
+ * Without WebGL a still image and the same text are shown.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EnvironmentContent, Evidence } from '@/lib/types';
-import type { SceneController, Control, Legend } from '@/lib/v2/env';
+import type { SceneController, Control, Legend, Insets } from '@/lib/v2/env';
+import { Icon } from './Icons';
 
 const LOADERS: Record<EnvironmentContent['scene'], () => Promise<{ mount: (h: HTMLElement, ctx: { data?: Record<string, unknown> }) => Promise<SceneController> }>> = {
   aero: () => import('@/lib/v2/scenes/aero'),
@@ -16,6 +22,11 @@ const LOADERS: Record<EnvironmentContent['scene'], () => Promise<{ mount: (h: HT
   gripper: () => import('@/lib/v2/scenes/gripper'),
   engine: () => import('@/lib/v2/scenes/engine'),
   bim: () => import('@/lib/v2/scenes/bim'),
+};
+
+/** Where the title block sits; each environment has its own composition. */
+const LAYOUT: Record<EnvironmentContent['scene'], 'left' | 'right' | 'top'> = {
+  aero: 'left', rover: 'right', motorsport: 'top', gripper: 'right', engine: 'left', bim: 'top',
 };
 
 export interface EnvironmentProps {
@@ -33,12 +44,20 @@ export interface EnvironmentProps {
 }
 
 const MARK: Record<string, string> = { parametric: 'Parametric', illustrative: 'Illustrative', actual: 'Actual result' };
+const fmt = (c: Control, v: unknown) => typeof v === 'number' ? `${Number(v).toFixed((c.step ?? 1) < 1 ? 2 : 0)}${c.unit ? `${c.unit === '%' || c.unit === '°' ? '' : ' '}${c.unit}` : ''}` : '';
 
 export default function Environment(p: EnvironmentProps) {
   const host = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const techRef = useRef<HTMLElement>(null);
   const ctl = useRef<SceneController | null>(null);
   const hotRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lineRefs = useRef<Record<string, HTMLSpanElement | null>>({});
+  const noteRef = useRef<HTMLDivElement>(null);
+  const blockers = useRef<DOMRect[]>([]);
+  const hotRef = useRef<string | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'fallback'>('idle');
   const [controls, setControls] = useState<Control[]>([]);
   const [values, setValues] = useState<Record<string, number | string | boolean>>({});
@@ -48,9 +67,46 @@ export default function Environment(p: EnvironmentProps) {
   const [legend, setLegend] = useState<Legend | null>(null);
   const [hot, setHot] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ id: string; label: string } | null>(null);
-  const [panel, setPanel] = useState(false);
+  const [tech, setTech] = useState(false);
   const [full, setFull] = useState(false);
+  const [moved, setMoved] = useState(false);
+  const [figOpen, setFigOpen] = useState(false);
   const [hotIds, setHotIds] = useState<string[]>([]);
+  const layout = LAYOUT[p.env.scene];
+  hotRef.current = hot;
+
+  /* Measure the overlay and frame the model in the free space. */
+  const measure = useCallback((animate = false) => {
+    const sec = wrap.current, c = ctl.current; if (!sec) return;
+    const R = sec.getBoundingClientRect();
+    const W = R.width, H = R.height;
+    const rel = (el: Element | null) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      return new DOMRect(r.left - R.left, r.top - R.top, r.width, r.height);
+    };
+    const head = rel(headRef.current), dock = rel(dockRef.current), drawer = tech ? rel(techRef.current) : null;
+    if (head) sec.style.setProperty('--head-b', `${Math.round(head.bottom)}px`);
+    blockers.current = [head, dock, drawer].filter(Boolean) as DOMRect[];
+    if (!c?.setInsets) return;
+    const gap = W < 700 ? 8 : 28;
+    const base: Insets = { top: W < 700 ? 8 : 24, right: gap, bottom: (dock ? H - dock.top : 0) + gap * 0.6, left: gap };
+    if (drawer && W >= 700) { if (drawer.left < W / 2) base.left = Math.max(base.left, drawer.right + gap); else base.right = Math.max(base.right, W - drawer.left + gap); }
+    if (drawer && W < 700) base.bottom = Math.max(base.bottom, H - drawer.top + gap);
+    let best = base, score = -1;
+    const cands: Insets[] = head ? [
+      { ...base, left: Math.max(base.left, head.right + gap) },
+      { ...base, top: Math.max(base.top, head.bottom + gap * 0.5) },
+      { ...base, right: Math.max(base.right, W - head.left + gap) },
+    ] : [base];
+    for (const k of cands) {
+      const w = W - k.left - k.right, h = H - k.top - k.bottom;
+      const s = Math.min(w, h * 1.25);
+      if (w > 120 && h > 120 && s > score) { score = s; best = k; }
+    }
+    c.setInsets(best, animate);
+  }, [tech]);
 
   const load = useCallback(async () => {
     if (ctl.current || !host.current) return;
@@ -68,15 +124,49 @@ export default function Environment(p: EnvironmentProps) {
       const ids = c.hotspots.map((h) => h.id).filter((id) => p.env.hotspots?.[id]);
       setHotIds(ids);
       c.onSelect?.((part) => { setSelected(part); c.select?.(part?.id ?? null); });
+      c.onMoved?.((m) => setMoved(m));
       let frame = 0;
+      const pts: { id: string; ax: number; ay: number; x: number; y: number; vis: boolean }[] = [];
       c.onFrame(() => {
+        pts.length = 0;
         c.hotspots.forEach((h) => {
-          const el = hotRefs.current[h.id]; if (!el) return;
+          if (!hotRefs.current[h.id]) return;
           const pr = c.project(h.at());
-          el.style.transform = `translate(${pr.x}px, ${pr.y}px)`;
-          el.style.opacity = pr.visible ? '1' : '0';
+          pts.push({ id: h.id, ax: pr.x, ay: pr.y, x: pr.x, y: pr.y - 26, vis: pr.visible });
         });
-        if (++frame % 10 === 0) { setReadout(c.readout?.() ?? []); setLegend(c.legend?.() ?? null); }
+        // keep markers apart so numbers never stack on top of each other
+        for (let it = 0; it < 4; it++) {
+          for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+            const a = pts[i], b = pts[j];
+            let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy);
+            if (d < 34) { if (d < 0.01) { dx = 1; dy = 0; } const push = (34 - d) / 2 / (d || 1); a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; }
+          }
+        }
+        const bl = blockers.current;
+        pts.forEach((q) => {
+          const el = hotRefs.current[q.id], ln = lineRefs.current[q.id]; if (!el) return;
+          const blocked = bl.some((r) => q.x > r.left - 16 && q.x < r.right + 16 && q.y > r.top - 16 && q.y < r.bottom + 16);
+          const show = q.vis && !blocked;
+          el.style.transform = `translate(${q.x}px, ${q.y}px)`;
+          el.dataset.hidden = show ? 'false' : 'true';
+          if (ln) {
+            const dx = q.ax - q.x, dy = q.ay - q.y;
+            ln.style.transform = `translate(${q.x}px, ${q.y}px) rotate(${Math.atan2(dy, dx)}rad)`;
+            ln.style.width = `${Math.max(0, Math.hypot(dx, dy) - 13)}px`;
+            ln.dataset.hidden = el.dataset.hidden;
+          }
+          if (hotRef.current === q.id && noteRef.current) {
+            const n = noteRef.current, sec = wrap.current!;
+            if (sec.clientWidth >= 700) {
+              const w = n.offsetWidth, h = n.offsetHeight;
+              let x = q.x + 24, y = q.y - 12;
+              if (x + w > sec.clientWidth - 16) x = q.x - 24 - w;
+              y = Math.min(Math.max(16, y), sec.clientHeight - h - 90);
+              n.style.transform = `translate(${Math.max(16, x)}px, ${y}px)`;
+            } else n.style.transform = '';
+          }
+        });
+        if (++frame % 12 === 0) { setReadout(c.readout?.() ?? []); setLegend(c.legend?.() ?? null); }
       });
       setReadout(c.readout?.() ?? []);
       setState('ready');
@@ -93,35 +183,80 @@ export default function Environment(p: EnvironmentProps) {
     return () => { io.disconnect(); ctl.current?.dispose(); ctl.current = null; };
   }, [load]);
 
+  // Re-frame when the layout changes: ready, drawer, full screen, resize, orientation.
+  useLayoutEffect(() => { if (state === 'ready') measure(false); }, [state, measure, full]);
+  useEffect(() => { if (state === 'ready') measure(true); }, [tech, measure, state]);
   useEffect(() => {
-    const onFs = () => { const on = document.fullscreenElement === wrap.current; setFull(on); (ctl.current as unknown as { captureTouch?: (b: boolean) => void })?.captureTouch?.(on); };
+    if (state !== 'ready') return;
+    const ro = new ResizeObserver(() => measure(false));
+    [wrap.current, headRef.current, dockRef.current].forEach((e) => e && ro.observe(e));
+    return () => ro.disconnect();
+  }, [state, measure]);
+
+  useEffect(() => {
+    const onFs = () => { const on = document.fullscreenElement === wrap.current; setFull(on); ctl.current?.captureTouch?.(on); };
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
+  useEffect(() => {
+    if (!tech && !hot) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (hot) setHot(null); else setTech(false); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tech, hot]);
+
   const set = (id: string, v: number | string | boolean) => { setValues((s) => ({ ...s, [id]: v })); ctl.current?.set(id, v); };
-  const go = (id: string) => { setStation(id); ctl.current?.goTo(id); setHot(null); };
+  const go = (id: string) => { setStation(id); setFigOpen(false); ctl.current?.goTo(id); setHot(null); };
   const toggleFull = () => {
     const el = wrap.current; if (!el) return;
-    if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen?.().catch(() => setFull((f) => !f));
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (el.requestFullscreen) el.requestFullscreen().catch(() => { setFull((f) => !f); ctl.current?.captureTouch?.(!full); });
+    else { setFull((f) => !f); ctl.current?.captureTouch?.(!full); }
   };
 
   const st = p.env.stations?.[station];
   const stFig = st?.figure ? p.stationFigures?.[st.figure] : undefined;
   const hotInfo = hot ? p.env.hotspots?.[hot] : null;
+  const viewMode = controls.find((c) => c.id === 'view');
+  const explore = controls.filter((c) => c.tier === 'explore');
   const modes = controls.filter((c) => c.kind === 'mode');
   const rest = controls.filter((c) => c.kind !== 'mode');
 
+  const renderControl = (c: Control, compact = false) => {
+    if (c.kind === 'slider') return (
+      <label key={c.id} className={`env-slider ${compact ? 'is-compact' : ''}`}>
+        <span className="mono"><span>{c.label}</span><output>{fmt(c, values[c.id])}</output></span>
+        <input type="range" min={c.min} max={c.max} step={c.step} value={Number(values[c.id] ?? c.min)} onChange={(e) => set(c.id, Number(e.target.value))}
+          style={{ ['--k' as string]: `${((Number(values[c.id] ?? c.min) - (c.min ?? 0)) / ((c.max ?? 1) - (c.min ?? 0))) * 100}%` }} />
+      </label>
+    );
+    if (c.kind === 'toggle') return compact ? (
+      <button key={c.id} type="button" className="env-chip" aria-pressed={!!values[c.id]} onClick={() => set(c.id, !values[c.id])} data-tip={c.hint && !c.hint.startsWith('#') ? c.hint : undefined}>
+        <i aria-hidden="true" style={c.hint?.startsWith('#') ? { background: c.hint } : undefined} />{c.label}
+      </button>
+    ) : (
+      <label key={c.id} className="env-toggle">
+        <input type="checkbox" checked={!!values[c.id]} onChange={(e) => set(c.id, e.target.checked)} />
+        {c.hint?.startsWith('#') && <i style={{ background: c.hint }} aria-hidden="true" />}
+        <span>{c.label}</span>
+      </label>
+    );
+    if (c.kind === 'mode') return null;
+    return <button key={c.id} type="button" className={compact ? 'env-chip is-action' : 'env-action'} onClick={() => ctl.current?.action?.(c.id)}>{compact && <Icon name="play" />}{c.label}</button>;
+  };
+
   return (
-    <section ref={wrap} className={`env env-${p.env.scene} ${full ? 'is-full' : ''}`} aria-labelledby="env-title" data-env={p.env.scene}>
+    <section ref={wrap} className={`env env-${p.env.scene} ${full ? 'is-full' : ''} ${tech ? 'is-tech' : ''}`} data-layout={layout} aria-labelledby="env-title" data-env={p.env.scene}>
       <div ref={host} className="env-canvas" tabIndex={state === 'ready' ? 0 : -1}
-        aria-label={`Interactive 3D model. Drag to rotate, or use the arrow keys when focused. Plus and minus zoom.`} role="application" />
+        aria-label="Interactive 3D model. Drag to rotate, or use the arrow keys when focused. Plus and minus zoom." role="application" />
       {(state !== 'ready') && p.fallback && (
         <img className="env-fallback" src={p.fallback.src} width={p.fallback.width} height={p.fallback.height} alt={p.fallback.alt} />
       )}
+      <p className="mono env-number" aria-hidden="true">{p.number}</p>
 
       <div className="env-hud">
-        <header className="env-head">
+        <div ref={headRef} className="env-head">
           <p className="mono env-kicker">{p.env.kicker}</p>
           <h1 id="env-title" className="env-title">{p.title}{p.subtitle && <span className="env-subtitle">{p.subtitle}</span>}</h1>
           <p className="env-intro">{p.env.intro}</p>
@@ -131,64 +266,94 @@ export default function Environment(p: EnvironmentProps) {
               {p.env.basis.map((b) => <li key={b.text} data-kind={b.kind}><span className="mono">{MARK[b.kind]}</span> {b.text}</li>)}
             </ul>
           </details>
-        </header>
+          {state === 'ready' && st && (
+            <div className="env-caption" aria-live="polite">
+              <p className="mono env-caption-k">{String(stations.findIndex((s) => s.id === station) + 1).padStart(2, '0')} · {stations.find((s) => s.id === station)?.label}</p>
+              <p>{st.caption}{st.evidence && <span className="ev ml-2" data-ev={st.evidence}>{st.evidence}</span>}</p>
+              {stFig && (
+                <figure className={`env-result ${figOpen ? 'open' : ''}`}>
+                  <button type="button" className="env-result-btn" aria-expanded={figOpen} onClick={() => setFigOpen((o) => !o)}>
+                    <img src={stFig.src} width={stFig.width} height={stFig.height} alt={st.figureCaption ?? ''} loading="lazy" />
+                    <span className="mono"><span className="env-tag">Actual result</span>{figOpen ? 'Hide' : 'Enlarge'}</span>
+                  </button>
+                  {st.figureCaption && <figcaption className="mono">{st.figureCaption}</figcaption>}
+                </figure>
+              )}
+            </div>
+          )}
+        </div>
 
-        {state === 'loading' && <p className="mono env-status" role="status">Preparing the model</p>}
+        {state === 'loading' && <p className="mono env-status" role="status"><span className="env-spinner" aria-hidden="true" />Drawing the model</p>}
         {state === 'fallback' && <p className="mono env-status" role="status">3D is not available in this browser, so a still image is shown. Everything below works without it.</p>}
 
         {state === 'ready' && (
           <>
-            <nav className="env-stations" aria-label="Camera views">
-              {stations.map((s, i) => (
-                <button key={s.id} type="button" aria-pressed={station === s.id} onClick={() => go(s.id)} data-cursor-label={s.label}>
-                  <span className="mono">{String(i + 1).padStart(2, '0')}</span> {s.label}
+            <div className="env-hotspots" aria-label="Annotations">
+              {hotIds.map((id) => <span key={`l-${id}`} ref={(el) => { lineRefs.current[id] = el; }} className="env-hot-line" aria-hidden="true" />)}
+              {hotIds.map((id, i) => (
+                <button key={id} ref={(el) => { hotRefs.current[id] = el; }} type="button" className="env-hot" aria-expanded={hot === id}
+                  onClick={() => setHot((h) => (h === id ? null : id))}>
+                  <span className="mono env-hot-n">{String(i + 1).padStart(2, '0')}</span><span className="env-hot-t">{p.env.hotspots![id].title}</span>
                 </button>
               ))}
-            </nav>
-            {st && (
-              <div className="env-caption" aria-live="polite">
-                <p>{st.caption}{st.evidence && <span className="ev ml-2" data-ev={st.evidence}>{st.evidence}</span>}</p>
-                {stFig && (
-                  <figure className="env-result">
-                    <img src={stFig.src} width={stFig.width} height={stFig.height} alt={st.figureCaption ?? ''} loading="lazy" />
-                    <figcaption className="mono"><span className="env-tag">Actual result</span> {st.figureCaption}</figcaption>
-                  </figure>
-                )}
+            </div>
+            {hotInfo && (
+              <div ref={noteRef} className="env-note" role="dialog" aria-label={hotInfo.title}>
+                <p className="mono env-note-t">{String(hotIds.indexOf(hot!) + 1).padStart(2, '0')} · {hotInfo.title}</p>
+                <p>{hotInfo.text}</p>
+                <p className="env-note-foot">{hotInfo.evidence ? <span className="ev" data-ev={hotInfo.evidence as Evidence}>{hotInfo.evidence}</span> : <span />}<button type="button" className="mono" onClick={() => setHot(null)}>Close</button></p>
               </div>
             )}
+            {selected && !hotInfo && <p className="env-selected mono" role="status">{selected.label}<button type="button" aria-label="Clear selection" onClick={() => { setSelected(null); ctl.current?.select?.(null); }}>×</button></p>}
 
-            <div className={`env-panel ${panel ? 'open' : ''}`}>
-              <button type="button" className="env-panel-toggle mono" aria-expanded={panel} onClick={() => setPanel((o) => !o)}>{panel ? 'Hide controls' : 'Controls'}</button>
-              <div className="env-panel-body">
+            <div ref={dockRef} className="env-dock">
+              {explore.length > 0 && <div className="env-explore" aria-label="Explore">{explore.map((c) => renderControl(c, true))}</div>}
+              <div className="env-dock-row">
+                <nav className="env-views" aria-label="Camera views">
+                  {stations.map((s, i) => (
+                    <button key={s.id} type="button" aria-pressed={station === s.id} onClick={() => go(s.id)}>
+                      <span className="mono">{String(i + 1).padStart(2, '0')}</span> {s.label}
+                    </button>
+                  ))}
+                </nav>
+                <div className="env-tools" role="toolbar" aria-label="View tools">
+                  {viewMode && (
+                    <button type="button" className="env-icon" data-tip={values.view === 'line' ? 'Show solid' : 'Show line drawing'} aria-label={values.view === 'line' ? 'Show solid' : 'Show line drawing'}
+                      aria-pressed={values.view === 'line'} onClick={() => set('view', values.view === 'line' ? 'solid' : 'line')}><Icon name="drawing" /></button>
+                  )}
+                  <button type="button" className="env-icon" data-tip="Reset view" aria-label="Reset view" disabled={!moved} onClick={() => { ctl.current?.reset?.(); }}><Icon name="reset" /></button>
+                  <button type="button" className="env-icon" data-tip={full ? 'Exit full screen' : 'Full screen'} aria-label={full ? 'Exit full screen' : 'Full screen'} onClick={toggleFull}><Icon name={full ? 'shrink' : 'expand'} /></button>
+                  <button type="button" className="env-tech-btn mono" aria-expanded={tech} aria-controls="env-tech" onClick={() => setTech((t) => !t)}><Icon name="sliders" /><span>Technical</span></button>
+                </div>
+              </div>
+            </div>
+
+            <aside ref={techRef} id="env-tech" className="env-tech" hidden={!tech} aria-label="Technical controls and values">
+              <header><p className="mono m-0">Technical</p><button type="button" className="env-icon" aria-label="Close technical panel" onClick={() => setTech(false)}><Icon name="close" /></button></header>
+              <div className="env-tech-body">
+                {(readout.length > 0 || legend) && (
+                  <section className="env-readout" aria-label="Live values">
+                    {readout.length > 0 && <dl>{readout.map(([k, v]) => <div key={k}><dt className="mono">{k}</dt><dd>{v}</dd></div>)}</dl>}
+                    {legend && (
+                      <div className="env-legend">
+                        <p className="mono">{legend.title}</p>
+                        <div className="env-legend-bar" aria-hidden="true" />
+                        <div className="mono env-legend-ends"><span>{legend.min}</span><span>{legend.max}</span></div>
+                        <p className="env-legend-note">{legend.note}</p>
+                      </div>
+                    )}
+                  </section>
+                )}
                 {modes.map((c) => (
                   <fieldset key={c.id} className="env-seg">
                     <legend className="mono">{c.label}</legend>
-                    <div>
-                      {c.options!.map((o) => (
-                        <button key={o.id} type="button" aria-pressed={values[c.id] === o.id} onClick={() => set(c.id, o.id)}>{o.label}</button>
-                      ))}
-                    </div>
+                    <div>{c.options!.map((o) => <button key={o.id} type="button" aria-pressed={values[c.id] === o.id} onClick={() => set(c.id, o.id)}>{o.label}</button>)}</div>
                   </fieldset>
                 ))}
-                {rest.map((c) => {
-                  if (c.kind === 'slider') return (
-                    <label key={c.id} className="env-slider">
-                      <span className="mono">{c.label}<output>{typeof values[c.id] === 'number' ? `${Number(values[c.id]).toFixed((c.step ?? 1) < 1 ? 2 : 0)}${c.unit ? ` ${c.unit}` : ''}` : ''}</output></span>
-                      <input type="range" min={c.min} max={c.max} step={c.step} value={Number(values[c.id] ?? c.min)} onChange={(e) => set(c.id, Number(e.target.value))} />
-                    </label>
-                  );
-                  if (c.kind === 'toggle') return (
-                    <label key={c.id} className="env-toggle">
-                      <input type="checkbox" checked={!!values[c.id]} onChange={(e) => set(c.id, e.target.checked)} />
-                      {c.hint && <i style={{ background: c.hint }} aria-hidden="true" />}
-                      <span>{c.label}</span>
-                    </label>
-                  );
-                  return <button key={c.id} type="button" className="env-action" onClick={() => ctl.current?.action?.(c.id)}>{c.label}</button>;
-                })}
+                {rest.map((c) => renderControl(c))}
                 {ctl.current?.parts && (
                   <label className="env-slider">
-                    <span className="mono">Highlight a component</span>
+                    <span className="mono"><span>Highlight a component</span></span>
                     <select value={selected?.id ?? ''} onChange={(e) => { const id = e.target.value || null; const part = ctl.current?.parts?.().find((x) => x.id === id) ?? null; setSelected(part); ctl.current?.select?.(id); }}>
                       <option value="">None</option>
                       {ctl.current.parts().map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
@@ -196,49 +361,11 @@ export default function Environment(p: EnvironmentProps) {
                   </label>
                 )}
               </div>
-            </div>
-
-            {(readout.length > 0 || legend) && (
-              <div className="env-readout" aria-live="off" tabIndex={0} aria-label="Live readout">
-                {readout.length > 0 && (
-                  <dl>{readout.map(([k, v]) => <div key={k}><dt className="mono">{k}</dt><dd>{v}</dd></div>)}</dl>
-                )}
-                {legend && (
-                  <div className="env-legend">
-                    <p className="mono">{legend.title}</p>
-                    <div className="env-legend-bar" aria-hidden="true" />
-                    <div className="mono env-legend-ends"><span>{legend.min}</span><span>{legend.max}</span></div>
-                    <p className="env-legend-note">{legend.note}</p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="env-hotspots" aria-label="Annotations">
-              {hotIds.map((id, i) => (
-                <button key={id} ref={(el) => { hotRefs.current[id] = el; }} type="button" className="env-hot" aria-expanded={hot === id}
-                  onClick={() => setHot((h) => (h === id ? null : id))} data-cursor-label={p.env.hotspots![id].title}>
-                  <span className="mono">{String(i + 1).padStart(2, '0')}</span><span className="sr-only">{p.env.hotspots![id].title}</span>
-                </button>
-              ))}
-            </div>
-            {hotInfo && (
-              <div className="env-note" role="dialog" aria-label={hotInfo.title}>
-                <p className="mono">{hotInfo.title}{hotInfo.evidence && <span className="ev ml-2" data-ev={hotInfo.evidence as Evidence}>{hotInfo.evidence}</span>}</p>
-                <p>{hotInfo.text}</p>
-                <button type="button" className="mono" onClick={() => setHot(null)}>Close</button>
-              </div>
-            )}
-            {selected && !hotInfo && <p className="env-selected mono">Selected: {selected.label}</p>}
+            </aside>
           </>
         )}
-
-        <div className="env-tools">
-          <a className="mono" href={`#${p.next}`}>Skip to the project details</a>
-          {state === 'ready' && <button type="button" className="mono" onClick={toggleFull}>{full ? 'Exit full screen' : 'Full screen'}</button>}
-        </div>
+        <a className="mono env-skip" href={`#${p.next}`}>Skip to the project details</a>
       </div>
-      <p className="mono env-number" aria-hidden="true">{p.number}</p>
     </section>
   );
 }

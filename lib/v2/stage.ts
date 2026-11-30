@@ -113,6 +113,9 @@ export class Stage {
     this.resize();
   }
 
+  /** True while the renderer is animating frames. */
+  get isRunning() { return this.running; }
+
   private onVis = () => { if (document.hidden) this.stop(); else if (this.visible) this.start(); };
   private onPointer = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
@@ -124,22 +127,44 @@ export class Stage {
   offsetX = 0;
   offsetMinWidth = 900;
   setOffset(fx: number) { this.offsetX = fx; this.resize(); }
+  /** Pixel shift of the subject from the centre of the canvas, used to frame models inside a safe area. */
+  shift = { x: 0, y: 0 };
+  setShift(x: number, y: number) { if (x === this.shift.x && y === this.shift.y) return; this.shift = { x, y }; this.applyView(); this.dirty = true; }
+  private applyView() {
+    const w = this.width, h = this.height;
+    const sx = (w >= this.offsetMinWidth ? this.offsetX * w : 0) + this.shift.x;
+    const sy = this.shift.y;
+    if (sx || sy) this.camera.setViewOffset(w, h, -sx, -sy, w, h); else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
+  }
+  private resizeFns = new Set<() => void>();
+  onResize(fn: () => void) { this.resizeFns.add(fn); return () => this.resizeFns.delete(fn); }
 
   resize() {
     const w = Math.max(1, this.host.clientWidth);
     const h = Math.max(1, this.host.clientHeight);
+    const changed = w !== this.width || h !== this.height;
     this.width = w; this.height = h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    const fx = w >= this.offsetMinWidth ? this.offsetX : 0;
-    if (fx) this.camera.setViewOffset(w, h, -w * fx, 0, w, h); else this.camera.clearViewOffset();
-    this.camera.updateProjectionMatrix();
+    this.applyView();
     this.dirty = true;
+    if (changed) this.resizeFns.forEach((f) => f());
     if (!this.running) this.renderOnce();
   }
 
+  /** Distance at which a sphere of radius r fills a w × h pixel window of the canvas. */
+  fitDistance(r: number, w = this.width, h = this.height, margin = 1.08) {
+    const fov = THREE.MathUtils.degToRad(this.camera.fov);
+    const t = Math.tan(fov / 2);
+    const halfV = Math.atan(t * Math.max(0.05, h / this.height));
+    const halfH = Math.atan(t * this.camera.aspect * Math.max(0.05, w / this.width));
+    return (r * margin) / Math.sin(Math.min(halfV, halfH));
+  }
+
   onFrame(fn: FrameFn) { this.frameFns.add(fn); return () => this.frameFns.delete(fn); }
-  invalidate() { this.dirty = true; if (!this.running && this.visible) this.renderOnce(); }
+  private rendering = false;
+  invalidate() { this.dirty = true; if (!this.running && this.visible && !this.rendering) this.renderOnce(); }
 
   start() {
     if (this.running || this.disposed || document.hidden) return;
@@ -154,8 +179,11 @@ export class Stage {
       if (this.idle && !this.dirty) return;
       this.elapsed += dt;
       const t0 = performance.now();
-      for (const fn of this.frameFns) fn({ t: this.elapsed, dt, stage: this });
-      this.renderer.render(this.scene, this.camera);
+      this.rendering = true;
+      try {
+        for (const fn of this.frameFns) fn({ t: this.elapsed, dt, stage: this });
+        this.renderer.render(this.scene, this.camera);
+      } finally { this.rendering = false; }
       this.dirty = false;
       this.adapt(performance.now() - t0, dt);
     };
@@ -165,9 +193,12 @@ export class Stage {
   stop() { this.running = false; cancelAnimationFrame(this.raf); }
 
   renderOnce() {
-    if (this.disposed) return;
-    for (const fn of this.frameFns) fn({ t: this.elapsed, dt: 0, stage: this });
-    this.renderer.render(this.scene, this.camera);
+    if (this.disposed || this.rendering) return;
+    this.rendering = true;
+    try {
+      for (const fn of this.frameFns) fn({ t: this.elapsed, dt: 0, stage: this });
+      this.renderer.render(this.scene, this.camera);
+    } finally { this.rendering = false; }
   }
 
   /** Lowers the pixel ratio when frames are slow and raises it again when there is headroom. */

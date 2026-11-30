@@ -572,7 +572,7 @@
       },
       {
         "kind": "illustrative",
-        "text": "The chassis plate, body shell and power-path animation are simplified stand-ins, not the team's SolidWorks parts. Face widths are assumed."
+        "text": "The chassis plate, body shell and power-path animation are simplified stand-ins, not the team's SolidWorks parts. The report gives the shaft centre distances, not where the shafts sit, so the angled three-shaft layout, bearings and housing bosses are illustrative. Face widths are assumed."
       }
     ],
     "hotspots": {

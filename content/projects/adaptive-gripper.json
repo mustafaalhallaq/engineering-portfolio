@@ -338,7 +338,7 @@
     "basis": [
       {
         "kind": "illustrative",
-        "text": "A simplified model that follows the report's description: two triangular TPU fingers with internal ribs, a synchronising spur-gear pair, a grip servo, a rotation servo and a PLA enclosure. It is not the team's CAD."
+        "text": "A simplified model that follows the report's description: two triangular TPU fingers with internal ribs, a synchronising spur-gear pair, a grip servo, a rotation servo and a PLA enclosure. It is not the team's CAD, and the gear size and tooth count are assumed."
       },
       {
         "kind": "illustrative",

@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Stage } from './stage';
 import { Assembly, Palette, PALETTES, Part } from './ink';
+import { samplePoints } from './framing';
+import { contactShadow, ground, GroundKind } from './stagecraft';
 
 export interface Control {
   id: string;
@@ -18,9 +20,19 @@ export interface Control {
   unit?: string;
   /** Short hint for screen readers and the help line */
   hint?: string;
+  /** 'explore' puts the control in the always-visible toolbar; others live in the Technical panel */
+  tier?: 'explore';
 }
 
-export interface Station { id: string; label: string; pos: [number, number, number]; target: [number, number, number] }
+/**
+ * A camera view. `pos` and `target` give the viewing direction; the distance is fitted
+ * so that a sphere of `radius` around the target fills the free part of the screen.
+ * Without a radius the whole model is framed.
+ */
+export interface Station { id: string; label: string; pos: [number, number, number]; target: [number, number, number]; radius?: number }
+
+/** Screen area covered by the interface, in CSS pixels; the model is framed in what is left. */
+export interface Insets { top: number; right: number; bottom: number; left: number }
 
 export interface Hotspot { id: string; at: () => THREE.Vector3 }
 
@@ -49,24 +61,31 @@ export interface SceneController {
   stage: Stage;
   /** Let one finger rotate (full screen) or scroll the page */
   captureTouch?: (on: boolean) => void;
+  /** Tell the scene which parts of the canvas the interface covers */
+  setInsets?: (i: Insets, animate?: boolean) => void;
+  /** Return to the framing of the current view */
+  reset?: () => void;
+  /** Fired when the visitor orbits away from the current view, or returns to it */
+  onMoved?: (fn: (moved: boolean) => void) => void;
 }
 
 export interface EnvOptions {
   palette?: keyof typeof PALETTES;
   stations: Station[];
   fov?: number;
-  grid?: { size: number; divisions: number; y: number } | false;
+  grid?: { size: number; divisions: number; y: number; opacity?: number } | false;
+  /** The surface this environment stands on, drawn instead of the plain grid */
+  ground?: { kind: GroundKind; y: number; size?: number; shadow?: { r: number; stretch?: number; x?: number; z?: number } };
+  /** Lowest the camera may go; below the horizon is not allowed by default */
+  maxPolar?: number;
   minDistance?: number;
   maxDistance?: number;
   autoRotate?: boolean;
-  /** Framing offset so the model clears the text column */
-  offsetX?: number;
 }
 
 export function createEnv(host: HTMLElement, o: EnvOptions) {
   const palette: Palette = PALETTES[o.palette ?? 'bone'];
   const stage = new Stage(host, { fov: o.fov ?? 30 });
-  stage.setOffset(o.offsetX ?? 0.13);
   const { camera, scene } = stage;
   const first = o.stations[0];
   camera.position.set(...first.pos);
@@ -77,25 +96,144 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   controls.enablePan = false;
   controls.minDistance = o.minDistance ?? 1.5;
   controls.maxDistance = o.maxDistance ?? 14;
+  controls.minPolarAngle = 0.08;
+  controls.maxPolarAngle = o.maxPolar ?? Math.PI * 0.62;
   controls.zoomToCursor = false;
-  controls.autoRotate = !!o.autoRotate && !stage.reduced;
-  controls.autoRotateSpeed = 0.35;
+  controls.autoRotate = false;
+  controls.rotateSpeed = 0.7;
   // One finger scrolls the page; two fingers rotate and pinch. Mouse drags rotate.
   controls.touches = { ONE: -1 as unknown as THREE.TOUCH, TWO: THREE.TOUCH.DOLLY_ROTATE };
   // Wheel zoom only while the visitor holds a modifier, so the page keeps scrolling.
   controls.enableZoom = false;
   const el = stage.renderer.domElement;
+
+  /* ---- framing: fit the model inside the part of the screen the interface leaves free ---- */
+  const bounds = new THREE.Sphere(new THREE.Vector3(...first.target), 1);
+  let insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  let current = first.id;
+  let moved = false;
+  let movedFns: ((m: boolean) => void)[] = [];
+  const setMoved = (m: boolean) => { if (m !== moved) { moved = m; movedFns.forEach((f) => f(m)); } };
+  const safe = () => ({ w: Math.max(80, stage.width - insets.left - insets.right), h: Math.max(80, stage.height - insets.top - insets.bottom) });
+  const fit = (r: number) => { const s = safe(); return stage.fitDistance(r, s.w, s.h); };
+  const applyShift = () => {
+    const cx = insets.left + (stage.width - insets.left - insets.right) / 2;
+    const cy = insets.top + (stage.height - insets.top - insets.bottom) / 2;
+    stage.setShift(Math.round(cx - stage.width / 2), Math.round(cy - stage.height / 2));
+  };
+  /** Points sampled from the model surface, so framing follows the silhouette rather than the bounding box. */
+  const samples: THREE.Vector3[] = [];
+  const modelBox = new THREE.Box3(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
+  let boundsObj: THREE.Object3D | null = null;
+  let spread = 0; // 0 assembled, 1 fully exploded: framing widens to keep every part on screen
+  const scratch = new THREE.PerspectiveCamera();
+  const corner = new THREE.Vector3();
+  /** Smallest distance along dir at which every corner of the box projects inside the free area. */
+  const fitBox = (target: THREE.Vector3, dir: THREE.Vector3, b: THREE.Box3, live?: THREE.Vector3[]) => {
+    scratch.copy(camera, false);
+    const m = stage.width < 700 ? 10 : 18;
+    const x0 = insets.left + m, x1 = stage.width - insets.right - m, y0 = insets.top + m, y1 = stage.height - insets.bottom - m;
+    const size = b.getSize(new THREE.Vector3()).length() || 1;
+    const c = b.getCenter(new THREE.Vector3());
+    const k = live ? 1 : 1 + spread * 0.9;
+    const pts = live ?? (samples.length ? samples : null);
+    const n = pts ? pts.length : 8;
+    const inside = (d: number) => {
+      scratch.position.copy(target).addScaledVector(dir, d);
+      scratch.lookAt(target);
+      scratch.updateMatrixWorld();
+      for (let i = 0; i < n; i++) {
+        if (pts) corner.copy(pts[i]).sub(c).multiplyScalar(k).add(c);
+        else corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
+        corner.project(scratch);
+        if (corner.z > 1 || corner.z < -1) return false;
+        const px = (corner.x * 0.5 + 0.5) * stage.width, py = (-corner.y * 0.5 + 0.5) * stage.height;
+        if (px < x0 || px > x1 || py < y0 || py > y1) return false;
+      }
+      return true;
+    };
+    let lo = size * 0.05, hi = size * 40;
+    for (let i = 0; i < 26; i++) { const mid = (lo + hi) / 2; if (inside(mid)) hi = mid; else lo = mid; }
+    return hi;
+  };
+  const limits = () => {
+    const whole = fit(bounds.radius);
+    controls.minDistance = Math.max(0.2, whole * 0.25);
+    controls.maxDistance = whole * 1.6;
+  };
+  const framing = (id: string) => {
+    const s = o.stations.find((x) => x.id === id) ?? first;
+    const centre = modelBox.getCenter(new THREE.Vector3());
+    const target = new THREE.Vector3(...s.target);
+    const dir = new THREE.Vector3(...s.pos).sub(target).normalize();
+    let d: number;
+    // while exploded, frame where the parts actually are now, not a guess from the assembled size
+    const live = spread > 0.01 && boundsObj ? samplePoints(boundsObj, 48) : undefined;
+    const liveBox = live ? new THREE.Box3().setFromPoints(live) : modelBox;
+    const liveCentre = liveBox.getCenter(new THREE.Vector3());
+    if (s.radius === undefined) {
+      // whole-model views: aim at the middle of the model and fit its silhouette exactly
+      target.lerp(live ? liveCentre : centre, 0.85);
+      d = fitBox(target, dir, liveBox, live);
+      // On a tall, narrow screen a wide model reads small from the authored angle, so turn
+      // the view about the vertical until the model fills the most of the free area.
+      if (stage.width / stage.height < 0.8) {
+        const up = new THREE.Vector3(0, 1, 0), base0 = dir.clone();
+        for (const a of [-0.55, -0.3, 0.3, 0.55]) {
+          const d2 = base0.clone().applyAxisAngle(up, a);
+          const dd = fitBox(target, d2, liveBox, live);
+          if (dd < d * 0.9) { d = dd; dir.copy(d2); }
+        }
+      }
+    } else if (live) {
+      target.lerp(liveCentre, spread);
+      d = THREE.MathUtils.lerp(fit(s.radius), fitBox(target, dir, liveBox, live), spread);
+    } else {
+      d = fit(s.radius);
+    }
+    d = THREE.MathUtils.clamp(d, controls.minDistance, controls.maxDistance * 1.2);
+    return { pos: target.clone().addScaledVector(dir, d), target };
+  };
+  const snap = (id: string) => {
+    const f = framing(id);
+    flight = null;
+    camera.position.copy(f.pos); controls.target.copy(f.target); controls.update(); stage.invalidate();
+  };
+  /** Call once the model is in the scene: measures it for framing and zoom limits. */
+  const setBounds = (obj: THREE.Object3D, pad = 1) => {
+    boundsObj = obj;
+    modelBox.setFromObject(obj);
+    if (pad !== 1) { const c = modelBox.getCenter(new THREE.Vector3()); const h = modelBox.getSize(new THREE.Vector3()).multiplyScalar(pad / 2); modelBox.set(c.clone().sub(h), c.clone().add(h)); }
+    modelBox.getBoundingSphere(bounds);
+    samples.length = 0;
+    obj.updateWorldMatrix(true, true);
+    obj.traverse((m) => {
+      const mesh = m as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.visible) return;
+      const pos = mesh.geometry.attributes.position; if (!pos) return;
+      const step = Math.max(1, Math.ceil(pos.count / 120));
+      for (let i = 0; i < pos.count; i += step) samples.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
+    });
+    limits();
+    snap(current);
+  };
+  /** Exploded views pull the camera back so the separated parts stay in frame. */
+  let follow = false;
+  const setSpread = (k: number) => { spread = THREE.MathUtils.clamp(k, 0, 1); if (!moved) follow = true; stage.invalidate(); };
+  stage.onResize(() => { applyShift(); limits(); if (!moved) snap(current); });
+
   const onWheel = (e: WheelEvent) => {
     if (!(e.ctrlKey || e.metaKey || e.altKey)) return;
     e.preventDefault();
     const d = camera.position.clone().sub(controls.target);
     const len = THREE.MathUtils.clamp(d.length() * (1 + Math.sign(e.deltaY) * 0.08), controls.minDistance, controls.maxDistance);
     camera.position.copy(controls.target).addScaledVector(d.normalize(), len);
+    setMoved(true);
     stage.invalidate();
   };
   el.addEventListener('wheel', onWheel, { passive: false });
   controls.addEventListener('change', () => stage.invalidate());
-  controls.addEventListener('start', () => { flight = null; });
+  controls.addEventListener('start', () => { flight = null; setMoved(true); });
   controls.update();
   el.style.touchAction = 'pan-y';
   /** In full screen one finger may rotate, because there is no page to scroll. */
@@ -104,33 +242,73 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     controls.touches = { ONE: on ? THREE.TOUCH.ROTATE : (-1 as unknown as THREE.TOUCH), TWO: THREE.TOUCH.DOLLY_ROTATE };
   };
 
-  if (o.grid !== false) {
+  if (o.ground) {
+    const gr = ground(o.ground.kind, palette.ink, palette.accent, o.ground.y, o.ground.size ?? 10);
+    scene.add(gr);
+    const sh = o.ground.shadow;
+    if (sh) { const c = contactShadow(sh.r, palette.ink, 0.22, sh.stretch ?? 1); c.position.set(sh.x ?? 0, o.ground.y + 0.004, sh.z ?? 0); scene.add(c); }
+  } else if (o.grid !== false) {
     const g = o.grid ?? { size: 8, divisions: 32, y: -0.6 };
     const grid = new THREE.GridHelper(g.size, g.divisions, palette.ink, palette.ink);
     const gm = grid.material as THREE.LineBasicMaterial;
-    gm.transparent = true; gm.opacity = 0.12; gm.depthWrite = false;
+    gm.transparent = true; gm.opacity = g.opacity ?? 0.1; gm.depthWrite = false;
     grid.position.y = g.y;
     scene.add(grid);
   }
 
-  let flight: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number; dur: number } | null = null;
+  /*
+   * Camera flights orbit around the targets instead of cutting straight through: the
+   * offset from the target is interpolated in spherical coordinates, and the radius
+   * swells mid-flight so the camera clears the model when moving between close views.
+   */
+  let flight: { s0: THREE.Spherical; s1: THREE.Spherical; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number; dur: number; boost: number } | null = null;
+  const fly = (to: THREE.Vector3, tTo: THREE.Vector3, dur = 1.5) => {
+    const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    const s1 = new THREE.Spherical().setFromVector3(to.clone().sub(tTo));
+    let dTheta = s1.theta - s0.theta;
+    if (dTheta > Math.PI) s1.theta -= Math.PI * 2; else if (dTheta < -Math.PI) s1.theta += Math.PI * 2;
+    dTheta = Math.abs(s1.theta - s0.theta);
+    const clear = bounds.radius * 1.15;
+    const boost = Math.max(0, clear - Math.min(s0.radius, s1.radius)) * Math.min(1, dTheta / 1.2 + Math.abs(s1.phi - s0.phi));
+    flight = { s0, s1, tFrom: controls.target.clone(), tTo: tTo.clone(), t: 0, dur, boost };
+  };
   const goTo = (id: string) => {
     const s = o.stations.find((x) => x.id === id); if (!s) return;
-    const to = new THREE.Vector3(...s.pos), tTo = new THREE.Vector3(...s.target);
-    if (stage.reduced) { camera.position.copy(to); controls.target.copy(tTo); controls.update(); stage.invalidate(); return; }
-    flight = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo, t: 0, dur: 1.4 };
+    current = id;
+    setMoved(false);
+    const f = framing(id);
+    if (stage.reduced) { snap(id); return; }
+    fly(f.pos, f.target);
   };
+  const setInsets = (i: Insets, animate = false) => {
+    insets = i;
+    applyShift(); limits();
+    if (moved) return;
+    if (animate && !stage.reduced) { const f = framing(current); fly(f.pos, f.target, 0.8); } else snap(current);
+  };
+  const reset = () => goTo(current);
   const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const sph = new THREE.Spherical();
   stage.onFrame(({ dt }) => {
     if (flight) {
       flight.t = Math.min(1, flight.t + dt / flight.dur);
       const k = inOut(flight.t);
-      // arc the camera slightly so transitions read as a crane move, not a slide
-      const p = flight.from.clone().lerp(flight.to, k);
-      p.y += Math.sin(k * Math.PI) * 0.35;
-      camera.position.copy(p);
-      controls.target.copy(flight.tFrom.clone().lerp(flight.tTo, k));
+      const { s0, s1 } = flight;
+      sph.set(
+        Math.exp(Math.log(s0.radius) + (Math.log(s1.radius) - Math.log(s0.radius)) * k) + Math.sin(k * Math.PI) * flight.boost,
+        s0.phi + (s1.phi - s0.phi) * k,
+        s0.theta + (s1.theta - s0.theta) * k,
+      );
+      controls.target.copy(flight.tFrom).lerp(flight.tTo, k);
+      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
       if (flight.t >= 1) flight = null;
+      stage.invalidate();
+    } else if (follow && !moved) {
+      const f = framing(current);
+      const k = stage.reduced ? 1 : 1 - Math.pow(0.004, dt);
+      camera.position.lerp(f.pos, k); controls.target.lerp(f.target, k);
+      if (camera.position.distanceTo(f.pos) < 1e-3) follow = false;
+      stage.invalidate();
     }
     controls.update();
   });
@@ -149,6 +327,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     else return;
     e.preventDefault();
     camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+    setMoved(true);
     stage.invalidate();
   };
   host.addEventListener('keydown', onKey);
@@ -187,7 +366,8 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   stage.onFrame(() => frameFns.forEach((f) => f()));
 
   const base = {
-    stage, palette, controls, goTo, captureTouch,
+    stage, palette, controls, goTo, captureTouch, setInsets, reset, setBounds, setSpread, bounds,
+    onMoved: (fn: (m: boolean) => void) => { movedFns.push(fn); },
     stations: o.stations,
     onFrame: (fn: () => void) => { frameFns.push(fn); },
     onSelect: (fn: (p: { id: string; label: string } | null) => void) => { selectFns.push(fn); },
@@ -200,7 +380,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       host.removeEventListener('keydown', onKey);
       el.removeEventListener('wheel', onWheel);
       controls.dispose();
-      selectFns = [];
+      selectFns = []; movedFns = [];
       stage.dispose();
     },
   };

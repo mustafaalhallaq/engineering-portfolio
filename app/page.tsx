@@ -19,35 +19,40 @@ export default function Home() {
 
   const chapters: ChapterContent[] = [
     { id: 'intro', tone: 'light', bg: BG.bone[0] },
-    ...home.chapters.map((c) => ({ id: c.id, tone: BG[c.palette]?.[1] ?? 'light', bg: BG[c.palette]?.[0] ?? BG.bone[0] })),
+    ...home.chapters.map((c) => ({
+      id: c.id, tone: BG[c.palette]?.[1] ?? 'light', bg: BG[c.palette]?.[0] ?? BG.bone[0],
+      label: (c.project ? projects.find((x) => x.slug === c.project)?.shortTitle : roles.find((x) => x.slug === c.experience)?.organisation.split(' ')[0]) ?? c.title,
+    })),
     { id: 'index', tone: 'light', bg: BG.bone[0] },
   ];
   const inChapters = new Set(home.chapters.map((c) => c.project).filter(Boolean));
 
   return (
     <HomeExperience chapters={chapters}>
-      {/* 00: the title sheet */}
-      <section id="ch-intro" className="chapter" aria-labelledby="hero-name">
-        <div className="chapter-inner">
-          <div className="chapter-copy">
-            <p className="chapter-num">00 <span>{home.hero.kicker}</span></p>
-            <h1 id="hero-name" className="hero-name"><span>Mustafa</span><span>Alhallaq</span></h1>
-            <p className="body mt-6 max-w-[40ch] text-[1.08rem] text-ink-2">{home.hero.line}</p>
-            <dl className="title-block">
-              {home.hero.titleBlock.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-            </dl>
-            <div className="hero-links">
-              <Link href="/projects/" className="btn">Projects</Link>
-              <a href={withBase(site.cv)} download className="btn btn-ghost">Download CV</a>
-              <a href={site.linkedin} className="btn btn-ghost" rel="me noopener" target="_blank">LinkedIn</a>
-              <a href={`mailto:${site.email}`} className="btn btn-ghost">Email</a>
+      {/* 00: the title sheet. The wing is drawn above; name and links sit on the lower edge. */}
+      <section id="ch-intro" className="chapter hero" aria-labelledby="hero-name">
+        <div className="chapter-inner hero-inner">
+          <p className="chapter-num hero-kicker">00 <span>{home.hero.kicker}</span></p>
+          <div className="hero-low">
+            <h1 id="hero-name" className="hero-name"><span>Mustafa</span> <span>Alhallaq</span></h1>
+            <div className="hero-side">
+              <p className="hero-line">{home.hero.line}</p>
+              <div className="hero-links">
+                <Link href="/projects/" className="btn">Projects</Link>
+                <a href={withBase(site.cv)} download className="btn btn-ghost">Download CV</a>
+                <a href={site.linkedin} className="btn btn-ghost" rel="me noopener" target="_blank">LinkedIn</a>
+                <a href={`mailto:${site.email}`} className="btn btn-ghost">Email</a>
+              </div>
+              <dl className="title-block">
+                {home.hero.titleBlock.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+              </dl>
             </div>
           </div>
         </div>
         <p className="scroll-cue" aria-hidden="true">Scroll to enter</p>
       </section>
 
-      {home.chapters.map((c) => {
+      {home.chapters.map((c, ci) => {
         const p = c.project ? projects.find((x) => x.slug === c.project) : undefined;
         const role = c.experience ? roles.find((x) => x.slug === c.experience) : undefined;
         if (!p && !role) return null;
@@ -55,7 +60,7 @@ export default function Home() {
         const facts: Fact[] = p ? c.facts.map((label) => p.keyFacts.find((k) => k.label === label)).filter(Boolean) as Fact[] : [];
         const fb = p?.cover ? media(p.cover.src) : null;
         return (
-          <section key={c.id} id={`ch-${c.id}`} className="chapter" aria-labelledby={`h-${c.id}`}>
+          <section key={c.id} id={`ch-${c.id}`} className="chapter" data-side={ci % 2 === 0 ? 'left' : 'right'} aria-labelledby={`h-${c.id}`}>
             <div className="chapter-inner">
               <div className="chapter-copy">
                 <p className="chapter-num">{c.num} <span>{c.kicker}</span></p>

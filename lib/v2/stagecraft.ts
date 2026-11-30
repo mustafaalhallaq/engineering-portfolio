@@ -1,0 +1,133 @@
+/**
+ * Staging shared by the home gallery and the environments: soft contact shadows,
+ * drawing-office dimension lines, and the ground each environment stands on.
+ * All of it is presentation; none of it is engineering data.
+ */
+import * as THREE from 'three';
+
+let shadowTex: THREE.Texture | null = null;
+function shadowTexture() {
+  if (shadowTex) return shadowTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.45, 'rgba(255,255,255,.55)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  shadowTex = new THREE.CanvasTexture(c);
+  return shadowTex;
+}
+
+/** A soft elliptical shadow on the ground under a model, so it sits rather than floats. */
+export function contactShadow(radius: number, colour: string | THREE.Color, opacity = 0.25, stretch = 1) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2 * stretch, radius * 2), new THREE.MeshBasicMaterial({ map: shadowTexture(), color: colour, transparent: true, opacity, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.renderOrder = -1;
+  return m;
+}
+
+export interface Dimension {
+  id: string;
+  text: string;
+  object: THREE.Group;
+  labelAt: () => THREE.Vector3;
+  setOpacity: (o: number) => void;
+  setColour: (ink: THREE.Color, accent: THREE.Color) => void;
+}
+
+/**
+ * A dimension in the British drawing convention: extension lines, a dimension line set
+ * off from the part, and oblique ticks at the ends. The label is HTML, placed by the page.
+ */
+export function dimension(a: THREE.Vector3, b: THREE.Vector3, id: string, text: string, side: THREE.Vector3, gap = 0.12): Dimension {
+  const off = side.clone().normalize().multiplyScalar(gap);
+  const a2 = a.clone().add(off), b2 = b.clone().add(off);
+  const along = b.clone().sub(a).normalize();
+  const tick = along.clone().add(side.clone().normalize()).normalize().multiplyScalar(gap * 0.16);
+  const ext = side.clone().normalize().multiplyScalar(gap * 0.18);
+  const pts = [
+    a.clone().addScaledVector(off, 0.15), a2.clone().add(ext),
+    b.clone().addScaledVector(off, 0.15), b2.clone().add(ext),
+    a2, b2,
+    a2.clone().sub(tick), a2.clone().add(tick),
+    b2.clone().sub(tick), b2.clone().add(tick),
+  ];
+  const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ transparent: true, opacity: 0 }));
+  const object = new THREE.Group(); object.add(line);
+  const mid = a2.clone().add(b2).multiplyScalar(0.5).add(off.clone().multiplyScalar(0.35));
+  const tmp = new THREE.Vector3();
+  const mat = line.material as THREE.LineBasicMaterial;
+  return {
+    id, text, object,
+    labelAt: () => { object.updateWorldMatrix(true, false); return tmp.copy(mid).applyMatrix4(object.matrixWorld); },
+    setOpacity: (o) => { mat.opacity = o * 0.85; object.visible = o > 0.01; },
+    setColour: (ink) => { mat.color.copy(ink); },
+  };
+}
+
+export type GroundKind = 'tunnel' | 'terrain' | 'track' | 'printbed' | 'bench' | 'site';
+
+/**
+ * The surface each environment stands on, one per discipline. Terrain and rocks are
+ * generic and illustrative.
+ */
+export function ground(kind: GroundKind, ink: string, accent: string, y: number, size = 10) {
+  const g = new THREE.Group();
+  g.position.y = y;
+  const lineMat = (o: number, c = ink) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
+  const grid = (s: number, n: number, o: number) => { const h = new THREE.GridHelper(s, n, ink, ink); const m = h.material as THREE.LineBasicMaterial; m.transparent = true; m.opacity = o; m.depthWrite = false; return h; };
+
+  if (kind === 'tunnel') {
+    // test-section floor: a fine grid with stronger lines every metre
+    g.add(grid(size, size * 4, 0.07), grid(size, size, 0.12));
+  } else if (kind === 'terrain') {
+    // a gently undulating regolith plane with shallow craters, drawn as contour-like grid
+    const geo = new THREE.PlaneGeometry(size * 1.6, size * 1.6, 120, 120); geo.rotateX(-Math.PI / 2);
+    const p = geo.attributes.position;
+    const craters = [[2.4, -1.6, 0.9], [-2.6, 1.8, 1.2], [3.6, 2.6, 0.7], [-3.4, -2.8, 1.0]];
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      let h = Math.sin(x * 0.7) * 0.05 + Math.cos(z * 0.55 + x * 0.2) * 0.06 + Math.sin(x * 2.1 + z * 1.7) * 0.012;
+      for (const [cx, cz, r] of craters) { const d = Math.hypot(x - cx, z - cz) / r; if (d < 1.4) h += d < 1 ? -0.12 * (1 - d * d) : 0.05 * Math.sin((d - 1) / 0.4 * Math.PI); }
+      const fade = Math.min(1, Math.hypot(x, z) / 1.6);
+      p.setY(i, h * fade);
+    }
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: ink, transparent: true, opacity: 0.05, depthWrite: false }));
+    const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo), lineMat(0.07));
+    g.add(mesh, wire);
+  } else if (kind === 'track') {
+    // asphalt with a racing line and kerb dashes
+    g.add(grid(size * 1.4, 28, 0.05));
+    const strip = (z: number, w: number, c: string, o: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 1.4, w).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); m.position.set(0, 0.002, z); return m; };
+    g.add(strip(-1.25, 0.03, accent, 0.55), strip(1.25, 0.03, accent, 0.55));
+    for (let i = -7; i <= 7; i++) { const d = strip(1.35, 0.1, i % 2 ? ink : accent, 0.25); d.scale.x = 0.032; d.position.x = i * 0.45; g.add(d); const e = d.clone(); e.position.z = -1.35; g.add(e); }
+  } else if (kind === 'printbed') {
+    // a square build plate with its own fine grid and a raised edge
+    const s = 2.6;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(s, 0.04, s), new THREE.MeshBasicMaterial({ color: ink, transparent: true, opacity: 0.06, depthWrite: false }));
+    plate.position.y = -0.02;
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s, 0.04, s)), lineMat(0.35));
+    edge.position.y = -0.02;
+    const fine = grid(s, 26, 0.09); fine.position.y = 0.001;
+    g.add(plate, edge, fine, grid(size, size * 2, 0.04));
+  } else if (kind === 'bench') {
+    // a drawing sheet on the bench: border, title-block lines and a centre mark
+    g.add(grid(size, size * 4, 0.045));
+    const w = 3.4, d = 2.4;
+    const rect = (x0: number, z0: number, x1: number, z1: number) => [new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 0, z0), new THREE.Vector3(x1, 0, z0), new THREE.Vector3(x1, 0, z1), new THREE.Vector3(x1, 0, z1), new THREE.Vector3(x0, 0, z1), new THREE.Vector3(x0, 0, z1), new THREE.Vector3(x0, 0, z0)];
+    const pts = [...rect(-w / 2, -d / 2, w / 2, d / 2), ...rect(w / 2 - 1.2, d / 2 - 0.4, w / 2, d / 2), new THREE.Vector3(-0.2, 0, 0), new THREE.Vector3(0.2, 0, 0), new THREE.Vector3(0, 0, -0.2), new THREE.Vector3(0, 0, 0.2)];
+    const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat(0.3)); l.position.y = 0.002; g.add(l);
+  } else {
+    // site plan: structural grid lines with bubble markers, as on a drawing
+    g.add(grid(size * 1.5, 60, 0.04));
+    const pts: THREE.Vector3[] = [];
+    const xs = [-1.8, 0, 1.8], zs = [-1.1, 1.1];
+    xs.forEach((x) => pts.push(new THREE.Vector3(x, 0, -2.4), new THREE.Vector3(x, 0, 2.4)));
+    zs.forEach((z) => pts.push(new THREE.Vector3(-3.2, 0, z), new THREE.Vector3(3.2, 0, z)));
+    const gl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: '#2e5f8a', dashSize: 0.18, gapSize: 0.06, transparent: true, opacity: 0.45 }));
+    gl.computeLineDistances(); gl.position.y = 0.003; g.add(gl);
+    const ring = new THREE.EdgesGeometry(new THREE.CircleGeometry(0.16, 28));
+    [...xs.map((x) => [x, 2.6]), ...zs.map((z) => [-3.4, z])].forEach(([x, z]) => { const r = new THREE.LineSegments(ring, lineMat(0.6, '#2e5f8a')); r.rotation.x = -Math.PI / 2; r.position.set(x, 0.003, z); g.add(r); });
+  }
+  return g;
+}

@@ -116,49 +116,70 @@ export interface GearboxModel {
   anchors: Record<string, THREE.Vector3>;
   housing: THREE.Object3D;
   wheels: THREE.Object3D[];
+  /** Shaft centres A, B, C in model units, for dimensions */
+  centres: { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3 };
   body?: THREE.Object3D;
   chassis?: THREE.Object3D;
 }
 
-/** Scene units: 1 = 100 mm. */
+/**
+ * Scene units: 1 = 100 mm. Tooth counts, module and the 26 and 24 mm centre distances
+ * are from the report. The two meshes are laid out as a dog-leg (20 degrees each way)
+ * so the train fits inside the published 78.5 × 47 mm housing; the exact shaft positions
+ * in the team's housing are not published, so this arrangement is illustrative.
+ */
 export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
   const asm = new Assembly(palette);
   const mm = 0.01;
   const w = 6; // face width, mm (illustrative)
   const accent = palette.accent;
-  const xA = -25, xB = xA + 26, xC = xB + 24;
+  const al = (20 * Math.PI) / 180;
+  const A = new THREE.Vector2(-23.5, -4.5);
+  const B = A.clone().add(new THREE.Vector2(Math.cos(al), Math.sin(al)).multiplyScalar(26));
+  const C = B.clone().add(new THREE.Vector2(Math.cos(al), -Math.sin(al)).multiplyScalar(24));
   const zP1 = -6, zG1 = -6, zP2 = 6, zG2 = 6; // two planes of meshing
-  const mk = (z: number, teeth: number, x: number, zOff: number, id: string, label: string, base?: string, rotOff = 0) => {
+  const mk = (teeth: number, c: THREE.Vector2, zOff: number, id: string, label: string, base?: string) => {
     const g = gearGeometry(teeth, 1, w, 5.3);
     g.scale(mm, mm, mm);
-    const part = asm.add(id, label, g, { base, at: V(x * mm, 0, zOff * mm), explode: V(0, 0, (zOff > 0 ? 1 : -1) * 0.5 + (x * mm) * 0.2), edgeAngle: 40 });
-    part.mesh.rotation.z = rotOff; part.edges.rotation.z = rotOff;
-    return part;
+    return asm.add(id, label, g, { base, at: V(c.x * mm, c.y * mm, zOff * mm), explode: V(0, 0, (zOff > 0 ? 1 : -1) * 0.5 + (c.x * mm) * 0.2), edgeAngle: 40 });
   };
-  const p1 = mk(18, 18, xA, zP1, 'pinion-1', 'Pinion 1, 18 teeth', accent);
-  const g1 = mk(34, 34, xB, zG1, 'gear-1', 'Gear 1, 34 teeth', undefined, Math.PI / 34);
-  const p2 = mk(18, 18, xB, zP2, 'pinion-2', 'Pinion 2, 18 teeth', accent);
-  const g2 = mk(30, 30, xC, zG2, 'gear-2', 'Gear 2, 30 teeth', undefined, Math.PI / 30);
-  // shafts, 5.3 mm holes in the drawing
-  const shaft = (x: number, len: number, z0: number, id: string, label: string) => {
+  const p1 = mk(18, A, zP1, 'pinion-1', 'Pinion 1, 18 teeth', accent);
+  const g1 = mk(34, B, zG1, 'gear-1', 'Gear 1, 34 teeth');
+  const p2 = mk(18, B, zP2, 'pinion-2', 'Pinion 2, 18 teeth', accent);
+  const g2 = mk(30, C, zG2, 'gear-2', 'Gear 2, 30 teeth');
+  // Phase so a tooth of each driver sits in a gap of its driven gear on the line of centres.
+  const oP1 = al, oG1 = al + Math.PI + Math.PI / 34, oP2 = -al, oG2 = -al + Math.PI + Math.PI / 30;
+  // shafts, 5.3 mm holes in the drawing; bearings at the housing walls
+  const shaft = (c: THREE.Vector2, len: number, z0: number, id: string, label: string) => {
     const g = rod(V(0, 0, z0 * mm), V(0, 0, (z0 + len) * mm), 2.5 * mm, 14);
-    return asm.add(id, label, g, { at: V(x * mm, 0, 0), explode: V(0, 0.35, 0), base: '#9aa0a6' });
+    return asm.add(id, label, g, { at: V(c.x * mm, c.y * mm, 0), explode: V(0, 0.35, 0), base: '#9aa0a6' });
   };
-  shaft(xA, 30, -15, 'shaft-a', 'Shaft A, motor');
-  shaft(xB, 34, -17, 'shaft-b', 'Shaft B, intermediate');
-  shaft(xC, withCar ? 110 : 40, withCar ? -55 : -20, 'shaft-c', 'Shaft C, output');
-  // housing 78.5 x 47 x 35, shown as an open shell
+  shaft(A, 30, -15, 'shaft-a', 'Shaft A, motor');
+  shaft(B, 34, -17, 'shaft-b', 'Shaft B, intermediate');
+  shaft(C, withCar ? 110 : 40, withCar ? -55 : -20, 'shaft-c', 'Shaft C, output');
   const hw = 78.5, hh = 47, hd = 35, t = 2;
+  const cx = (A.x - 10 + C.x + 16) / 2, cy = 1.3;
+  const bearing = lathe([[2.6, -2], [5.5, -2], [5.5, 2], [2.6, 2]], 20); bearing.rotateX(Math.PI / 2); bearing.scale(mm, mm, mm);
+  [A, B, C].forEach((c, i) => {
+    asm.add(`bearing-${i}`, 'Shaft bearing', bearing.clone().translate(c.x * mm, c.y * mm, (-hd / 2 + 1) * mm), { base: '#c7cacd', explode: V(0, 0, -0.35) });
+  });
+  bearing.dispose();
+  // housing 78.5 x 47 x 35, shown as an open shell with mounting bosses
   const shell = mergeGeometries([
     new THREE.BoxGeometry(hw * mm, t * mm, hd * mm).translate(0, -hh / 2 * mm, 0),
     new THREE.BoxGeometry(t * mm, hh * mm, hd * mm).translate(-hw / 2 * mm, 0, 0),
     new THREE.BoxGeometry(t * mm, hh * mm, hd * mm).translate(hw / 2 * mm, 0, 0),
     new THREE.BoxGeometry(hw * mm, hh * mm, t * mm).translate(0, 0, -hd / 2 * mm),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => new THREE.CylinderGeometry(3.2 * mm, 3.2 * mm, 4 * mm, 14).translate(sx * (hw / 2 - 5) * mm, (-hh / 2 - 2) * mm, sz * (hd / 2 - 5) * mm)),
   ]);
-  const housing = asm.add('housing', 'Gearbox housing, 78.5 × 47 × 35 mm', shell, { at: V((xA + xC) / 2 * mm - 0.005, 0.0, 0), explode: V(0, -0.7, -0.2), opacity: 0.35, hatch: 0.3 });
-  const motor = lathe([[0, 0], [14, 0], [14, 30], [12, 32], [4, 33], [0, 33]], 28);
-  motor.rotateX(Math.PI / 2); motor.scale(mm, mm, mm); motor.translate(xA * mm, 0, -(hd / 2 + 33) * mm);
+  const housing = asm.add('housing', 'Gearbox housing, 78.5 × 47 × 35 mm', shell, { at: V(cx * mm, cy * mm, 0), explode: V(0, -0.7, -0.2), opacity: 0.35, hatch: 0.3 });
+  const motor = mergeGeometries([
+    lathe([[0, 0], [14, 0], [14, 30], [12, 32], [4, 33], [0, 33]], 28),
+    lathe([[0, 33], [16, 33], [16, 35], [0, 35]], 28),
+  ]);
+  motor.rotateX(Math.PI / 2); motor.scale(mm, mm, mm); motor.translate(A.x * mm, A.y * mm, -(hd / 2 + 35) * mm);
   asm.add('motor', 'Drive motor', motor, { explode: V(-0.2, 0, -0.6), base: '#6e7379' });
+  const xC = C.x;
 
   const wheels: THREE.Object3D[] = [];
   let body: THREE.Object3D | undefined, chassis: THREE.Object3D | undefined;
@@ -170,7 +191,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     const trackHalf = 0.62, wb = 1.9;
     const pts: [number, number, string][] = [[xC * mm, trackHalf, 'rl'], [xC * mm, -trackHalf, 'rr'], [xC * mm - wb, trackHalf, 'fl'], [xC * mm - wb, -trackHalf, 'fr']];
     pts.forEach(([x, z, id]) => {
-      const pt = asm.add(`wheel-${id}`, 'Wheel, 65 mm diameter', wheelGeo(), { at: V(x, -0.05, z), explode: V(0, 0, z > 0 ? 0.6 : -0.6), base: '#2b2d31' });
+      const pt = asm.add(`wheel-${id}`, 'Wheel, 65 mm diameter', wheelGeo(), { at: V(x, C.y * mm, z), explode: V(0, 0, z > 0 ? 0.6 : -0.6), base: '#2b2d31' });
       wheels.push(pt.group);
     });
     const plate = roundedBox(2.6, 0.04, 1.0, 0.08);
@@ -179,28 +200,62 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     plate.dispose();
     chassis = ch.group;
     // Illustrative body shell: a lofted canopy, not the team's decals or body.
-    const shellGeo = new THREE.SphereGeometry(1, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2);
-    shellGeo.scale(1.4, 0.3, 0.58);
+    const shellGeo = bodyShell(2.9, 1.16, 0.42);
     const b = asm.add('body', 'Body shell (illustrative)', shellGeo, { at: V(xC * mm - 0.95, -0.22, 0), explode: V(0, 1.2, 0), base: '#8e9196', opacity: 1 });
     body = b.group;
   }
+  // Exact ratios: shaft B turns at -18/34 of the motor, shaft C at +(18/34)(18/30); 3.15 : 1 overall.
   const turn = (th: number) => {
     const rB = -th * 18 / 34;
     const rC = -rB * 18 / 30;
-    p1.mesh.rotation.z = th; p1.edges.rotation.z = th;
-    g1.mesh.rotation.z = rB + Math.PI / 34; g1.edges.rotation.z = rB + Math.PI / 34;
-    p2.mesh.rotation.z = rB; p2.edges.rotation.z = rB;
-    g2.mesh.rotation.z = rC + Math.PI / 30; g2.edges.rotation.z = rC + Math.PI / 30;
+    const spin = (pt: typeof p1, r: number) => { pt.mesh.rotation.z = r; pt.edges.rotation.z = r; };
+    spin(p1, oP1 + th); spin(g1, oG1 + rB); spin(p2, oP2 + rB); spin(g2, oG2 + rC);
     wheels.forEach((wh) => { wh.rotation.z = rC; });
   };
+  turn(0);
   return {
     asm, turn, housing: housing.group, wheels, body, chassis,
     gears: { a: p1.group, b: g1.group, c: g2.group },
+    centres: { a: V(A.x * mm, A.y * mm, 0.2), b: V(B.x * mm, B.y * mm, 0.2), c: V(C.x * mm, C.y * mm, 0.2) },
     anchors: {
-      p1: V(xA * mm, 0.1, zP1 * mm), g1: V(xB * mm, 0.18, zG1 * mm), p2: V(xB * mm, 0.1, zP2 * mm), g2: V(xC * mm, 0.16, zG2 * mm),
-      housing: V(-0.39, 0.2, 0.17), motor: V(xA * mm, 0, -0.6),
+      p1: V(A.x * mm, A.y * mm + 0.1, zP1 * mm), g1: V(B.x * mm, B.y * mm + 0.18, zG1 * mm), p2: V(B.x * mm, B.y * mm + 0.1, zP2 * mm), g2: V(C.x * mm, C.y * mm + 0.16, zG2 * mm),
+      housing: V((cx - hw / 2) * mm, 0.2, 0.17), motor: V(A.x * mm, A.y * mm, -0.6),
     },
   };
+}
+
+/**
+ * A generic touring-car style shell lofted from superellipse sections: wheel arches,
+ * a raised cabin and a tapered nose. Purely illustrative.
+ */
+function bodyShell(len: number, width: number, height: number) {
+  const nx = 64, nt = 28;
+  const pos: number[] = [], idx: number[] = [];
+  const arch = (x: number) => { let k = 0; for (const c of [-0.58, 0.58]) { const d = (x / (len / 2) - c) / 0.17; if (Math.abs(d) < 1) k = Math.max(k, Math.sqrt(1 - d * d)); } return k; };
+  for (let i = 0; i <= nx; i++) {
+    const u = i / nx, x = (u - 0.5) * len;
+    const taper = Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08 + 0.0)), 0.35) * (u > 0.5 ? 1 : 0.92 + 0.08 * u * 2);
+    const cabin = Math.exp(-Math.pow((u - 0.46) / 0.16, 2));
+    const hw = (width / 2) * Math.max(0.12, taper);
+    const hh = height * (0.42 + 0.34 * taper + 0.55 * cabin) * Math.max(0.1, taper);
+    for (let j = 0; j <= nt; j++) {
+      const t = (j / nt) * Math.PI; // 0..pi across the top
+      const c = Math.cos(t), s = Math.sin(t);
+      const n = 4;
+      const z = hw * Math.sign(c) * Math.pow(Math.abs(c), 2 / n);
+      let y = hh * Math.pow(s, 2 / n);
+      if (Math.abs(c) > 0.85) y -= arch(x) * 0.09 * (Math.abs(c) - 0.85) / 0.15;
+      pos.push(x, Math.max(0, y), z);
+    }
+  }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nt; j++) {
+    const a = i * (nt + 1) + j, b = a + nt + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
 }
 
 /* ---------------------------------------------------------------- engine */
@@ -211,7 +266,7 @@ export interface EngineModel {
   /** Piston displacement from TDC (m) and the rod obliquity for a crank angle. */
   kinematics: (theta: number) => { x: number; phi: number };
   anchors: Record<string, THREE.Vector3>;
-  r: number; l: number; bore: number;
+  r: number; l: number; bore: number; deck: number;
 }
 
 /** Scene units: 1 = 100 mm. Vertical cylinder above the crank, as in the September design. */
@@ -236,30 +291,70 @@ export function buildEngine(palette: Palette): EngineModel {
     new THREE.CylinderGeometry(5.5 * mm, 5.5 * mm, 6 * mm, 20).rotateX(Math.PI / 2).translate(0, l * mm, 0),
   ]);
   const rodPart = asm.add('rod', 'Connecting rod, 66.67 mm', rodGeo, { base: steel, explode: V(0.55, 0.2, 0.3) });
+  // Crank web with a counterweight, overhung on the shaft (shape illustrative, 15 mm throw from the report)
+  const web = new THREE.Shape();
+  web.absarc(0, 0, 13, Math.PI * 0.15, Math.PI * 0.85, true);
+  web.lineTo(-6, r); web.absarc(0, r, 6, Math.PI, 0, true); web.lineTo(13 * Math.cos(Math.PI * 0.15), 13 * Math.sin(Math.PI * 0.15));
+  const webGeo = new THREE.ExtrudeGeometry(web, { depth: 5, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -2.5);
   const crankGeo = mergeGeometries([
-    new THREE.BoxGeometry(14 * mm, (r + 14) * mm, 5 * mm).translate(0, (r / 2) * mm, 0),
-    new THREE.CylinderGeometry(9 * mm, 9 * mm, 5 * mm, 24).rotateX(Math.PI / 2),
-    new THREE.CylinderGeometry(4 * mm, 4 * mm, 18 * mm, 16).rotateX(Math.PI / 2).translate(0, r * mm, 6 * mm),
+    webGeo,
+    new THREE.CylinderGeometry(4, 4, 18, 16).rotateX(Math.PI / 2).translate(0, r, 6),
   ]);
+  crankGeo.scale(mm, mm, mm);
   const crankPart = asm.add('crank', 'Crank, 15 mm radius', crankGeo, { at: V(0, 0, -6 * mm), base: steel, explode: V(-0.2, -0.35, -0.5) });
-  const fly = lathe([[6, -4], [45, -4], [45, -9], [50, -9], [50, 9], [45, 9], [45, 4], [6, 4]], 48);
-  fly.rotateX(Math.PI / 2); fly.scale(mm, mm, mm);
+  // Spoked flywheel
+  const flyRim = lathe([[38, -4], [45, -4], [45, -9], [50, -9], [50, 9], [45, 9], [45, 4], [38, 4]], 56);
+  flyRim.rotateX(Math.PI / 2);
+  const hub = lathe([[5, -7], [11, -7], [11, 7], [5, 7]], 28); hub.rotateX(Math.PI / 2);
+  const spokes = Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * Math.PI * 2; return new THREE.BoxGeometry(5, 29, 5).translate(0, 24.5, 0).rotateZ(a); });
+  const fly = mergeGeometries([flyRim, hub, ...spokes]);
+  fly.scale(mm, mm, mm);
   const flyPart = asm.add('flywheel', 'Flywheel', fly, { at: V(0, 0, -22 * mm), base: '#d9d4c8', explode: V(0, 0, -0.9) });
-  const shaftGeo = new THREE.CylinderGeometry(4 * mm, 4 * mm, 60 * mm, 16).rotateX(Math.PI / 2).translate(0, 0, -15 * mm);
+  const shaftGeo = new THREE.CylinderGeometry(4 * mm, 4 * mm, 82 * mm, 16).rotateX(Math.PI / 2).translate(0, 0, -4 * mm);
   asm.add('shaft', 'Crankshaft', shaftGeo, { base: steel, explode: V(0, -0.6, -0.2) });
-  // generator on the shaft end and belt-driven camshaft above the head
-  const gen = lathe([[0, 0], [16, 0], [16, 30], [0, 30]], 28); gen.rotateX(-Math.PI / 2); gen.scale(mm, mm, mm); gen.translate(0, 0, 26 * mm);
+  // Frame: base plate and two bearing pedestals carrying the crankshaft (illustrative)
+  const ped = (z: number) => mergeGeometries([
+    new THREE.BoxGeometry(34, 53, 6).translate(0, -26.5, z),
+    lathe([[4.2, z - 4], [9, z - 4], [9, z + 4], [4.2, z + 4]], 24).rotateX(Math.PI / 2),
+  ]);
+  const frame = mergeGeometries([
+    new THREE.BoxGeometry(120, 6, 96).translate(0, -56, 0), ped(-35), ped(14),
+    new THREE.BoxGeometry(70, 116, 4).translate(0, 5, -40),
+    new THREE.BoxGeometry(20, 10, 10).translate(0, (l - r) - 6 + 5, -34),
+  ]);
+  frame.scale(mm, mm, mm);
+  asm.add('frame', 'Frame and bearing pedestals (illustrative)', frame, { base: '#bdb7aa', explode: V(0, -0.8, 0), hatch: 0.5 });
+  // Generator on the shaft end
+  const gen = mergeGeometries([lathe([[0, 0], [16, 0], [16, 28], [12, 30], [0, 30]], 28), lathe([[0, -3], [6, -3], [6, 0], [0, 0]], 16)]);
+  gen.rotateX(-Math.PI / 2); gen.scale(mm, mm, mm); gen.translate(0, 0, 44 * mm);
   asm.add('generator', 'DC generator (LED output predicted, not measured)', gen, { base: '#55595f', explode: V(0, -0.2, 0.9) });
-  const camGeo = new THREE.CylinderGeometry(4 * mm, 4 * mm, 60 * mm, 16).rotateX(Math.PI / 2);
+  // Overhead camshaft driven 1 : 1 by a timing belt from the crankshaft
+  const camGeo = new THREE.CylinderGeometry(4 * mm, 4 * mm, 76 * mm, 16).rotateX(Math.PI / 2).translate(0, 0, 6 * mm);
   const cam = asm.add('camshaft', 'Overhead camshaft', camGeo, { at: V(0, (deck + 22) * mm, 0), base: steel, explode: V(0, 1.9, 0) });
   const lobes = new THREE.Group(); cam.group.add(lobes);
-  const lobeGeo = new THREE.CylinderGeometry(7 * mm, 7 * mm, 5 * mm, 20).rotateX(Math.PI / 2);
-  const lobeIn = new THREE.Mesh(lobeGeo, cam.material); lobeIn.position.set(2 * mm, 2 * mm, -12 * mm);
-  const lobeEx = new THREE.Mesh(lobeGeo, cam.material); lobeEx.position.set(-2 * mm, -2 * mm, 12 * mm);
+  const lobeShape = new THREE.Shape(); lobeShape.absarc(0, 0, 7, -Math.PI * 0.75, Math.PI * 0.75, false); lobeShape.absarc(0, 6, 3, Math.PI * 0.75, Math.PI * 0.25, true);
+  const lobeGeo = new THREE.ExtrudeGeometry(lobeShape, { depth: 5, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -2.5); lobeGeo.scale(mm, mm, mm);
+  const lobeIn = new THREE.Mesh(lobeGeo, cam.material); lobeIn.position.set(0, 0, -12 * mm); lobeIn.rotation.z = Math.PI / 2;
+  const lobeEx = new THREE.Mesh(lobeGeo, cam.material); lobeEx.position.set(0, 0, 12 * mm); lobeEx.rotation.z = -Math.PI / 2;
   lobes.add(lobeIn, lobeEx);
+  const pulley = () => { const g = lathe([[3, -3], [10, -3], [11, -2.2], [9.4, 0], [11, 2.2], [10, 3], [3, 3]], 32); g.rotateX(Math.PI / 2); g.scale(mm, mm, mm); return g; };
+  const pulC = asm.add('pulley-crank', 'Timing pulley', pulley(), { at: V(0, 0, 36 * mm), base: '#9aa0a6', explode: V(0, -0.2, 0.5) });
+  const pulK = asm.add('pulley-cam', 'Timing pulley', pulley(), { at: V(0, (deck + 22) * mm, 36 * mm), base: '#9aa0a6', explode: V(0, 1.9, 0.5) });
+  const beltH = (deck + 22) * mm, br = 9.6 * mm;
+  const beltPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 24; i++) { const a = Math.PI + (i / 24) * Math.PI; beltPts.push(V(br * Math.cos(a), br * Math.sin(a), 0)); }
+  for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI; beltPts.push(V(br * Math.cos(a), beltH + br * Math.sin(a), 0)); }
+  beltPts.push(beltPts[0].clone());
+  const beltGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(beltPts, true, 'catmullrom', 0.05), 120, 0.9 * mm, 6, true);
+  beltGeo.scale(1, 1, 1); beltGeo.translate(0, 0, 36 * mm);
+  asm.add('belt', 'Timing belt (illustrative)', beltGeo, { base: '#2b2d31', explode: V(0, 0.6, 0.7), edgeAngle: 80 });
   const valveGeo = mergeGeometries([new THREE.CylinderGeometry(2 * mm, 2 * mm, 22 * mm, 10).translate(0, 11 * mm, 0), new THREE.CylinderGeometry(8 * mm, 8 * mm, 2 * mm, 18)]);
   const vin = asm.add('valve-in', 'Inlet valve', valveGeo.clone(), { at: V(0, (deck - 1) * mm, -12 * mm), base: brass, explode: V(0, 1.2, -0.4) });
   const vex = asm.add('valve-ex', 'Exhaust valve', valveGeo, { at: V(0, (deck - 1) * mm, 12 * mm), base: brass, explode: V(0, 1.2, 0.4) });
+  // Air ports on the head (illustrative routing)
+  const port = (z: number) => pipe([V(0, (deck + 6) * mm, z * mm), V(0, (deck + 6) * mm, z * 2.6 * mm), V(0, (deck + 30) * mm, z * 3.4 * mm)], 4.5 * mm, 10);
+  asm.add('port-in', 'Air inlet port', port(-14), { base: '#4f86b8', explode: V(0, 1.5, -0.6) });
+  asm.add('port-ex', 'Exhaust port', port(14), { base: '#8e9196', explode: V(0, 1.5, 0.6) });
 
   const kinematics = (th: number) => {
     const s = Math.sin(th), c = Math.cos(th);
@@ -275,6 +370,7 @@ export function buildEngine(palette: Palette): EngineModel {
     crankPart.group.rotation.z = -th;
     flyPart.group.rotation.z = -th;
     cam.group.rotation.z = -th;
+    pulC.group.rotation.z = -th; pulK.group.rotation.z = -th;
     // valves: inlet open on the downstroke (0..pi), exhaust on the upstroke
     const lift = 4 * mm;
     const m = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -283,7 +379,7 @@ export function buildEngine(palette: Palette): EngineModel {
   };
   setAngle(0);
   return {
-    asm, setAngle, kinematics, r, l, bore,
+    asm, setAngle, kinematics, r, l, bore, deck,
     anchors: { piston: V(0.3, 0.75, 0), rod: V(0.12, 0.4, 0.05), crank: V(0.12, -0.05, -0.06), flywheel: V(0.45, -0.25, -0.22), valves: V(0.35, 1.15, 0), generator: V(0, -0.15, 0.6) },
   };
 }
@@ -325,6 +421,22 @@ export function buildArm(palette: Palette): ArmModel {
   const jawGeo = new THREE.BoxGeometry(0.025, L3 - 0.08, 0.07).translate(0, (L3 - 0.08) / 2, 0);
   const jawL = asm.add('jaw-l', 'Gripper jaw', jawGeo.clone(), { parent: palm.group, at: V(-0.07, 0.05, 0), base: titanium, explode: V(-0.15, 0.1, 0) });
   const jawR = asm.add('jaw-r', 'Gripper jaw', jawGeo, { parent: palm.group, at: V(0.07, 0.05, 0), base: titanium, explode: V(0.15, 0.1, 0) });
+  // Drive housings beside each pitch joint, a base plate and bolts (all illustrative)
+  const can = (r: number, len: number, z: number) => mergeGeometries([
+    new THREE.CylinderGeometry(r, r, len, 24).rotateX(Math.PI / 2).translate(0, 0, z),
+    new THREE.CylinderGeometry(r * 1.12, r * 1.12, len * 0.12, 24).rotateX(Math.PI / 2).translate(0, 0, z - Math.sign(z) * len * 0.44),
+  ]);
+  asm.add('drive-2', 'Shoulder drive housing', can(0.09, 0.16, -0.2), { parent: j1, base: dark, explode: V(0, 0, -0.45) });
+  asm.add('drive-3', 'Elbow drive housing', can(0.07, 0.13, -0.17), { parent: j2, base: dark, explode: V(0, 0, -0.4) });
+  const plateGeo = mergeGeometries([
+    new THREE.BoxGeometry(0.86, 0.04, 0.86).translate(0, 0.02, 0),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.CylinderGeometry(0.03, 0.03, 0.03, 6).translate(x * 0.35, 0.055, z * 0.35)),
+  ]);
+  asm.add('plate', 'Mounting plate', plateGeo, { at: V(0, -0.04, 0), base: '#5a5d62', explode: V(0, -0.6, 0) });
+  // collars at the tube ends
+  const collar = (rr: number) => new THREE.CylinderGeometry(rr * 1.35, rr * 1.35, 0.06, 20);
+  asm.add('collar-1', 'Tube clamp', collar(0.055).translate(0, 0.14, 0), { parent: j1, base: dark, explode: V(-0.3, 0.2, 0) });
+  asm.add('collar-2', 'Tube clamp', collar(0.045).translate(0, 0.12, 0), { parent: j2, base: dark, explode: V(0.3, 0.2, 0) });
   const joints = [j0, j1, j2, j3, j4];
   const tmp = new THREE.Vector3();
   const setJoints = (q: number[]) => {
@@ -383,30 +495,51 @@ export function buildGripper(palette: Palette): GripperModel {
   const asm = new Assembly(palette);
   const pla = '#d8d4ca', tpu = palette.accent, dark = '#3a3d42';
   const rotor = new THREE.Group(); asm.root.add(rotor);
-  asm.add('enclosure', 'Electronics enclosure with snap-fit cover', roundedBox(1.2, 0.7, 0.8, 0.08).rotateX(Math.PI / 2).translate(0, 0.35, 0), { base: pla, explode: V(0, 0.6, 0), at: V(0, 0.9, 0) });
-  asm.add('servo-rot', 'Rotation servo', new THREE.BoxGeometry(0.42, 0.22, 0.22), { at: V(0, 0.78, 0), base: dark, explode: V(0.7, 0.3, 0) });
+  // Enclosure with a separate snap-fit cover and vent slots (proportions illustrative)
+  const box = mergeGeometries([
+    roundedBox(0.92, 0.6, 0.4, 0.06).rotateX(Math.PI / 2).translate(0, 0.2, 0),
+    ...[-0.2, -0.1, 0, 0.1, 0.2].map((x) => new THREE.BoxGeometry(0.035, 0.008, 0.26).translate(x, 0.405, 0)),
+  ]);
+  asm.add('enclosure', 'Electronics enclosure', box, { base: pla, explode: V(0, 0.45, 0), at: V(0, 0.92, 0) });
+  asm.add('cover', 'Snap-fit cover', roundedBox(0.94, 0.62, 0.05, 0.06).rotateX(Math.PI / 2).translate(0, 0.425, 0), { base: '#cfcabe', explode: V(0, 0.9, 0), at: V(0, 0.92, 0) });
+  asm.add('servo-rot', 'Rotation servo', mergeGeometries([
+    new THREE.BoxGeometry(0.4, 0.2, 0.2),
+    new THREE.BoxGeometry(0.54, 0.02, 0.2).translate(0, 0.06, 0),
+    new THREE.CylinderGeometry(0.035, 0.035, 0.05, 16).translate(0.1, -0.12, 0),
+  ]), { at: V(0, 0.8, 0), base: dark, explode: V(0.7, 0.3, 0) });
   const head = new THREE.Group(); head.position.y = 0.66; rotor.add(head);
-  asm.add('mount', 'Mounting part (24 % lighter after topology study)', new THREE.BoxGeometry(0.9, 0.08, 0.5), { parent: head, base: pla, explode: V(0, 0.25, 0) });
-  const gearL = asm.add('gear-l', 'Synchronising spur gear', gearGeometry(16, 0.022, 0.06, 0.04).rotateX(0), { parent: head, at: V(-0.19, -0.12, 0.2), base: pla, explode: V(-0.2, 0, 0.5) });
-  const gearR = asm.add('gear-r', 'Synchronising spur gear', gearGeometry(16, 0.022, 0.06, 0.04), { parent: head, at: V(0.19, -0.12, 0.2), base: pla, explode: V(0.2, 0, 0.5) });
-  asm.add('servo-grip', 'Grip servo', new THREE.BoxGeometry(0.3, 0.16, 0.2), { parent: head, at: V(0, -0.12, -0.08), base: dark, explode: V(0, 0, -0.6) });
+  // Mounting part with the lightening pockets suggested by the topology study (pattern illustrative)
+  const plate = new THREE.Shape(); plate.moveTo(-0.45, -0.25); plate.lineTo(0.45, -0.25); plate.lineTo(0.45, 0.25); plate.lineTo(-0.45, 0.25); plate.closePath();
+  [[-0.3, 0], [0.3, 0], [0, 0.13], [0, -0.13]].forEach(([x, y]) => { const h = new THREE.Path(); h.absellipse(x, y, x ? 0.08 : 0.12, x ? 0.14 : 0.06, 0, Math.PI * 2, true); plate.holes.push(h); });
+  const mountGeo = new THREE.ExtrudeGeometry(plate, { depth: 0.07, bevelEnabled: false, curveSegments: 12 }).rotateX(Math.PI / 2).translate(0, 0.035, 0);
+  asm.add('mount', 'Mounting part (24 % lighter after topology study)', mountGeo, { parent: head, base: pla, explode: V(0, 0.25, 0) });
+  // Synchronising spur gears: 16 teeth, module 0.022 here, so 0.352 apart; each is fixed to its finger
+  const zT = 16, mod = 0.022, cd = zT * mod; // centre distance = m z for two equal gears
+  const pivY = -0.14;
+  const pivotL = new THREE.Group(); pivotL.position.set(-cd / 2, pivY, 0); head.add(pivotL);
+  const pivotR = new THREE.Group(); pivotR.position.set(cd / 2, pivY, 0); head.add(pivotR);
+  const gearL = asm.add('gear-l', 'Synchronising spur gear', gearGeometry(zT, mod, 0.06, 0.04), { parent: pivotL, at: V(0, 0, 0.19), base: pla, explode: V(-0.2, 0, 0.5) });
+  const gearR = asm.add('gear-r', 'Synchronising spur gear', gearGeometry(zT, mod, 0.06, 0.04), { parent: pivotR, at: V(0, 0, 0.19), base: pla, explode: V(0.2, 0, 0.5) });
+  // mesh phase: a tooth of the left gear in a gap of the right one on the line of centres
+  gearL.mesh.rotation.z = 0; gearL.edges.rotation.z = 0;
+  gearR.mesh.rotation.z = Math.PI + Math.PI / zT; gearR.edges.rotation.z = Math.PI + Math.PI / zT;
+  [pivotL, pivotR].forEach((pv) => { const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.5, 12).rotateX(Math.PI / 2), asm.material('#9aa0a6')); pv.add(pin); });
+  asm.add('servo-grip', 'Grip servo', new THREE.BoxGeometry(0.3, 0.16, 0.2), { parent: head, at: V(0, -0.1, -0.16), base: dark, explode: V(0, 0, -0.6) });
   const H = 0.9;
-  const pivotL = new THREE.Group(); pivotL.position.set(-0.2, -0.16, 0); head.add(pivotL);
-  const pivotR = new THREE.Group(); pivotR.position.set(0.2, -0.16, 0); head.add(pivotR);
-  const fGeo = (bend: number) => { const g = finger(H, 0.3, 0.28, 5, bend); g.rotateZ(Math.PI); return g; };
-  const fL = asm.add('finger-l', 'TPU finger, fin-ray ribs', fGeo(0), { parent: pivotL, base: tpu, explode: V(-0.4, -0.2, 0), edgeAngle: 20 });
-  const fR = asm.add('finger-r', 'TPU finger, fin-ray ribs', fGeo(0), { parent: pivotR, base: tpu, explode: V(0.4, -0.2, 0), edgeAngle: 20 });
+  const fGeo = (bend: number) => { const g = finger(H, 0.3, 0.28, 6, bend); g.rotateZ(Math.PI); return g; };
+  const fL = asm.add('finger-l', 'TPU finger, fin-ray ribs', fGeo(0), { parent: pivotL, at: V(-0.02, -0.02, 0), base: tpu, explode: V(-0.4, -0.2, 0), edgeAngle: 20 });
+  const fR = asm.add('finger-r', 'TPU finger, fin-ray ribs', fGeo(0), { parent: pivotR, at: V(0.02, -0.02, 0), base: tpu, explode: V(0.4, -0.2, 0), edgeAngle: 20 });
   fR.mesh.scale.x = -1; fR.edges.scale.x = -1;
   const object = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.22, 36).rotateX(Math.PI / 2), asm.material('#8e9196'));
-  object.position.set(0, -0.15, 0);
+  object.position.set(0, -0.2, 0);
   const objEdges = new THREE.LineSegments(new THREE.EdgesGeometry(object.geometry, 30), new THREE.LineBasicMaterial({ color: palette.ink }));
   object.add(objEdges);
   // Bend is recomputed on the CPU for the illustrative deformation view.
   let lastBend = -1;
   const setGrip = (k: number) => {
     const a = 0.28 - 0.42 * Math.min(1, k * 1.4);
+    // the fingers turn with their gears, equal and opposite: the gear pair keeps them symmetric
     pivotL.rotation.z = -a; pivotR.rotation.z = a;
-    gearL.mesh.rotation.z = a * 2; gearR.mesh.rotation.z = -a * 2; gearL.edges.rotation.z = a * 2; gearR.edges.rotation.z = -a * 2;
     const bend = Math.max(0, (k - 0.55) / 0.45) * 0.55;
     if (Math.abs(bend - lastBend) > 0.01) {
       lastBend = bend;
@@ -421,7 +554,7 @@ export function buildGripper(palette: Palette): GripperModel {
   setGrip(0);
   return {
     asm, setGrip, setRotation, object, fingerHeight: H,
-    anchors: { finger: V(-0.42, -0.5, 0.15), gears: V(0.2, 0.5, 0.25), mount: V(0.45, 0.7, 0.25), enclosure: V(0.6, 1.4, 0.4), servo: V(-0.25, 0.78, 0.15) },
+    anchors: { finger: V(-0.42, -0.5, 0.15), gears: V(0.2, 0.52, 0.25), mount: V(0.45, 0.7, 0.25), enclosure: V(0.5, 1.3, 0.25), servo: V(-0.27, 0.8, 0.12) },
   };
 }
 

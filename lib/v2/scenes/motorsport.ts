@@ -14,12 +14,12 @@ interface Stage_ { id: string; name: string; rpm: number; torqueNmm: number }
 export async function mount(host: HTMLElement, ctx: { data?: Record<string, unknown> }): Promise<SceneController> {
   const env = createEnv(host, {
     palette: 'graphite',
-    grid: { size: 12, divisions: 48, y: -0.38 },
+    ground: { kind: 'track', y: -0.38, size: 12, shadow: { r: 0.9, stretch: 2.2 } },
     stations: [
       { id: 'exterior', label: 'Exterior', pos: [-4.6, 2.1, 4.6], target: [-0.7, -0.1, 0] },
-      { id: 'chassis', label: 'Chassis', pos: [-1.2, 3.2, 2.6], target: [-0.6, -0.2, 0] },
-      { id: 'drivetrain', label: 'Drivetrain', pos: [1.6, 0.9, 1.9], target: [0.1, -0.05, 0] },
-      { id: 'gearbox', label: 'Gearbox', pos: [0.1, 0.25, 1.35], target: [0.0, 0, 0] },
+      { id: 'chassis', label: 'Chassis', pos: [-1.2, 3.2, 2.6], target: [-0.6, -0.2, 0], radius: 1.5 },
+      { id: 'drivetrain', label: 'Drivetrain', pos: [1.6, 0.9, 1.9], target: [0.1, -0.05, 0], radius: 0.75 },
+      { id: 'gearbox', label: 'Gearbox', pos: [0.1, 0.25, 1.35], target: [0.0, 0, 0], radius: 0.48 },
     ],
     minDistance: 0.8, maxDistance: 9,
   });
@@ -33,12 +33,10 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
   // Power path: motor -> A -> B -> C -> wheels, drawn as travelling dashes (illustrative)
   const mm = 0.01;
   const flowMat = flowMaterial(palette.accent, 10, 1, 0.4);
-  const path = [
-    new THREE.Vector3(-25 * mm, 0.0, -0.55), new THREE.Vector3(-25 * mm, 0.0, -6 * mm),
-    new THREE.Vector3(1 * mm, 0.0, -6 * mm), new THREE.Vector3(1 * mm, 0.0, 6 * mm),
-    new THREE.Vector3(25 * mm, 0.0, 6 * mm), new THREE.Vector3(25 * mm, 0.0, 0.55),
-  ].map((p) => p.add(new THREE.Vector3(0, 0.2, 0)));
-  const power = flowLines([path, [new THREE.Vector3(25 * mm, 0.2, 6 * mm), new THREE.Vector3(25 * mm, 0.2, -0.55)]], flowMat);
+  const { a: cA, b: cB, c: cC } = gb.centres;
+  const at = (c: THREE.Vector3, z: number) => new THREE.Vector3(c.x, c.y, z);
+  const path = [at(cA, -0.55), at(cA, -6 * mm), at(cB, -6 * mm), at(cB, 6 * mm), at(cC, 6 * mm), at(cC, 0.55)];
+  const power = flowLines([path, [at(cC, 6 * mm), at(cC, -0.55)]], flowMat);
   power.visible = false; stage.scene.add(power);
 
   let rpmMotor = 0; // displayed motor speed, rpm (scaled for playback)
@@ -60,16 +58,17 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       const bp = gb.asm.find('body')!; bp.fill(1 - bodyOff * 0.9);
     }
   });
+  env.setBounds(gb.asm.root);
   stage.start();
 
   const ctl: SceneController = {
     stage,
     controls: [
       { id: 'view', label: 'View', kind: 'mode', value: 'solid', options: [{ id: 'solid', label: 'Solid' }, { id: 'line', label: 'Wireframe' }, { id: 'mesh', label: 'Mesh' }] },
-      { id: 'body', label: 'Remove body', kind: 'toggle', value: false },
-      { id: 'power', label: 'Power path (illustrative)', kind: 'toggle', value: false },
+      { tier: 'explore', id: 'body', label: 'Remove body', kind: 'toggle', value: false },
+      { tier: 'explore', id: 'power', label: 'Power path (illustrative)', kind: 'toggle', value: false },
       { id: 'speed', label: 'Playback speed', kind: 'slider', min: 0, max: 1, step: 0.01, value: speed },
-      { id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
+      { tier: 'explore', id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
     ],
     stations: env.stations,
     hotspots: Object.entries(gb.anchors).map(([id, p]) => ({ id, at: () => p })),
@@ -78,7 +77,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       if (id === 'body') bodyTarget = v ? 1 : 0;
       if (id === 'power') power.visible = !!v;
       if (id === 'speed') speed = Number(v);
-      if (id === 'explode') explode = Number(v);
+      if (id === 'explode') { explode = Number(v); env.setSpread(explode); }
       stage.invalidate();
     },
     goTo: (id) => {
@@ -94,7 +93,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       return r;
     },
     onSelect: env.onSelect, parts: sel.parts, select: sel.select,
-    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch,
+    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved,
   };
   return ctl;
 }

@@ -21,12 +21,12 @@ export const DISCIPLINES = [
 export async function mount(host: HTMLElement): Promise<SceneController> {
   const env = createEnv(host, {
     palette: 'bone',
-    grid: { size: 10, divisions: 40, y: -0.04 },
+    ground: { kind: 'site', y: -0.04, size: 10 },
     stations: [
       { id: 'overview', label: 'Building', pos: [6.6, 4.6, 7.0], target: [0, 1.3, 0] },
-      { id: 'plant', label: 'Roof plant', pos: [1.6, 4.4, 2.6], target: [-0.3, 2.8, -0.3] },
-      { id: 'ceiling', label: 'Ceiling void', pos: [2.6, 2.0, 2.2], target: [0.2, 2.5, -0.2] },
-      { id: 'clash', label: 'Clash', pos: [1.4, 2.6, 0.8], target: [0.3, 2.55, -0.4] },
+      { id: 'plant', label: 'Roof plant', pos: [1.6, 4.4, 2.6], target: [-0.3, 2.8, -0.3], radius: 1.05 },
+      { id: 'ceiling', label: 'Ceiling void', pos: [2.6, 2.0, 2.2], target: [0.2, 2.5, -0.2], radius: 0.95 },
+      { id: 'clash', label: 'Clash', pos: [1.4, 2.6, 0.8], target: [0.3, 2.55, -0.4], radius: 0.55 },
     ],
     minDistance: 1.0, maxDistance: 14,
   });
@@ -54,6 +54,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     b.clash.resolve(resolveK);
     b.clash.marker.scale.setScalar(1 + 0.12 * Math.sin(t * 4) * (stage.reduced ? 0 : 1));
   });
+  env.setBounds(b.asm.root);
   stage.start();
 
   const ctl: SceneController = {
@@ -61,16 +62,16 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     controls: [
       { id: 'view', label: 'View', kind: 'mode', value: 'solid', options: [{ id: 'solid', label: 'Solid' }, { id: 'line', label: 'Wireframe' }] },
       ...DISCIPLINES.map((d) => ({ id: `d-${d.id}`, label: d.label, kind: 'toggle' as const, value: true, hint: MEP_COLOURS[d.id] })),
-      { id: 'explode', label: 'Separate floors', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
-      { id: 'detect', label: 'Run clash detection', kind: 'action' },
-      { id: 'resolve', label: 'Reroute the pipe', kind: 'action' },
+      { tier: 'explore', id: 'explode', label: 'Separate floors', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
+      { tier: 'explore', id: 'detect', label: 'Find the clash', kind: 'action' },
+      { tier: 'explore', id: 'resolve', label: 'Reroute', kind: 'action' },
     ],
     stations: env.stations,
     hotspots: Object.entries(b.anchors).map(([id, p]) => ({ id, at: () => p })),
     set: (id, v) => {
       if (id === 'view') b.asm.setMode(v as ViewMode);
       if (id.startsWith('d-')) { on[id.slice(2)] = !!v; apply(); }
-      if (id === 'explode') explode = Number(v);
+      if (id === 'explode') { explode = Number(v); env.setSpread(explode); }
       if (id === 'isolate') { isolate = (v as string) || null; apply(); }
       stage.invalidate();
     },
@@ -85,7 +86,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       ['Model', 'generic and illustrative, not a client project'],
     ],
     onSelect: env.onSelect, parts: sel.parts, select: sel.select,
-    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch,
+    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved,
   };
   return ctl;
 }

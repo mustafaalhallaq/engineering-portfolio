@@ -13,12 +13,12 @@ import type { ViewMode } from '../ink';
 export async function mount(host: HTMLElement): Promise<SceneController> {
   const env = createEnv(host, {
     palette: 'bone',
-    grid: { size: 8, divisions: 40, y: -0.55 },
+    ground: { kind: 'bench', y: -0.55, size: 8, shadow: { r: 0.8, stretch: 1.3 } },
     stations: [
       { id: 'overview', label: 'Overview', pos: [3.2, 2.0, 4.0], target: [0, 0.5, 0] },
-      { id: 'cutaway', label: 'Cutaway', pos: [0.05, 0.6, 3.0], target: [0, 0.55, 0] },
-      { id: 'valves', label: 'Valve train', pos: [1.4, 1.9, 1.4], target: [0, 1.1, 0] },
-      { id: 'crank', label: 'Crank and flywheel', pos: [1.3, 0.0, -2.2], target: [0, 0.05, 0] },
+      { id: 'cutaway', label: 'Cutaway', pos: [0.05, 0.6, 3.0], target: [0, 0.55, 0], radius: 0.85 },
+      { id: 'valves', label: 'Valve train', pos: [1.4, 1.9, 1.4], target: [0, 1.1, 0], radius: 0.42 },
+      { id: 'crank', label: 'Crank and flywheel', pos: [1.3, 0.0, -2.2], target: [0, 0.05, 0], radius: 0.62 },
     ],
     minDistance: 1.0, maxDistance: 8,
   });
@@ -56,6 +56,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     exhaust.visible = showAir && m >= Math.PI && explode < 0.05;
     inFlow.uniforms.uTime.value = t * 2.2; exFlow.uniforms.uTime.value = t * 2.2;
   });
+  env.setBounds(eng.asm.root);
   stage.start();
 
   let cut = false;
@@ -63,12 +64,12 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     stage,
     controls: [
       { id: 'view', label: 'View', kind: 'mode', value: 'solid', options: [{ id: 'solid', label: 'Solid' }, { id: 'line', label: 'Wireframe' }, { id: 'mesh', label: 'Mesh' }] },
-      { id: 'play', label: 'Run', kind: 'toggle', value: playing },
+      { tier: 'explore', id: 'play', label: 'Run', kind: 'toggle', value: playing },
       { id: 'angle', label: 'Crank angle', kind: 'slider', min: 0, max: 360, step: 1, value: 0, unit: '°' },
       { id: 'pressure', label: 'Supply pressure', kind: 'slider', min: 1, max: 5, step: 0.1, value: pressureBar, unit: 'bar' },
       { id: 'air', label: 'Air path (illustrative)', kind: 'toggle', value: true },
-      { id: 'cutaway', label: 'Cutaway cylinder', kind: 'toggle', value: false },
-      { id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
+      { tier: 'explore', id: 'cutaway', label: 'Cutaway', kind: 'toggle', value: false },
+      { tier: 'explore', id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
     ],
     stations: env.stations,
     hotspots: Object.entries(eng.anchors).map(([id, p]) => ({ id, at: () => p })),
@@ -79,7 +80,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       if (id === 'pressure') pressureBar = Number(v);
       if (id === 'air') showAir = !!v;
       if (id === 'cutaway') { cut = !!v; ['cylinder', 'head'].forEach((k) => { const p = eng.asm.find(k); if (p) p.fill(cut ? 0.08 : k === 'cylinder' ? 0.32 : 1); }); }
-      if (id === 'explode') explode = Number(v);
+      if (id === 'explode') { explode = Number(v); env.setSpread(explode); }
       stage.invalidate();
     },
     goTo: (id) => { env.goTo(id); if (id === 'cutaway') ctl.set('cutaway', true); if (id === 'overview') ctl.set('cutaway', false); },
@@ -95,7 +96,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       ];
     },
     onSelect: env.onSelect, parts: sel.parts, select: sel.select,
-    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch,
+    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved,
   };
   return ctl;
 }

@@ -1,15 +1,20 @@
 /**
  * The signature experience on the home page: one continuous drawing office.
- * Six exhibits stand along a gallery. As the visitor scrolls, the camera cranes from
- * one to the next; each exhibit is drawn in line, assembles from its exploded
- * components and becomes solid as it comes into focus, then separates again as the
- * camera moves on. Paper and ink colours shift with each environment.
+ *
+ * Six exhibits stand along a gallery. Scrolling cranes the camera from one to the next.
+ * Each exhibit is framed to fill the part of the screen its chapter text leaves free,
+ * alternating sides so the journey has a rhythm. On arrival an exhibit is drawn in
+ * pen, then filled and assembled; as the camera leaves it lifts, separates slightly
+ * and dissolves back into line, so nothing ever crosses the text it does not belong to.
+ * Dimension lines carry published values only.
  */
 import * as THREE from 'three';
 import { Stage } from '../stage';
 import { PALETTES, Assembly } from '../ink';
 import { buildWing, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
 import { flowLines, flowMaterial, airfoilStreamlines } from '../flow';
+import { fitPoints, samplePoints, windowShift, type Rect } from '../framing';
+import { contactShadow, dimension, type Dimension } from '../stagecraft';
 
 export interface Chapter { id: string; palette: keyof typeof PALETTES }
 
@@ -30,130 +35,207 @@ interface Exhibit {
   root: THREE.Group;
   /** chapter index where this exhibit is in focus */
   at: number;
+  /** viewing direction from the exhibit towards the camera */
+  dir: THREE.Vector3;
   update: (t: number, focus: number) => void;
+  points: THREE.Vector3[];
+  centre: THREE.Vector3;
+  shadow: THREE.Mesh;
+  dims: Dimension[];
+  baseRot: number;
 }
 
-const SPACING = 7;
+export interface HomeLabel { id: string; text: string; x: number; y: number; o: number }
+
+const SPACING = 8;
 
 export function mountAssembly(host: HTMLElement, onLost?: () => void) {
-  const stage = new Stage(host, { fov: 28, onLost });
-  stage.setOffset(0.17);
+  const stage = new Stage(host, { fov: 26, onLost });
   const { scene, camera } = stage;
   const base = PALETTES.bone;
-  const neutral = '#c2c4c7';
   const exhibits: Exhibit[] = [];
-  const place = (g: THREE.Object3D, i: number) => { g.position.x = i * SPACING; };
+  const mm = 0.01;
 
-  // 1 wing, chapters 0 (hero) and 1 (aero)
-  const wing = buildWing(base, '#b8bcc2');
-  const wingRoot = new THREE.Group(); wingRoot.add(wing.asm.root); wing.asm.root.rotation.y = -0.5; wing.asm.root.position.set(-0.45, 0.1, 0);
+  const add = (id: string, at: number, asm: Assembly, dir: [number, number, number], baseRot: number, update: Exhibit['update'], dims: Dimension[] = [], extra?: THREE.Object3D) => {
+    const root = new THREE.Group();
+    root.add(asm.root);
+    if (extra) asm.root.add(extra);
+    root.position.x = at * SPACING;
+    asm.root.rotation.y = baseRot;
+    scene.add(root);
+    asm.setMode('solid');
+    dims.forEach((d) => asm.root.add(d.object));
+    const pts = samplePoints(asm.root, 90);
+    const box = new THREE.Box3().setFromPoints(pts);
+    const centre = box.getCenter(new THREE.Vector3());
+    const shadow = contactShadow(Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.62, base.ink, 0.22);
+    shadow.position.set(centre.x, box.min.y - 0.004, centre.z);
+    shadow.userData.y = box.min.y - 0.004;
+    scene.add(shadow);
+    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, dims, baseRot });
+  };
+
+  // 1 wing: the hero and the aerospace chapter share it
+  const wing = buildWing(base, '#b9bdc3');
   const thick = (x: number) => 5 * 0.12 * (0.2969 * Math.sqrt(Math.max(0, x)) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
   const fm = flowMaterial('#9fd3ff', 7, 0.8, 0.3);
+  const flows = new THREE.Group();
   [0.35, 0.9, 1.4].forEach((zs) => {
     const k = (zs - 0.05) / 1.5, c = 0.4454 + (0.27 - 0.4454) * k;
     const o = flowLines(airfoilStreamlines(thick, [-0.2, -0.1, -0.05, 0.07, 0.12, 0.2, 0.3]), fm);
-    o.scale.setScalar(c); o.position.set(0.62 * k, 0.05 * k, zs); wing.asm.root.add(o);
+    o.scale.setScalar(c); o.position.set(0.62 * k, 0.05 * k, zs); flows.add(o);
   });
-  exhibits.push({ id: 'aero', asm: wing.asm, root: wingRoot, at: 1, update: (t, f) => {
-    fm.uniforms.uOpacity.value = Math.max(0, 1 - Math.abs(f - 1) * 2) * 0.8; fm.uniforms.uTime.value = t * 0.6;
-    wing.asm.root.rotation.y = -0.5 + Math.sin(t * 0.25) * 0.06 + (f - 1) * 0.4;
-  } });
+  wing.asm.root.add(flows);
+  add('aero', 1, wing.asm, [-0.32, 0.36, 1], -0.35, (t, f) => {
+    fm.uniforms.uOpacity.value = Math.max(0, 1 - Math.abs(f - 1) * 1.6) * 0.8; fm.uniforms.uTime.value = t * 0.6;
+    wing.asm.root.rotation.y = -0.35 + Math.sin(t * 0.25) * 0.05;
+  }, [
+    dimension(new THREE.Vector3(0, -0.06, 0.07), new THREE.Vector3(0.4454, -0.06, 0.07), 'root', 'Root chord 445.40 mm', new THREE.Vector3(0, -1, 0)),
+    dimension(new THREE.Vector3(-0.22, -0.09, 0), new THREE.Vector3(0.6708, -0.09, 0), 'body', 'Body chord 890.79 mm', new THREE.Vector3(0, -1, 0)),
+  ]);
 
-  // 2 robotic arm
+  // 2 robotic arm (illustrative proportions)
   const arm = buildArm(base);
-  const armRoot = new THREE.Group(); armRoot.add(arm.asm.root); arm.asm.root.scale.setScalar(0.85); arm.asm.root.position.set(-0.5, -0.75, 0); arm.asm.root.rotation.y = 0.5;
-  exhibits.push({ id: 'rover', asm: arm.asm, root: armRoot, at: 2, update: (t) => {
-    arm.setJoints([0.4 + Math.sin(t * 0.5) * 0.5, -0.5 + Math.sin(t * 0.7) * 0.18, -1.2 + Math.sin(t * 0.6 + 1) * 0.25, -0.5, t * 0.3, 0.5 + 0.4 * Math.sin(t)]);
-  } });
-
-  // 3 gear train
-  const gb = buildGearbox(base, false);
-  const gbRoot = new THREE.Group(); gbRoot.add(gb.asm.root); gb.asm.root.scale.setScalar(3.2); gb.asm.root.rotation.set(0.35, -0.6, 0);
-  exhibits.push({ id: 'motorsport', asm: gb.asm, root: gbRoot, at: 3, update: (t) => gb.turn(t * 2.2) });
-
-  // 4 gripper
-  const gr = buildGripper(base);
-  const grRoot = new THREE.Group(); grRoot.add(gr.asm.root); gr.asm.root.add(gr.object); gr.asm.root.position.y = -0.2; gr.asm.root.rotation.y = 0.5;
-  exhibits.push({ id: 'gripper', asm: gr.asm, root: grRoot, at: 4, update: (t) => { gr.setGrip(Math.sin(t * 0.9) * 0.5 + 0.5 > 0.5 ? 1 : 0.1); gr.setRotation(Math.sin(t * 0.3) * 0.4); } });
-
-  // 5 engine
-  const en = buildEngine(base);
-  const enRoot = new THREE.Group(); enRoot.add(en.asm.root); en.asm.root.position.y = -0.6; en.asm.root.rotation.y = 0.65; en.asm.root.scale.setScalar(1.05);
-  exhibits.push({ id: 'engine', asm: en.asm, root: enRoot, at: 5, update: (t) => en.setAngle(t * 2.4) });
-
-  // 6 building services
-  const bd = buildBuilding(base);
-  const bdRoot = new THREE.Group(); bdRoot.add(bd.asm.root); bd.asm.root.scale.setScalar(0.5); bd.asm.root.position.y = -0.85; bd.asm.root.rotation.y = -0.6;
-  bd.clash.marker.visible = false;
-  exhibits.push({ id: 'bim', asm: bd.asm, root: bdRoot, at: 6, update: () => undefined });
-
-  exhibits.forEach((e, i) => { place(e.root, i + 1); scene.add(e.root); e.asm.setMode('solid'); });
-  wingRoot.position.x = SPACING * 0.75; // the wing is shared by the hero and the aero chapter
-
-  // Camera rail: one station per chapter, the hero looks at the wing from further away.
-  const rail = CHAPTERS.map((c, i) => {
-    if (c.id === 'intro') return { pos: new THREE.Vector3(SPACING * 0.75 + 0.9, 3.9, 9.2), look: new THREE.Vector3(SPACING * 0.75 - 0.5, -0.2, 0.3) };
-    if (c.id === 'index') return { pos: new THREE.Vector3(SPACING * 3.7, 9, 34), look: new THREE.Vector3(SPACING * 3.7, 0, 0) };
-    const x = i * SPACING;
-    const side = i % 2 === 0 ? 1 : -1;
-    const lookX = c.id === 'aero' ? SPACING * 0.75 + 0.3 : x;
-    if (c.id === 'aero') return { pos: new THREE.Vector3(lookX - 0.8, 1.2, 6.4), look: new THREE.Vector3(lookX + 0.1, -0.05, 0.2) };
-    return { pos: new THREE.Vector3(lookX + side * 1.2 - 0.6, 1.5 + (i % 3) * 0.3, 8.6), look: new THREE.Vector3(lookX + 0.25, 0.05, 0) };
+  arm.setJoints([0.5, -0.5, -1.2, -0.5, 0, 0.5]);
+  add('rover', 2, arm.asm, [0.35, 0.3, 1], 0.4, (t) => {
+    arm.setJoints([0.4 + Math.sin(t * 0.5) * 0.45, -0.5 + Math.sin(t * 0.7) * 0.16, -1.2 + Math.sin(t * 0.6 + 1) * 0.22, -0.5, t * 0.3, 0.5 + 0.4 * Math.sin(t)]);
   });
-  const posCurve = new THREE.CatmullRomCurve3(rail.map((r) => r.pos), false, 'centripetal');
-  const lookCurve = new THREE.CatmullRomCurve3(rail.map((r) => r.look), false, 'centripetal');
+
+  // 3 gear train, the report's tooth counts and centre distances
+  const gb = buildGearbox(base, false);
+  gb.asm.root.scale.setScalar(3.4);
+  add('motorsport', 3, gb.asm, [0.42, 0.45, 1], -0.55, (t) => gb.turn(t * 2.2), [
+    dimension(gb.centres.a.clone(), gb.centres.b.clone(), 'ab', 'Centres 26 mm', new THREE.Vector3(0, 1, 0), 0.28),
+    dimension(gb.centres.b.clone(), gb.centres.c.clone(), 'bc', '24 mm', new THREE.Vector3(0, -1, 0), 0.24),
+  ]);
+
+  // 4 gripper (illustrative geometry from the report's description)
+  const gr = buildGripper(base);
+  add('gripper', 4, gr.asm, [0.5, 0.18, 1], 0.45, (t) => {
+    const k = (Math.sin(t * 0.9) * 0.5 + 0.5);
+    gr.setGrip(k > 0.55 ? 1 : k < 0.45 ? 0.1 : 0.1 + (k - 0.45) * 9);
+    gr.setRotation(Math.sin(t * 0.3) * 0.3);
+  }, [], gr.object);
+
+  // 5 engine, the September report's slider-crank
+  const en = buildEngine(base);
+  add('engine', 5, en.asm, [0.5, 0.28, 1], 0.55, (t) => en.setAngle(t * 2.4), [
+    dimension(new THREE.Vector3(-0.2517, en.deck * mm + 0.18, 0), new THREE.Vector3(0.2517, en.deck * mm + 0.18, 0), 'bore', 'Bore 50.33 mm', new THREE.Vector3(0, 1, 0)),
+    dimension(new THREE.Vector3(0.44, (en.l - en.r - 8) * mm, 0), new THREE.Vector3(0.44, (en.l + en.r - 8) * mm, 0), 'stroke', 'Stroke 30 mm', new THREE.Vector3(1, 0, 0)),
+  ]);
+
+  // 6 building services (generic and illustrative)
+  const bd = buildBuilding(base);
+  bd.asm.root.scale.setScalar(0.55);
+  bd.clash.marker.visible = false;
+  add('bim', 6, bd.asm, [0.75, 0.62, 1], -0.55, () => undefined);
+
+  // the drawing-office floor: a faint sheet grid running under the whole gallery
+  const floor = new THREE.GridHelper(SPACING * 9, 9 * 16, base.ink, base.ink);
+  const fmat = floor.material as THREE.LineBasicMaterial; fmat.transparent = true; fmat.opacity = 0.05; fmat.depthWrite = false;
+  floor.position.set(SPACING * 3.5, -0.9, 0);
+  scene.add(floor);
+
+  /* ---- framing: one camera station per chapter, fitted to that chapter's free area ---- */
+  let frames: Rect[] = CHAPTERS.map(() => ({ top: 80, right: 40, bottom: 60, left: 520 }));
+  let rail: { pos: THREE.Vector3; look: THREE.Vector3; shift: { x: number; y: number } }[] = [];
+  let posCurve: THREE.CatmullRomCurve3 | null = null, lookCurve: THREE.CatmullRomCurve3 | null = null;
+  const heroDir = new THREE.Vector3(0.18, 0.62, 1).normalize();
+
+  const build = () => {
+    const W = stage.width, H = stage.height;
+    exhibits.forEach((e) => { e.asm.setExplode(0); });
+    rail = CHAPTERS.map((c, i) => {
+      const f = frames[i] ?? frames[0];
+      const sh = windowShift(W, H, f);
+      if (c.id === 'index') {
+        const last = rail[i - 1] ?? { pos: new THREE.Vector3(), look: new THREE.Vector3(), shift: sh };
+        return { pos: last.pos.clone().add(new THREE.Vector3(SPACING * 0.9, 1.2, 1.5)), look: last.look.clone().add(new THREE.Vector3(SPACING * 0.9, 0, 0)), shift: sh };
+      }
+      const e = c.id === 'intro' ? exhibits[0] : exhibits.find((x) => x.at === i)!;
+      const dir = c.id === 'intro' ? heroDir : e.dir;
+      const world = e.points; // sampled in world space at rest
+      const centre = e.centre;
+      stage.setShift(sh.x, sh.y);
+      const d = fitPoints(camera, W, H, world, centre, dir, f, W < 700 ? 6 : 14, 1.04);
+      return { pos: centre.clone().addScaledVector(dir, d), look: centre, shift: sh };
+    });
+    posCurve = new THREE.CatmullRomCurve3(rail.map((r) => r.pos), false, 'centripetal');
+    lookCurve = new THREE.CatmullRomCurve3(rail.map((r) => r.look), false, 'centripetal');
+    stage.invalidate();
+  };
+  stage.onResize(build);
 
   const paper = new THREE.Color(base.paper), ink = new THREE.Color(base.ink), accent = new THREE.Color(base.accent);
-  const tmpP = new THREE.Color(), tmpI = new THREE.Color(), tmpA = new THREE.Color();
-
+  const ca = new THREE.Color(), cb = new THREE.Color();
   let progress = 0; // 0..CHAPTERS.length-1, set by scroll
   let shown = 0;
   let introDraw = stage.reduced ? 1 : 0;
+  const labels: HomeLabel[] = [];
+  let labelFn: ((l: HomeLabel[]) => void) | null = null;
+  const offset = new THREE.Vector3();
+  const sm = THREE.MathUtils.smoothstep;
 
   stage.onFrame(({ t, dt }) => {
-    shown += (progress - shown) * (stage.reduced ? 1 : 1 - Math.pow(0.0008, dt));
-    const u = shown / (CHAPTERS.length - 1);
-    const p = posCurve.getPoint(Math.min(1, Math.max(0, u)));
-    const l = lookCurve.getPoint(Math.min(1, Math.max(0, u)));
-    camera.position.copy(p).add(new THREE.Vector3(stage.pointer.x * 0.25, stage.pointer.y * 0.15, 0));
-    camera.lookAt(l);
+    if (!posCurve || !lookCurve) return;
+    shown += (progress - shown) * (stage.reduced || dt === 0 ? 1 : 1 - Math.pow(0.0006, dt));
+    if (Math.abs(progress - shown) < 1e-4) shown = progress;
+    const n = CHAPTERS.length - 1;
+    const u = THREE.MathUtils.clamp(shown / n, 0, 1);
+    const i0 = Math.min(n - 1, Math.floor(shown)), k = THREE.MathUtils.clamp(shown - i0, 0, 1);
+    const s0 = rail[i0].shift, s1 = rail[i0 + 1].shift;
+    stage.setShift(Math.round(s0.x + (s1.x - s0.x) * k), Math.round(s0.y + (s1.y - s0.y) * k));
+    camera.position.copy(posCurve.getPoint(u)).add(offset.set(stage.pointer.x * 0.12, stage.pointer.y * 0.08, 0));
+    camera.lookAt(lookCurve.getPoint(u));
 
     // colour of the environment we are in, blended between neighbours
-    const i0 = Math.floor(shown), i1 = Math.min(CHAPTERS.length - 1, i0 + 1), k = shown - i0;
-    const a = PALETTES[CHAPTERS[Math.max(0, i0)].palette], b = PALETTES[CHAPTERS[i1].palette];
-    paper.copy(tmpP.set(a.paper).lerp(new THREE.Color(b.paper), k));
-    ink.copy(tmpI.set(a.ink).lerp(new THREE.Color(b.ink), k));
-    accent.copy(tmpA.set(a.accent).lerp(new THREE.Color(b.accent), k));
+    const a = PALETTES[CHAPTERS[i0].palette], b = PALETTES[CHAPTERS[i0 + 1].palette];
+    paper.copy(ca.set(a.paper).lerp(cb.set(b.paper), k));
+    ink.copy(ca.set(a.ink).lerp(cb.set(b.ink), k));
+    accent.copy(ca.set(a.accent).lerp(cb.set(b.accent), k));
+    fmat.color.copy(ink);
 
-    introDraw = Math.min(1, introDraw + dt * 0.45);
+    introDraw = Math.min(1, introDraw + dt * 0.5);
+    labels.length = 0;
     exhibits.forEach((e) => {
-      const d = shown - e.at;
-      const dist = e.id === 'aero' ? (shown < 1 ? 0 : Math.abs(d)) : Math.abs(d);
-      const visible = dist < 1.05 || shown > CHAPTERS.length - 1.6;
-      e.root.visible = visible;
+      // the wing is in focus for both the title sheet and its own chapter
+      const d = e.id === 'aero' && shown < 1 ? 0 : shown - e.at;
+      const visible = d > -1 && d < 0.95;
+      e.root.visible = visible; e.shadow.visible = visible;
       if (!visible) return;
-      const focus = shown > CHAPTERS.length - 1.6 ? 0.25 : Math.min(1, dist);
-      // far: exploded line drawing; near: assembled solid
-      const explode = THREE.MathUtils.smoothstep(focus, 0.15, 0.95) * 1.1;
-      const solid = 1 - THREE.MathUtils.smoothstep(focus, 0.2, 0.7);
+      let draw: number, fill: number, explode: number, lift = 0;
+      if (d < 0) { const q = -d; draw = 1 - sm(q, 0.4, 0.92); fill = 1 - sm(q, 0.12, 0.5); explode = sm(q, 0.05, 0.7) * 0.4; }
+      else { draw = 1 - sm(d, 0.3, 0.85); fill = 1 - sm(d, 0.1, 0.42); explode = sm(d, 0.05, 0.7) * 0.32; lift = sm(d, 0.1, 0.9) * 0.4; }
+      if (e.id === 'aero' && shown < 0.6) { draw = Math.min(draw, sm(introDraw, 0, 0.75)); fill = Math.min(fill, sm(introDraw, 0.55, 1)); }
       e.asm.setInk(paper, ink, accent);
       e.update(stage.reduced ? 0 : t, shown);
       e.asm.setExplode(explode);
-      const draw = e.id === 'aero' && shown < 0.5 ? introDraw : 1 - THREE.MathUtils.smoothstep(focus, 0.45, 0.95);
       e.asm.draw(draw);
-      const fill = e.id === 'aero' && shown < 0.6 ? THREE.MathUtils.smoothstep(introDraw, 0.55, 1) * (0.25 + shown * 1.25) : solid;
-      e.asm.fill(Math.min(1, fill));
-      e.root.rotation.y = (e.id === 'aero' ? 0 : -d * 0.5) + stage.pointer.x * 0.06;
+      e.asm.fill(fill);
+      e.root.position.y = lift;
+      e.root.rotation.y = -d * 0.5 + stage.pointer.x * 0.04;
+      const so = e.shadow.material as THREE.MeshBasicMaterial;
+      so.color.copy(ink); so.opacity = 0.2 * fill;
+      const focus = Math.max(0, 1 - Math.abs(d) * 2.2) * fill;
+      e.dims.forEach((dm) => {
+        dm.setColour(ink, accent); dm.setOpacity(focus * draw);
+        if (focus * draw > 0.02) {
+          const p = stage.project(dm.labelAt());
+          if (p) labels.push({ id: `${e.id}-${dm.id}`, text: dm.text, x: p.x, y: p.y, o: focus * draw });
+        }
+      });
     });
+    labelFn?.(labels);
   });
 
-  const resizeHero = () => stage.invalidate();
-  window.addEventListener('resize', resizeHero);
   stage.start();
+  build();
   return {
     stage,
     setProgress: (v: number) => { progress = v; stage.invalidate(); },
-    dispose: () => { window.removeEventListener('resize', resizeHero); stage.dispose(); },
-    neutral,
+    /** Free screen area per chapter, measured by the page from its text layout. */
+    setFrames: (f: Rect[]) => { frames = f; build(); },
+    onLabels: (fn: (l: HomeLabel[]) => void) => { labelFn = fn; },
+    dispose: () => { labelFn = null; stage.dispose(); },
   };
 }

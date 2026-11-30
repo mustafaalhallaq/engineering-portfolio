@@ -12,11 +12,11 @@ import type { ViewMode } from '../ink';
 export async function mount(host: HTMLElement): Promise<SceneController> {
   const env = createEnv(host, {
     palette: 'bone',
-    grid: { size: 8, divisions: 40, y: -0.62 },
+    ground: { kind: 'printbed', y: -0.62, size: 8, shadow: { r: 0.7 } },
     stations: [
       { id: 'overview', label: 'Overview', pos: [3.4, 1.8, 4.6], target: [0, 0.35, 0] },
-      { id: 'fingers', label: 'Fingers', pos: [0.2, -0.2, 2.4], target: [0, -0.25, 0] },
-      { id: 'mechanism', label: 'Mechanism', pos: [1.6, 0.9, 1.6], target: [0, 0.55, 0] },
+      { id: 'fingers', label: 'Fingers', pos: [0.2, -0.2, 2.4], target: [0, -0.25, 0], radius: 0.62 },
+      { id: 'mechanism', label: 'Mechanism', pos: [1.6, 0.9, 1.6], target: [0, 0.55, 0], radius: 0.5 },
       { id: 'print', label: 'Print bed', pos: [2.8, 2.4, 2.4], target: [0, 0.2, 0] },
     ],
     minDistance: 1.2, maxDistance: 8,
@@ -47,6 +47,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       if (printT >= 1) printing = false;
     }
   });
+  env.setBounds(g.asm.root);
   stage.start();
 
   const ctl: SceneController = {
@@ -54,10 +55,10 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     controls: [
       { id: 'view', label: 'View', kind: 'mode', value: 'solid', options: [{ id: 'solid', label: 'Solid' }, { id: 'line', label: 'Wireframe' }, { id: 'mesh', label: 'Mesh' }, { id: 'field', label: 'Finger bending (illustrative)' }] },
       { id: 'auto', label: 'Cycle automatically', kind: 'toggle', value: auto },
-      { id: 'grip', label: 'Close fingers', kind: 'slider', min: 0, max: 100, step: 1, value: 0, unit: '%' },
+      { tier: 'explore', id: 'grip', label: 'Close fingers', kind: 'slider', min: 0, max: 100, step: 1, value: 0, unit: '%' },
       { id: 'rot', label: 'Rotate module', kind: 'slider', min: -90, max: 90, step: 1, value: 0, unit: '°' },
-      { id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
-      { id: 'print', label: 'Show the build layer by layer', kind: 'action' },
+      { tier: 'explore', id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
+      { tier: 'explore', id: 'print', label: 'Print layers', kind: 'action' },
     ],
     stations: env.stations,
     hotspots: Object.entries(g.anchors).map(([id, p]) => ({ id, at: () => p })),
@@ -66,7 +67,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       if (id === 'auto') auto = !!v;
       if (id === 'grip') { auto = false; gripTarget = Number(v) / 100; }
       if (id === 'rot') rot = (Number(v) * Math.PI) / 180;
-      if (id === 'explode') explode = Number(v);
+      if (id === 'explode') { explode = Number(v); env.setSpread(explode); }
       stage.invalidate();
     },
     action: (id) => {
@@ -86,7 +87,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     ],
     legend: () => mode === 'field' ? { title: 'Finger displacement', min: '0', max: 'max', note: 'Illustrative bending only. The preliminary ANSYS result, 16.7 mm peak, is shown as an image.' } : null,
     onSelect: env.onSelect, parts: sel.parts, select: sel.select,
-    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch,
+    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved,
   };
   return ctl;
 }

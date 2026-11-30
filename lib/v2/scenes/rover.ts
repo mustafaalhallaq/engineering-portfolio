@@ -12,12 +12,12 @@ import type { ViewMode } from '../ink';
 export async function mount(host: HTMLElement): Promise<SceneController> {
   const env = createEnv(host, {
     palette: 'oxide',
-    grid: { size: 9, divisions: 30, y: 0 },
+    ground: { kind: 'terrain', y: 0, size: 9, shadow: { r: 0.5 } },
     stations: [
       { id: 'overview', label: 'Overview', pos: [4.6, 2.8, 5.4], target: [0.5, 0.75, 0] },
       { id: 'side', label: 'Side elevation', pos: [0.8, 1.0, 4.6], target: [0.8, 0.8, 0] },
-      { id: 'top', label: 'Plan, workspace', pos: [0.6, 6.0, 0.4], target: [0.6, 0, 0] },
-      { id: 'wrist', label: 'Wrist and gripper', pos: [2.6, 1.2, 1.6], target: [1.5, 0.4, 0] },
+      { id: 'top', label: 'Plan, workspace', pos: [0.6, 6.0, 0.4], target: [0.6, 0, 0], radius: 2.1 },
+      { id: 'wrist', label: 'Wrist and gripper', pos: [2.6, 1.2, 1.6], target: [1.5, 0.4, 0], radius: 0.55 },
     ],
     minDistance: 1.5, maxDistance: 10,
   });
@@ -141,6 +141,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     if (carried) carried.position.copy(tcp).add(new THREE.Vector3(0, -0.06, 0));
     if (moving) { tracePts.push(tcp.clone()); if (tracePts.length > 400) tracePts.shift(); traceGeo.setFromPoints(tracePts); }
   });
+  env.setBounds(arm.asm.root);
   stage.start();
 
   const fk = () => arm.tcp();
@@ -156,9 +157,9 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       { id: 'q4', label: 'J5 wrist roll', kind: 'slider', min: -180, max: 180, step: 1, value: 0, unit: '°' },
       { id: 'q5', label: 'Gripper', kind: 'slider', min: 0, max: 100, step: 1, value: 50, unit: '%' },
       { id: 'ik', label: 'Inverse kinematics: click the ground', kind: 'toggle', value: false },
-      { id: 'workspace', label: 'Reachable workspace', kind: 'toggle', value: false },
-      { id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
-      { id: 'pickup', label: 'Run rock pickup', kind: 'action' },
+      { tier: 'explore', id: 'workspace', label: 'Workspace', kind: 'toggle', value: false },
+      { tier: 'explore', id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
+      { tier: 'explore', id: 'pickup', label: 'Pick up a rock', kind: 'action' },
     ],
     stations: env.stations,
     hotspots: Object.entries(arm.anchors).map(([id, f]) => ({ id, at: f })),
@@ -168,7 +169,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       if (m) { seq = null; const i = Number(m[1]); qTarget[i] = i === 5 ? Number(v) / 100 : (Number(v) * Math.PI) / 180; if (i === 5 && Number(v) > 40) carried = null; }
       if (id === 'ik') { ikMode = !!v; host.dataset.cursorLabel = v ? 'Click a point on the ground' : 'Drag to rotate'; if (!v) marker.visible = false; }
       if (id === 'workspace') workspace.visible = !!v;
-      if (id === 'explode') explode = Number(v);
+      if (id === 'explode') { explode = Number(v); env.setSpread(explode); }
       stage.invalidate();
     },
     action: (id) => { if (id === 'pickup') { carried = null; rocks.forEach((r, i) => r.position.set(rockAt[i][0], 0.05, rockAt[i][1])); pickup(); } },
@@ -185,7 +186,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       return r;
     },
     onSelect: env.onSelect, parts: sel.parts, select: sel.select,
-    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch,
+    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved,
   };
   return ctl;
 }
