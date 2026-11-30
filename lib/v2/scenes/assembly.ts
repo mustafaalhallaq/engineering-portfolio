@@ -177,12 +177,13 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const sm = THREE.MathUtils.smoothstep;
 
   stage.onFrame(({ t, dt }) => {
-    if (!posCurve || !lookCurve) return;
+    if (!posCurve || !lookCurve || rail.length !== CHAPTERS.length) return;
+    if (!Number.isFinite(shown)) shown = progress;
     shown += (progress - shown) * (stage.reduced || dt === 0 ? 1 : 1 - Math.pow(0.0006, dt));
     if (Math.abs(progress - shown) < 1e-4) shown = progress;
     const n = CHAPTERS.length - 1;
     const u = THREE.MathUtils.clamp(shown / n, 0, 1);
-    const i0 = Math.min(n - 1, Math.floor(shown)), k = THREE.MathUtils.clamp(shown - i0, 0, 1);
+    const i0 = THREE.MathUtils.clamp(Math.floor(shown), 0, n - 1), k = THREE.MathUtils.clamp(shown - i0, 0, 1);
     const s0 = rail[i0].shift, s1 = rail[i0 + 1].shift;
     stage.setShift(Math.round(s0.x + (s1.x - s0.x) * k), Math.round(s0.y + (s1.y - s0.y) * k));
     camera.position.copy(posCurve.getPoint(u)).add(offset.set(stage.pointer.x * 0.12, stage.pointer.y * 0.08, 0));
@@ -232,7 +233,7 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
   build();
   return {
     stage,
-    setProgress: (v: number) => { progress = v; stage.invalidate(); },
+    setProgress: (v: number) => { if (!Number.isFinite(v)) return; progress = THREE.MathUtils.clamp(v, 0, CHAPTERS.length - 1); stage.invalidate(); },
     /** Free screen area per chapter, measured by the page from its text layout. */
     setFrames: (f: Rect[]) => { frames = f; build(); },
     onLabels: (fn: (l: HomeLabel[]) => void) => { labelFn = fn; },

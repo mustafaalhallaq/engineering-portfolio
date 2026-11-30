@@ -187,9 +187,9 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       }
     } else if (live) {
       target.lerp(liveCentre, spread);
-      d = THREE.MathUtils.lerp(fit(s.radius), fitBox(target, dir, liveBox, live), spread);
+      d = THREE.MathUtils.lerp(fit(s.radius * 1.2), fitBox(target, dir, liveBox, live), spread);
     } else {
-      d = fit(s.radius);
+      d = fit(s.radius * 1.2);
     }
     d = THREE.MathUtils.clamp(d, controls.minDistance, controls.maxDistance * 1.2);
     return { pos: target.clone().addScaledVector(dir, d), target };
@@ -261,6 +261,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
    * offset from the target is interpolated in spherical coordinates, and the radius
    * swells mid-flight so the camera clears the model when moving between close views.
    */
+  const busy: (() => boolean)[] = [];
   let flight: { s0: THREE.Spherical; s1: THREE.Spherical; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number; dur: number; boost: number } | null = null;
   const fly = (to: THREE.Vector3, tTo: THREE.Vector3, dur = 1.5) => {
     const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
@@ -310,7 +311,9 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       if (camera.position.distanceTo(f.pos) < 1e-3) follow = false;
       stage.invalidate();
     }
-    controls.update();
+    const changed = controls.update();
+    // Render only while something moves: a flight, damping, or an animation a scene reports.
+    stage.idle = !flight && !follow && !changed && !busy.some((f) => f());
   });
 
   // Keyboard orbit when the canvas wrapper has focus
@@ -370,6 +373,8 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     onMoved: (fn: (m: boolean) => void) => { movedFns.push(fn); },
     stations: o.stations,
     onFrame: (fn: () => void) => { frameFns.push(fn); },
+    /** A scene reports when it is animating, so a still scene stops drawing frames. */
+    busy: (fn: () => boolean) => { busy.push(fn); },
     onSelect: (fn: (p: { id: string; label: string } | null) => void) => { selectFns.push(fn); },
     setPickables: (list: THREE.Object3D[]) => { pickables = list; },
     project: (p: THREE.Vector3) => {

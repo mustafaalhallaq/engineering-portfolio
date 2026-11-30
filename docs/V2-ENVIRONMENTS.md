@@ -74,6 +74,31 @@ then upload it in the Studio under the project. The v1 `models` section viewer s
 its source. Strip metadata first: open the GLB in a text viewer and check that no author
 names, file paths or company names appear in the `asset` and `extras` fields.
 
+## How the scenes are staged (v2.1)
+
+* **Framing** (`lib/v2/framing.ts`, `lib/v2/env.ts`). Nobody places cameras by hand. A
+  station gives a target and a direction; the camera distance is found so that points
+  sampled from the model's surface land inside the part of the canvas the text and
+  toolbars leave free. Stations with a `radius` are close-ups that fit a sphere of that
+  size. While exploded, the camera fits where the parts actually are. On tall, narrow
+  screens a whole-model view may turn up to about 30° about the vertical if that makes
+  the model larger.
+* **Safe area.** `components/v2/Environment.tsx` measures the heading, the dock and the
+  Technical drawer and passes the free rectangle to the scene (`setInsets`). Per-scene
+  layouts (text left, right or top) are in `LAYOUT` there.
+* **Controls.** A control with `tier: 'explore'` appears as a chip under the model; all
+  others live in the Technical drawer. Keep explore labels to one or two words.
+* **Grounds** (`lib/v2/stagecraft.ts`). Each scene stands on its own surface through the
+  `ground` option of `createEnv`: `tunnel`, `terrain`, `track`, `printbed`, `bench`,
+  `site`, with an optional contact shadow.
+* **Idle rendering.** A scene that animates on its own must call `env.busy(() => …)`
+  with a test that is true while it moves; otherwise the render loop stops drawing when
+  nothing changes.
+* **Home.** `components/v2/HomeExperience.tsx` measures where each chapter's text sits
+  (`frameFor`) and the home scene (`lib/v2/scenes/assembly.ts`) fits each exhibit into
+  the rest of the screen. Chapters alternate sides with `data-side`. Dimension labels on
+  the home page must use published values only.
+
 ## Rules the environments follow
 
 * Geometry is either generated from numbers already published on the page, or labelled

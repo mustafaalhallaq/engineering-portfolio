@@ -58,6 +58,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       const bp = gb.asm.find('body')!; bp.fill(1 - bodyOff * 0.9);
     }
   });
+  env.busy(() => speed > 0 || Math.abs(bodyTarget - bodyOff) > 1e-3);
   env.setBounds(gb.asm.root);
   stage.start();
 

@@ -56,6 +56,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     exhaust.visible = showAir && m >= Math.PI && explode < 0.05;
     inFlow.uniforms.uTime.value = t * 2.2; exFlow.uniforms.uTime.value = t * 2.2;
   });
+  env.busy(() => playing);
   env.setBounds(eng.asm.root);
   stage.start();
 

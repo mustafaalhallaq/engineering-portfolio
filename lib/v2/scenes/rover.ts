@@ -141,6 +141,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     if (carried) carried.position.copy(tcp).add(new THREE.Vector3(0, -0.06, 0));
     if (moving) { tracePts.push(tcp.clone()); if (tracePts.length > 400) tracePts.shift(); traceGeo.setFromPoints(tracePts); }
   });
+  env.busy(() => !!seq || q.some((v, i) => Math.abs(qTarget[i] - v) > 1e-4));
   env.setBounds(arm.asm.root);
   stage.start();
 

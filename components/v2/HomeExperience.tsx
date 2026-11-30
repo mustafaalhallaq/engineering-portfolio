@@ -36,7 +36,10 @@ function frameFor(id: string, W: number, H: number): Rect {
       const nameT = name ? name.getBoundingClientRect().top + window.scrollY - sec.offsetTop : H - lowH;
       return { top: Math.max(header + 20, kickB + 6), right: 8, bottom: Math.max(H * 0.3, H - nameT + 10), left: 8 };
     }
-    if (W >= 1100) return { top: header + 24, right: 56, bottom: 64, left: W * 0.5 };
+    if (W >= 1100) {
+      const lowR = low ? low.getBoundingClientRect().right + 24 : W * 0.5;
+      return { top: header + 24, right: 56, bottom: 64, left: Math.min(W * 0.62, Math.max(W * 0.5, lowR)) };
+    }
     return { top: header + 36, right: 32, bottom: Math.min(H * 0.6, lowH + 48), left: 32 };
   }
   const copy = sec.querySelector('.chapter-copy') as HTMLElement | null;

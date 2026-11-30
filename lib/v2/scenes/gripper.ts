@@ -47,6 +47,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       if (printT >= 1) printing = false;
     }
   });
+  env.busy(() => auto || printing || Math.abs(gripTarget - grip) > 1e-3);
   env.setBounds(g.asm.root);
   stage.start();
 

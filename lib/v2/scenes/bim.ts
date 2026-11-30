@@ -37,7 +37,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
   const sel = wireSelection(env, b.asm);
 
   const on: Record<string, boolean> = Object.fromEntries(DISCIPLINES.map((d) => [d.id, true]));
-  let explode = 0, resolveK = 0, resolveTarget = 0, isolate: string | null = null;
+  let explode = 0, resolveK = 0, resolveTarget = 0, isolate: string | null = null, detected = false;
   const apply = () => {
     Object.entries(b.disciplines).forEach(([k, objs]) => objs.forEach((o) => {
       const visible = on[k] && (!isolate || isolate === k || k === 'structure');
@@ -54,6 +54,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     b.clash.resolve(resolveK);
     b.clash.marker.scale.setScalar(1 + 0.12 * Math.sin(t * 4) * (stage.reduced ? 0 : 1));
   });
+  env.busy(() => Math.abs(resolveTarget - resolveK) > 1e-3 || (detected && b.clash.marker.visible));
   env.setBounds(b.asm.root);
   stage.start();
 
@@ -76,7 +77,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       stage.invalidate();
     },
     action: (id) => {
-      if (id === 'detect') { resolveTarget = 0; b.clash.marker.visible = true; env.goTo('clash'); b.asm.highlight('clash-pipe'); }
+      if (id === 'detect') { detected = true; resolveTarget = 0; b.clash.marker.visible = true; env.goTo('clash'); b.asm.highlight('clash-pipe'); }
       if (id === 'resolve') { resolveTarget = 1; b.asm.highlight(null); }
     },
     goTo: (id) => env.goTo(id),

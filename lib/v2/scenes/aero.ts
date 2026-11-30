@@ -102,6 +102,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       wing.asm.setMode(mode);
     }
   });
+  env.busy(() => flows.visible || analysis === 'modal');
   env.setBounds(wing.asm.root);
   stage.start();
 

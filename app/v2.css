@@ -481,3 +481,5 @@ dialog.qv::backdrop { background: rgba(10, 10, 12, .55); }
 @media (max-width: 1099px) { .scroll-cue { display: none; } }
 /* Phones: the title block repeats Quick view, so the hero gives that room to the model */
 @media (max-width: 699px) { .hero-side .title-block { display: none; } }
+/* A drag that starts on a hotspot or the toolbar should not select the page's text */
+.env-hotspots, .env-dock, .env-canvas { -webkit-user-select: none; user-select: none; }
