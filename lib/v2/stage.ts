@@ -46,25 +46,38 @@ export function prefersReducedMotion(): boolean {
  * small tablets start at medium (no post-processing), slow or data-saving devices at
  * low, desktops at high. Ultra is only ever chosen by the visitor.
  */
-let software: boolean | null = null;
-/** True when WebGL runs on the CPU (SwiftShader, llvmpipe, Microsoft Basic Render): those get the low tier. */
-export function softwareRenderer(): boolean {
-  if (software !== null) return software;
-  software = false;
+let gpuName: string | null = null;
+function rendererName(): string {
+  if (gpuName !== null) return gpuName;
+  gpuName = '';
   try {
     const gl = document.createElement('canvas').getContext('webgl');
     const ext = gl?.getExtension('WEBGL_debug_renderer_info');
-    const name = ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-    software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+    gpuName = ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch { /* keep false */ }
-  return software;
+  } catch { /* unknown */ }
+  return gpuName;
+}
+/** True when WebGL runs on the CPU (SwiftShader, llvmpipe, Microsoft Basic Render): those get the low tier. */
+export function softwareRenderer(): boolean {
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(rendererName());
+}
+/**
+ * True for integrated laptop graphics (Intel UHD and Iris, AMD's shared "Radeon Graphics") and
+ * mobile GPUs. Measured on an Intel UHD laptop, the high tier ran at about 30 fps, so these start
+ * at medium with a pixel ratio of at most 1. Intel Arc is a discrete card and is excluded.
+ */
+export function integratedGpu(): boolean {
+  const n = rendererName();
+  if (/\barc\b/i.test(n)) return false;
+  return /intel|radeon\(tm\) graphics|radeon graphics|vega \d+ graphics|mali|adreno|powervr/i.test(n);
 }
 
 export function initialQuality(): Quality {
   if (typeof navigator === 'undefined') return 'medium';
   const stored = storedQuality(); if (stored) return stored;
   if (softwareRenderer()) return 'low';
+  if (integratedGpu()) return 'medium';
   const cores = navigator.hardwareConcurrency || 4;
   const mem = (navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 4;
   const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
@@ -180,6 +193,7 @@ export class Stage {
     if (q === this.quality) return;
     this.quality = q;
     this.renderer.shadowMap.enabled = q !== 'low';
+    this.renderer.shadowMap.type = q === 'medium' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.lights.key.castShadow = q !== 'low';
     const sz = q === 'ultra' ? 4096 : q === 'high' ? 2048 : 1024;
     this.lights.key.shadow.map?.dispose(); this.lights.key.shadow.map = null as unknown as THREE.WebGLRenderTarget;
@@ -188,7 +202,35 @@ export class Stage {
     const target = q === 'low' ? Math.min(1, this.maxDpr) : q === 'medium' ? Math.min(1.5, this.maxDpr) : q === 'ultra' ? this.maxDpr : Math.min(1.75, this.maxDpr);
     this.dpr = target; this.renderer.setPixelRatio(target); this.renderer.setSize(this.width, this.height, false);
     this.buildComposer(); this.setAoRadius(this.aoRadius);
+    // recompile in the background (frames hold the last image) instead of stalling the next frame
+    this.warmCount = -1; this.tierApplied = null;
     this.dirty = true; this.invalidate();
+  }
+  /*
+   * Medium and low drop the costly material layers (clearcoat, sheen, anisotropy): on integrated
+   * graphics they are a large share of the per-pixel cost. The original values are kept on the
+   * material so a return to high restores them.
+   */
+  private tierApplied: Quality | null = null;
+  private applyTierMaterials() {
+    const lean = this.quality === 'medium' || this.quality === 'low';
+    this.scene.traverse((o) => {
+      const mats = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (!mats) return;
+      for (const m of Array.isArray(mats) ? mats : [mats]) {
+        const p = m as THREE.MeshPhysicalMaterial;
+        if (!p.isMeshPhysicalMaterial) continue;
+        const ud = p.userData as { full?: { clearcoat: number; sheen: number; anisotropy: number } };
+        if (lean) {
+          if (!ud.full) ud.full = { clearcoat: p.clearcoat, sheen: p.sheen, anisotropy: p.anisotropy };
+          p.clearcoat = 0; p.sheen = 0; p.anisotropy = 0;
+        } else if (ud.full) {
+          p.clearcoat = ud.full.clearcoat; p.sheen = ud.full.sheen; p.anisotropy = ud.full.anisotropy;
+          delete ud.full;
+        }
+      }
+    });
+    this.tierApplied = this.quality;
   }
   /** Quality was chosen by the visitor, so do not change it automatically. */
   private pinned = false;
@@ -197,6 +239,7 @@ export class Stage {
     this.host = host;
     LITE.on = this.quality === 'low';
     if (softwareRenderer()) { this.frameCap = 30; opts = { ...opts, maxDpr: Math.min(opts.maxDpr ?? 2, 0.75) }; }
+    else if (integratedGpu()) opts = { ...opts, maxDpr: Math.min(opts.maxDpr ?? 2, 1) };
     this.maxDpr = Math.min(opts.maxDpr ?? 2, window.devicePixelRatio || 1);
     this.dpr = this.quality === 'low' ? Math.min(1, this.maxDpr) : this.quality === 'medium' ? Math.min(1.5, this.maxDpr) : this.maxDpr;
     this.renderer = new THREE.WebGLRenderer({
@@ -211,7 +254,7 @@ export class Stage {
     this.renderer.toneMappingExposure = 1;
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.shadowMap.enabled = this.quality !== 'low';
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.quality === 'medium' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.alpha = opts.alpha ?? true;
     const canvas = this.renderer.domElement;
     canvas.setAttribute('aria-hidden', 'true');
@@ -337,8 +380,9 @@ export class Stage {
   private needsWarm(): boolean {
     if (this.warmCount >= 0 && !this.warming && (this.warmTick++ % 30) !== 0) return false;
     let n = 0; this.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.LineSegments).isLineSegments) n++; });
-    if (n === this.warmCount) return false;
+    if (n === this.warmCount && this.tierApplied === this.quality) return false;
     if (!this.warming) {
+      this.applyTierMaterials();
       this.warming = true;
       const target = n;
       this.renderer.compileAsync(this.scene, this.camera).catch(() => undefined).finally(() => {
@@ -375,8 +419,12 @@ export class Stage {
     else if (avg < 14 && this.dpr < this.maxDpr) next = Math.min(this.maxDpr, this.dpr + 0.25);
     // Below about 55 fps on high or ultra, drop post-processing first (it is the largest cost on
     // integrated GPUs), then the pixel ratio. Never automatically raise to ultra.
-    if (avg > 18 && !this.pinned && (this.quality === 'ultra' || this.quality === 'high')) {
-      this.slow++; if (this.slow >= 2) { this.slow = 0; this.setQuality('medium'); } return;
+    // Still below about 45 fps on medium: drop shadows and go to low.
+    const down = this.quality === 'ultra' || this.quality === 'high' ? 18 : this.quality === 'medium' ? 22 : Infinity;
+    if (avg > down && !this.pinned) {
+      this.slow++;
+      if (this.slow >= 2) { this.slow = 0; this.setQuality(this.quality === 'medium' ? 'low' : 'medium'); }
+      return;
     } else this.slow = 0;
     if (next !== this.dpr) {
       this.dpr = next;
