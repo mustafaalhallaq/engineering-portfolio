@@ -133,10 +133,10 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     },
     goTo: (id) => {
       env.goTo(id);
-      if (id === 'section') ctl.set('section', true);
-      if (id === 'flow') ctl.set('flow', true);
+      if (id === 'section') { ctl.set('section', true); env.emitValue('section', true); }
+      if (id === 'flow') { ctl.set('flow', true); env.emitValue('flow', true); }
       if (id === 'structure') { analysis = 'modal'; }
-      if (id === 'overview') { ctl.set('section', false); analysis = 'none'; }
+      if (id === 'overview') { ctl.set('section', false); env.emitValue('section', false); analysis = 'none'; }
     },
     readout: () => {
       const r: [string, string][] = [];
@@ -154,7 +154,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     onFrame: env.onFrame,
     project: env.project,
     dispose: env.dispose,
-    captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying,
+    captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying, onValue: env.onValue,
   };
   return ctl;
 }

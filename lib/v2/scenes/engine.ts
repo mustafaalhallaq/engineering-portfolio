@@ -9,6 +9,7 @@ import { createEnv, wireSelection, SceneController } from '../env';
 import { buildEngine } from '../models';
 import { flowLines, flowMaterial } from '../flow';
 import type { ViewMode } from '../ink';
+import { setSection } from '../look';
 
 export async function mount(host: HTMLElement): Promise<SceneController> {
   const env = createEnv(host, {
@@ -88,6 +89,33 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
   stage.start();
 
   let cut = false;
+  /*
+   * Cutaway: a true half-section through the cylinder axis. Only the cylinder, head and ports are
+   * cut, so the piston and valves are seen whole inside them; their inside faces read as cut faces with section hatching. Crank, rod and
+   * flywheel stay whole so the mechanism still reads.
+   */
+  const SECTIONED = ['cylinder', 'head', 'port-'];
+  const secN = new THREE.Vector3(0, 0, 1);
+  const applyCut = (on: boolean) => {
+    cut = on;
+    const cyl = eng.asm.find('cylinder');
+    if (cyl) {
+      if (on) cyl.setFinish('pla', '#e2ddd2'); else cyl.setFinish('glass', '#dfe6ea');
+      cyl.fill(on ? 1 : 0.32);
+    }
+    eng.asm.parts.forEach((p) => {
+      const inSet = SECTIONED.some((k) => p.id.startsWith(k));
+      p.material.uniforms.uSecOn.value = inSet ? 1 : 0;
+      p.edgeMaterial.uniforms.uSecOn.value = inSet ? 1 : 0;
+      const side = on && inSet ? THREE.DoubleSide : THREE.FrontSide;
+      if (p.material.side !== side) { p.material.side = side; p.material.needsUpdate = true; }
+    });
+    if (on && cyl) {
+      const c = new THREE.Box3().setFromObject(cyl.mesh).getCenter(new THREE.Vector3());
+      setSection(secN, secN.dot(c));
+    } else setSection(null);
+  };
+
   const ctl: SceneController = {
     stage,
     controls: [
@@ -107,11 +135,11 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       if (id === 'angle') { playing = false; theta = (Number(v) * Math.PI) / 180; }
       if (id === 'pressure') pressureBar = Number(v);
       if (id === 'air') showAir = !!v;
-      if (id === 'cutaway') { cut = !!v; ['cylinder', 'head'].forEach((k) => { const p = eng.asm.find(k); if (p) p.fill(cut ? 0.08 : k === 'cylinder' ? 0.32 : 1); }); }
+      if (id === 'cutaway') applyCut(!!v);
       if (id === 'explode') { explode = Number(v); env.setSpread(explode); }
       stage.invalidate();
     },
-    goTo: (id) => { env.goTo(id); if (id === 'cutaway') ctl.set('cutaway', true); if (id === 'overview') ctl.set('cutaway', false); },
+    goTo: (id) => { env.goTo(id); if (id === 'cutaway') { ctl.set('cutaway', true); env.emitValue('cutaway', true); } if (id === 'overview') { ctl.set('cutaway', false); env.emitValue('cutaway', false); } },
     readout: () => {
       const deg = ((((theta * 180) / Math.PI) % 360) + 360) % 360;
       const { x } = eng.kinematics(theta);
@@ -124,7 +152,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       ];
     },
     onSelect: env.onSelect, parts: sel.parts, select: sel.select,
-    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying,
+    onFrame: env.onFrame, project: env.project, dispose: () => { setSection(null); env.dispose(); }, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying, onValue: env.onValue,
   };
   return ctl;
 }

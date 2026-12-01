@@ -53,9 +53,9 @@ export default function Gallery({ items, layout = 'grid' }: Props) {
         {items.map((it, i) => (
           <figure key={it.src + i} className="m-0">
             {it.video ? (
-              <video controls preload="none" poster={it.src} width={it.width} height={it.height}
+              <video controls muted loop playsInline preload="none" poster={it.src} width={it.width} height={it.height}
                 style={{ aspectRatio: String(ratio) }} className="block w-full border border-line bg-black object-contain" aria-label={it.alt}>
-                <source src={it.video} />
+                <source src={it.video} type="video/mp4" />
               </video>
             ) : (
             <button type="button" onClick={(e) => show(i, e.currentTarget)}

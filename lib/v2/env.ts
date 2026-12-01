@@ -69,6 +69,8 @@ export interface SceneController {
   onMoved?: (fn: (moved: boolean) => void) => void;
   /** True while the camera is flying between views; hotspot clicks wait for it to land */
   flying?: () => boolean;
+  /** Fired when the scene changes a control's value itself (for example a view that opens the cutaway) */
+  onValue?: (fn: (id: string, v: number | string | boolean) => void) => void;
 }
 
 export interface EnvOptions {
@@ -396,11 +398,15 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   const frameFns: (() => void)[] = [];
   stage.onFrame(() => frameFns.forEach((f) => f()));
 
+  let valueFns: ((id: string, v: number | string | boolean) => void)[] = [];
   const base = {
     stage, palette, controls, goTo, captureTouch, setInsets, reset, setBounds, setSpread, bounds,
     onMoved: (fn: (m: boolean) => void) => { movedFns.push(fn); },
     stations: o.stations,
     flying: () => !!flight,
+    onValue: (fn: (id: string, v: number | string | boolean) => void) => { valueFns.push(fn); },
+    /** Sets a control from inside the scene and tells the interface, so toggles never fall out of step */
+    emitValue: (id: string, v: number | string | boolean) => { valueFns.forEach((f) => f(id, v)); },
     onFrame: (fn: () => void) => { frameFns.push(fn); },
     /** A scene reports when it is animating, so a still scene stops drawing frames. */
     busy: (fn: () => boolean) => { busy.push(fn); },
@@ -415,7 +421,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       wakeEvents.forEach((ev) => window.removeEventListener(ev, wake));
       el.removeEventListener('wheel', onWheel);
       controls.dispose();
-      selectFns = []; movedFns = [];
+      selectFns = []; movedFns = []; valueFns = [];
       stage.dispose();
     },
   };

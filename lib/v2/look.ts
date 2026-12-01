@@ -83,6 +83,8 @@ export interface ExhibitUniforms {
   uDrawLocal: THREE.IUniform<number>;
   /** Slight colour variation along the surface so large panels do not look flat */
   uGrain: THREE.IUniform<number>;
+  /** 1 lets the global section plane cut this part, 0 keeps it whole */
+  uSecOn: THREE.IUniform<number>;
 }
 
 export type ExhibitMaterial = THREE.MeshPhysicalMaterial & { uniforms: ExhibitUniforms; finish: Finish };
@@ -117,6 +119,7 @@ uniform float uCutOn;
 uniform float uCutW;
 uniform vec3 uCutColour;
 uniform float uSection;
+uniform float uSecOn;
 uniform vec3 uSecN;
 uniform float uSecD;
 varying float vS;
@@ -186,6 +189,7 @@ export function exhibitMaterial(o: {
     uRim: { value: o.rim ?? 1 },
     uHighlight: { value: 0 },
     uDrawLocal: { value: 0 },
+    uSecOn: { value: 1 },
     uGrain: { value: o.grain ?? (finish === 'concrete' || finish === 'regolith' ? 0.18 : finish === 'pla' || finish === 'tpu' ? 0.05 : 0.025) },
   };
   m.onBeforeCompile = (shader) => {
@@ -207,7 +211,7 @@ export function exhibitMaterial(o: {
     shader.fragmentShader = FRAG_HEAD + shader.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (vWorldP.y > uClipY) discard;
-        if (uSection > 0.5 && dot(vWorldP, uSecN) > uSecD) discard;`)
+        if (uSection * uSecOn > 0.5 && dot(vWorldP, uSecN) > uSecD) discard;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float grain = (vnoise(vObjP * 38.0) - 0.5) * uGrain + (vnoise(vObjP * 6.0) - 0.5) * uGrain * 0.8;
         diffuseColor.rgb = uBase * (1.0 + grain);
@@ -243,6 +247,13 @@ export function exhibitMaterial(o: {
         }
         float band = uCutOn * (1.0 - smoothstep(0.0, uCutW * 0.6, abs(side)));
         col = mix(col, uCutColour * 1.6, band);
+        // a sectioned solid shows its inside faces as a cut face: flat, with 45 degree section hatching
+        if (uSection * uSecOn > 0.5 && !gl_FrontFacing) {
+          vec2 sc = gl_FragCoord.xy / (uSpacing * 1.4);
+          float sh = hatchLine(sc, 0.785, 0.14);
+          vec3 face = mix(uBase * 0.82, uCutColour, 0.18);
+          col = mix(face, uInk, sh * 0.7);
+        }
         gl_FragColor = vec4(col, diffuseColor.a);`);
   };
   m.customProgramCacheKey = () => 'exhibit-' + finish;
@@ -250,18 +261,18 @@ export function exhibitMaterial(o: {
 }
 
 /** Feature-edge lines that are faint on the made object and full ink on the drawing. */
-export type EdgeMaterial = THREE.LineBasicMaterial & { uniforms: { uRenderAlpha: THREE.IUniform<number>; uDrawLocal: THREE.IUniform<number> } };
+export type EdgeMaterial = THREE.LineBasicMaterial & { uniforms: { uRenderAlpha: THREE.IUniform<number>; uDrawLocal: THREE.IUniform<number>; uSecOn: THREE.IUniform<number> } };
 export function edgeMaterial(colour: THREE.ColorRepresentation, opacity = 0.9, renderAlpha = 0.16): EdgeMaterial {
   const m = new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false }) as EdgeMaterial;
-  m.uniforms = { uRenderAlpha: { value: renderAlpha }, uDrawLocal: { value: 0 } };
+  m.uniforms = { uRenderAlpha: { value: renderAlpha }, uDrawLocal: { value: 0 }, uSecOn: { value: 1 } };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, m.uniforms, { uDraw: LOOK.uDraw, uCutN: LOOK.uCutN, uCutD: LOOK.uCutD, uCutOn: LOOK.uCutOn, uCutW: LOOK.uCutW, uSection: LOOK.uSection, uSecN: LOOK.uSecN, uSecD: LOOK.uSecD });
     shader.vertexShader = 'varying vec3 vWorldP;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     shader.fragmentShader = `varying vec3 vWorldP;
       uniform float uRenderAlpha; uniform float uDrawLocal; uniform float uDraw; uniform vec3 uCutN; uniform float uCutD; uniform float uCutOn; uniform float uCutW;
-      uniform float uSection; uniform vec3 uSecN; uniform float uSecD;\n` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      if (uSection > 0.5 && dot(vWorldP, uSecN) > uSecD) discard;
+      uniform float uSection; uniform vec3 uSecN; uniform float uSecD; uniform float uSecOn;\n` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      if (uSection * uSecOn > 0.5 && dot(vWorldP, uSecN) > uSecD) discard;
       float side = dot(vWorldP, uCutN) - uCutD;
       float drawK = clamp(max(uDraw + uDrawLocal, uCutOn * smoothstep(-uCutW, uCutW, side)), 0.0, 1.0);
       diffuseColor.a *= mix(uRenderAlpha, 1.0, drawK);`);

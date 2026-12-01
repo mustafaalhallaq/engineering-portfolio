@@ -361,6 +361,28 @@
       ]
     },
     {
+      "id": "pathlines-motion",
+      "heading": "The same pathlines, in motion",
+      "body": "Two animations exported from the Fluent solution behind the results above: particles released upstream and traced through the solved field, once coloured by static pressure and once by velocity magnitude. They are the solver's own output, not a re-creation, so the colour scales and legends are Fluent's.\n\nThe legend extremes come from individual particle paths near the leading edge and wing tips and should be read as local peaks, not representative surface values.",
+      "figures": [
+        {
+          "src": "morphing-uav-wing/fluent-pressure-pathlines",
+          "video": "morphing-uav-wing/fluent-pressure-pathlines.mp4",
+          "alt": "ANSYS Fluent animation of pathlines coloured by static pressure flowing over the flying wing",
+          "caption": "Pathlines coloured by static pressure, animated.",
+          "source": "ANSYS Fluent export from the project simulation, March 2026"
+        },
+        {
+          "src": "morphing-uav-wing/fluent-velocity-pathlines",
+          "video": "morphing-uav-wing/fluent-velocity-pathlines.mp4",
+          "alt": "ANSYS Fluent animation of pathlines coloured by velocity magnitude flowing over the flying wing",
+          "caption": "Pathlines coloured by velocity magnitude, animated.",
+          "source": "ANSYS Fluent export from the project simulation, March 2026"
+        }
+      ],
+      "figureLayout": "pair"
+    },
+    {
       "id": "static",
       "heading": "One-way coupling and static structure",
       "tone": "inset",

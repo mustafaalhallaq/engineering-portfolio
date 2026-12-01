@@ -7,10 +7,11 @@ export default function HarmonicChart({ points, modes }: { points: Pt[]; modes: 
   const [sel, setSel] = useState(1);
   const W = 640, H = 320, L = 56, R = 16, T = 26, B = 42;
   const fMax = 320;
-  const x = (f: number) => L + (f / fMax) * (W - L - R);
+  const r2 = (v: number) => Math.round(v * 100) / 100; // identical on server and client
+  const x = (f: number) => r2(L + (f / fMax) * (W - L - R));
   // Log scale from 0.1 to 10 MPa
   const lo = Math.log10(0.1), hi = Math.log10(10);
-  const y = (mpa: number) => T + (1 - (Math.log10(mpa) - lo) / (hi - lo)) * (H - T - B);
+  const y = (mpa: number) => r2(T + (1 - (Math.log10(mpa) - lo) / (hi - lo)) * (H - T - B));
   // Group the paired modes for labelling
   const pairs: { f: number; label: string }[] = [];
   modes.forEach((m) => { const p = pairs.find((q) => Math.abs(q.f - m.f) < 2); if (p) p.label += `, ${m.n}`; else pairs.push({ f: m.f, label: `${m.n}` }); });
