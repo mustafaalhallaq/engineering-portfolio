@@ -31,6 +31,8 @@ export default function Home() {
 
   return (
     <HomeExperience chapters={chapters}>
+      {/* the first frame already wears the opening chapter's tone, before any script loads */}
+      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.homeTone='dark'" }} />
       {/* 00: the title sheet. The wing is drawn above; name and links sit on the lower edge. */}
       <section id="ch-intro" className="chapter hero" aria-labelledby="hero-name">
         <HeroDrawing />

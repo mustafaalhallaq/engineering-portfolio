@@ -10,6 +10,7 @@
  * the space that is left, so text and controls never sit on top of the subject.
  * Without WebGL a still image and the same text are shown.
  */
+import QualityPicker from './QualityPicker';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EnvironmentContent, Evidence } from '@/lib/types';
 import type { SceneController, Control, Legend, Insets } from '@/lib/v2/env';
@@ -53,6 +54,10 @@ export default function Environment(p: EnvironmentProps) {
   const dockRef = useRef<HTMLDivElement>(null);
   const techRef = useRef<HTMLElement>(null);
   const ctl = useRef<SceneController | null>(null);
+  const qualityNow = useCallback(() => ctl.current?.stage.quality, []);
+  const hotWrap = useRef<HTMLDivElement>(null);
+  const pendingHot = useRef<string | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const hotRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const lineRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const noteRef = useRef<HTMLDivElement>(null);
@@ -128,6 +133,10 @@ export default function Environment(p: EnvironmentProps) {
       let frame = 0;
       const pts: { id: string; ax: number; ay: number; x: number; y: number; vis: boolean }[] = [];
       c.onFrame(() => {
+        // a hotspot pressed mid-flight opens once the camera has landed, so the note never chases a moving marker
+        const fl = !!c.flying?.();
+        if (hotWrap.current) hotWrap.current.dataset.flying = fl ? 'true' : 'false';
+        if (!fl && pendingHot.current) { const id = pendingHot.current; pendingHot.current = null; setHot(id); }
         pts.length = 0;
         c.hotspots.forEach((h) => {
           if (!hotRefs.current[h.id]) return;
@@ -207,7 +216,8 @@ export default function Environment(p: EnvironmentProps) {
   }, [tech, hot]);
 
   const set = (id: string, v: number | string | boolean) => { setValues((s) => ({ ...s, [id]: v })); ctl.current?.set(id, v); };
-  const go = (id: string) => { setStation(id); setFigOpen(false); ctl.current?.goTo(id); setHot(null); };
+  useEffect(() => { if (hot) setPendingId(null); }, [hot]);
+  const go = (id: string) => { pendingHot.current = null; setPendingId(null); setStation(id); setFigOpen(false); ctl.current?.goTo(id); setHot(null); };
   const toggleFull = () => {
     const el = wrap.current; if (!el) return;
     if (document.fullscreenElement) document.exitFullscreen();
@@ -288,11 +298,15 @@ export default function Environment(p: EnvironmentProps) {
 
         {state === 'ready' && (
           <>
-            <div className="env-hotspots" aria-label="Annotations">
+            <div ref={hotWrap} className="env-hotspots" aria-label="Annotations">
               {hotIds.map((id) => <span key={`l-${id}`} ref={(el) => { lineRefs.current[id] = el; }} className="env-hot-line" aria-hidden="true" />)}
               {hotIds.map((id, i) => (
                 <button key={id} ref={(el) => { hotRefs.current[id] = el; }} type="button" className="env-hot" aria-expanded={hot === id}
-                  onClick={() => setHot((h) => (h === id ? null : id))}>
+                  aria-busy={pendingId === id || undefined}
+                  onClick={() => {
+                    if (ctl.current?.flying?.()) { pendingHot.current = id; setPendingId(id); ctl.current.stage.invalidate(); return; }
+                    setHot((h) => (h === id ? null : id));
+                  }}>
                   <span className="mono env-hot-n">{String(i + 1).padStart(2, '0')}</span><span className="env-hot-t">{p.env.hotspots![id].title}</span>
                 </button>
               ))}
@@ -331,6 +345,7 @@ export default function Environment(p: EnvironmentProps) {
             <aside ref={techRef} id="env-tech" className="env-tech" hidden={!tech} aria-label="Technical controls and values">
               <header><p className="mono m-0">Technical</p><button type="button" className="env-icon" aria-label="Close technical panel" onClick={() => setTech(false)}><Icon name="close" /></button></header>
               <div className="env-tech-body">
+                <QualityPicker current={qualityNow} />
                 {(readout.length > 0 || legend) && (
                   <section className="env-readout" aria-label="Live values">
                     {readout.length > 0 && <dl>{readout.map(([k, v]) => <div key={k}><dt className="mono">{k}</dt><dd>{v}</dd></div>)}</dl>}

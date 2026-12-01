@@ -124,7 +124,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       ];
     },
     onSelect: env.onSelect, parts: sel.parts, select: sel.select,
-    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved,
+    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying,
   };
   return ctl;
 }

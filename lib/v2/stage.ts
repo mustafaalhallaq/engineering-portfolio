@@ -11,14 +11,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { LOOK } from './look';
-
-export type Quality = 'ultra' | 'high' | 'medium' | 'low';
-const QKEY = 'gfx-quality';
-/** A visitor's manual choice, if any ('auto' or missing means automatic). */
-export function storedQuality(): Quality | null {
-  try { const v = localStorage.getItem(QKEY); return v === 'ultra' || v === 'high' || v === 'medium' || v === 'low' ? v : null; } catch { return null; }
-}
-export function storeQuality(q: Quality | 'auto') { try { if (q === 'auto') localStorage.removeItem(QKEY); else localStorage.setItem(QKEY, q); } catch { /* private mode */ } window.dispatchEvent(new CustomEvent('gfx-quality')); }
+import { storedQuality, type Quality } from './quality';
+export { storedQuality, storeQuality, type Quality } from './quality';
 
 export interface StageOptions {
   /** Upper bound on the device pixel ratio. */

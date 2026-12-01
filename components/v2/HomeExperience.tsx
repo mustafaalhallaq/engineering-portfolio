@@ -38,7 +38,7 @@ function frameFor(id: string, W: number, H: number): Rect {
     }
     if (W >= 1100) {
       const lowR = low ? low.getBoundingClientRect().right + 24 : W * 0.5;
-      return { top: header + 24, right: 56, bottom: 64, left: Math.min(W * 0.62, Math.max(W * 0.5, lowR)) };
+      return { top: header + 24, right: 150, bottom: 64, left: Math.min(W * 0.6, Math.max(W * 0.5, lowR)) };
     }
     return { top: header + 36, right: 32, bottom: Math.min(H * 0.6, lowH + 48), left: 32 };
   }
@@ -52,7 +52,7 @@ function frameFor(id: string, W: number, H: number): Rect {
   }
   const side = sec.dataset.side === 'right' ? 'right' : 'left';
   return side === 'left'
-    ? { top: header + 12, right: 64, bottom: 48, left: r.right + 48 }
+    ? { top: header + 12, right: W >= 1100 ? 150 : 64, bottom: 48, left: r.right + 48 }
     : { top: header + 12, right: W - r.left + 48, bottom: 48, left: 40 };
 }
 
@@ -158,7 +158,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
   const rail = chapters.filter((c) => c.label);
   return (
     <>
-      <div ref={stageRef} className="home-stage grain" aria-hidden="true"><div ref={labelsRef} className="home-labels" /></div>
+      <div ref={stageRef} className="home-stage grain" aria-hidden="true" style={{ ['--home-bg' as string]: chapters[0]?.bg }}><div ref={labelsRef} className="home-labels" /></div>
       <nav className="home-rail" aria-label="Chapters">
         <ol>
           {rail.map((c) => {
@@ -171,7 +171,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
           })}
         </ol>
       </nav>
-      <div ref={homeRef} className="home" data-tone="light">{children}</div>
+      <div ref={homeRef} className="home" data-tone={chapters[0]?.tone ?? 'light'} style={{ ['--home-bgc' as string]: chapters[0]?.bg }}>{children}</div>
     </>
   );
 }

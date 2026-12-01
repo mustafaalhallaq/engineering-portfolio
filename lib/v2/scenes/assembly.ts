@@ -91,7 +91,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
 
   // 1 wing: the hero and the aerospace chapter share it. The original SolidWorks geometry,
   // with the parametric wing as a stand-in if the model cannot be fetched.
-  const wing = (PRIVATE_PREVIEW ? await loadAircraft(base, '#c3c7cc').catch(() => null) : null) ?? buildWing(base, '#9aa0a8');
+  const wing = (PRIVATE_PREVIEW ? await loadAircraft(base, '#c3c7cc').catch(() => null) : null) ?? buildWing(base, '#80868e');
   const thick = (x: number) => 5 * 0.12 * (0.2969 * Math.sqrt(Math.max(0, x)) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
   const fm = flowMaterial('#9fd3ff', 7, 0.8, 0.3);
   const flows = new THREE.Group();

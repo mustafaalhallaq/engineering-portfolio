@@ -23,7 +23,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
   });
   const { stage, palette } = env;
   // the original SolidWorks geometry; the parametric wing stands in if it cannot load
-  const wing = (PRIVATE_PREVIEW ? await loadAircraft(palette, '#c3c7cc').catch(() => null) : null) ?? buildWing(palette, '#9aa0a8');
+  const wing = (PRIVATE_PREVIEW ? await loadAircraft(palette, '#c3c7cc').catch(() => null) : null) ?? buildWing(palette, '#80868e');
   stage.scene.add(wing.asm.root);
   wing.asm.setMode('solid');
   const sel = wireSelection(env, wing.asm);
@@ -154,7 +154,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     onFrame: env.onFrame,
     project: env.project,
     dispose: env.dispose,
-    captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved,
+    captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying,
   };
   return ctl;
 }

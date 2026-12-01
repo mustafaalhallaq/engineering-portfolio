@@ -502,7 +502,7 @@ dialog.qv::backdrop { background: rgba(10, 10, 12, .55); }
 
 /* Opening sheet: the root section is on screen from the first paint, then hands over to the 3D wing */
 .hero { position: relative; }
-.hero-drawing { position: absolute; z-index: 0; pointer-events: none; color: var(--home-ink, #16171a); left: 53%; top: 26%; width: min(42vw, 860px); height: auto; overflow: visible; transition: opacity .5s var(--ease-io) .4s, transform 1s var(--ease-io) .3s; }
+.hero-drawing { position: absolute; z-index: 0; pointer-events: none; color: var(--home-ink, #16171a); left: 52%; top: 28%; width: min(36vw, 760px); height: auto; overflow: visible; transition: opacity .5s var(--ease-io) .4s, transform 1s var(--ease-io) .3s; }
 .hero-drawing .hd-out { fill: none; stroke: currentColor; stroke-width: 2.4; }
 .hero-drawing .hd-mean { fill: none; stroke: #e0401c; stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; animation: hd-draw .8s var(--ease-io) .1s forwards; }
 .hero-drawing .hd-hatch { fill: color-mix(in srgb, currentColor 8%, transparent); stroke: none; }
@@ -550,3 +550,12 @@ html[data-home-tone="oxide"] .home-rail { --chip: #180e0a; }
 html[data-home-tone="dark"] .home-rail { --chipbg: #0f1216; }
 html[data-home-tone="oxide"] .home-rail { --chipbg: #a8442a; }
 @media (max-width: 1099px) { .home-rail a, .home-rail a[aria-current="step"] { background: var(--chipbg); } }
+/* v3: while the camera flies, markers read as "settling"; a pressed one pulses and opens on landing */
+.env-hotspots[data-flying="true"] .env-hot { cursor: progress; }
+.env-hot[aria-busy="true"] { animation: hot-wait .7s ease-in-out infinite alternate; }
+@keyframes hot-wait { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #ff5a2a) 60%, transparent); } to { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .env-hot[aria-busy="true"] { animation: none; outline: 2px solid var(--accent, #ff5a2a); } }
+.env-quality { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 12px; margin-bottom: 8px; border-bottom: 1px solid var(--env-line, rgba(128,128,128,.3)); font-size: .78rem; }
+.env-quality .mono { font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.env-quality select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; padding: 4px 8px; border-radius: 0; }
+.env-quality select option { color: #16171a; }

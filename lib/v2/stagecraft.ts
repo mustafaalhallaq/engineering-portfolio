@@ -182,7 +182,7 @@ export function shadowCatcher(size: number, opacity = 0.32, colour: THREE.ColorR
 export const MOODS: Record<string, { env: number; key: number; keyCol: string; fill: number; fillCol: string; rim: number; rimCol: string; hemiSky: string; hemiGround: string; hemi: number; shadow: number; pool: number }> = {
   bone: { env: 0.6, key: 2.1, keyCol: '#fff4e6', fill: 0.55, fillCol: '#dfe7ff', rim: 1.1, rimCol: '#ffffff', hemiSky: '#ffffff', hemiGround: '#5a5248', hemi: 0.35, shadow: 0.26, pool: 0.5 },
   graphite: { env: 0.45, key: 2.6, keyCol: '#ffffff', fill: 0.35, fillCol: '#a9c3ff', rim: 2.4, rimCol: '#ff6a3a', hemiSky: '#c8d2e0', hemiGround: '#0b0b0d', hemi: 0.25, shadow: 0.55, pool: 0.22 },
-  night: { env: 0.5, key: 2.2, keyCol: '#eef4ff', fill: 0.45, fillCol: '#7fa4ff', rim: 2.2, rimCol: '#9fd0ff', hemiSky: '#bcd0ec', hemiGround: '#05070a', hemi: 0.25, shadow: 0.5, pool: 0.2 },
+  night: { env: 0.32, key: 3.0, keyCol: '#fff3e4', fill: 0.35, fillCol: '#9fb2cc', rim: 0.9, rimCol: '#ffc29e', hemiSky: '#c9d2dc', hemiGround: '#05070a', hemi: 0.18, shadow: 0.55, pool: 0.18 },
   oxide: { env: 0.5, key: 2.6, keyCol: '#ffd9b8', fill: 0.4, fillCol: '#ffb08a', rim: 1.8, rimCol: '#fff0e0', hemiSky: '#ffd8c0', hemiGround: '#3a140c', hemi: 0.4, shadow: 0.38, pool: 0.3 },
   blueprint: { env: 0.55, key: 2.0, keyCol: '#f2f7ff', fill: 0.6, fillCol: '#8fc4ff', rim: 1.6, rimCol: '#bfe3ff', hemiSky: '#dbe9ff', hemiGround: '#08131f', hemi: 0.3, shadow: 0.45, pool: 0.2 },
 };

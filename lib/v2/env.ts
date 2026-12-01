@@ -67,6 +67,8 @@ export interface SceneController {
   reset?: () => void;
   /** Fired when the visitor orbits away from the current view, or returns to it */
   onMoved?: (fn: (moved: boolean) => void) => void;
+  /** True while the camera is flying between views; hotspot clicks wait for it to land */
+  flying?: () => boolean;
 }
 
 export interface EnvOptions {
@@ -398,6 +400,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     stage, palette, controls, goTo, captureTouch, setInsets, reset, setBounds, setSpread, bounds,
     onMoved: (fn: (m: boolean) => void) => { movedFns.push(fn); },
     stations: o.stations,
+    flying: () => !!flight,
     onFrame: (fn: () => void) => { frameFns.push(fn); },
     /** A scene reports when it is animating, so a still scene stops drawing frames. */
     busy: (fn: () => boolean) => { busy.push(fn); },

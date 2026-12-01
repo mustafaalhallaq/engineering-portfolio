@@ -57,7 +57,7 @@ const FINISH: Record<Finish, Partial<THREE.MeshPhysicalMaterialParameters> & { m
   pla: { rough: 0.62, sheen: 0.35, sheenRoughness: 0.7 },
   tpu: { rough: 0.7, sheen: 0.8, sheenRoughness: 0.45 },
   rubber: { rough: 0.9 },
-  composite: { rough: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.12 },
+  composite: { rough: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.2 },
   carbon: { rough: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, anisotropy: 0.6 },
   glass: { rough: 0.05, transmission: 0.0, transparent: true },
   pcb: { rough: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.3 },
