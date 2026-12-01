@@ -46,6 +46,11 @@ edits both the immersive pages and the Recruiter View.
   text are simply not shown.
 * Station keys match the scene's camera views. `figure` is any media key, shown with an
   "Actual result" tag, so only use it for your own real output.
+* A station can list `"hotspots": ["motor", "housing"]` to show only those markers at that
+  view (v3.0). Without it every marker is shown, and markers whose anchors fall within
+  30 px of each other are thinned automatically, so the earlier one in the list wins.
+* Pressing a marker while the camera is still flying queues it: the note opens when the
+  camera lands.
 
 | Scene | Hotspot anchors | Camera views |
 | --- | --- | --- |
