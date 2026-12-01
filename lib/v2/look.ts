@@ -37,6 +37,8 @@ export function setSection(n: THREE.Vector3 | null, d = 0) {
   if (!n) { LOOK.uSection.value = 0; return; }
   LOOK.uSecN.value.copy(n).normalize(); LOOK.uSecD.value = d; LOOK.uSection.value = 1;
 }
+/** Set by the stage on the low tier (and on software renderers) before any material is made. */
+export const LITE = { on: false };
 export function resetLook() { LOOK.uDraw.value = 0; clearCut(); setSection(null); }
 
 /** Surface finishes. Values are presentation choices, not material data. */
@@ -162,7 +164,9 @@ export function exhibitMaterial(o: {
 }): ExhibitMaterial {
   const finish = o.finish ?? 'satin';
   const f = FINISH[finish];
-  const { metal, rough, ...rest } = f;
+  const { metal, rough, ...full } = f;
+  // the low tier keeps colour, metalness and roughness but drops the costly layers
+  const rest = LITE.on ? { transparent: full.transparent } : full;
   const opacity = o.opacity ?? 1;
   const m = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,

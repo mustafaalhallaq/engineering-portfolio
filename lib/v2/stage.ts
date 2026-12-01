@@ -10,7 +10,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { LOOK } from './look';
+import { LOOK, LITE } from './look';
 import { storedQuality, type Quality } from './quality';
 export { storedQuality, storeQuality, type Quality } from './quality';
 
@@ -46,9 +46,25 @@ export function prefersReducedMotion(): boolean {
  * small tablets start at medium (no post-processing), slow or data-saving devices at
  * low, desktops at high. Ultra is only ever chosen by the visitor.
  */
+let software: boolean | null = null;
+/** True when WebGL runs on the CPU (SwiftShader, llvmpipe, Microsoft Basic Render): those get the low tier. */
+export function softwareRenderer(): boolean {
+  if (software !== null) return software;
+  software = false;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    const name = ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { /* keep false */ }
+  return software;
+}
+
 export function initialQuality(): Quality {
   if (typeof navigator === 'undefined') return 'medium';
   const stored = storedQuality(); if (stored) return stored;
+  if (softwareRenderer()) return 'low';
   const cores = navigator.hardwareConcurrency || 4;
   const mem = (navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 4;
   const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
@@ -87,6 +103,8 @@ export class Stage {
   private io: IntersectionObserver;
   private disposed = false;
   private dirty = true;
+  /** Frames per second ceiling, 0 for none */
+  private frameCap = 0;
   private alpha = true;
   private composer: EffectComposer | null = null;
   private gtao: GTAOPass | null = null;
@@ -113,6 +131,8 @@ export class Stage {
     fill.position.set(-5, 2.5, 3);
     rim.position.set(-2, 4, -6);
     this.scene.add(key, key.target, fill, rim, hemi);
+    // the low tier skips the reflection environment (six renders and a blur at start-up)
+    if (LITE.on) return;
     const pm = new THREE.PMREMGenerator(this.renderer);
     this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     pm.dispose();
@@ -175,6 +195,8 @@ export class Stage {
 
   constructor(host: HTMLElement, opts: StageOptions = {}) {
     this.host = host;
+    LITE.on = this.quality === 'low';
+    if (softwareRenderer()) { this.frameCap = 30; opts = { ...opts, maxDpr: Math.min(opts.maxDpr ?? 2, 0.75) }; }
     this.maxDpr = Math.min(opts.maxDpr ?? 2, window.devicePixelRatio || 1);
     this.dpr = this.quality === 'low' ? Math.min(1, this.maxDpr) : this.quality === 'medium' ? Math.min(1.5, this.maxDpr) : this.maxDpr;
     this.renderer = new THREE.WebGLRenderer({
@@ -283,6 +305,8 @@ export class Stage {
     const loop = (now: number) => {
       if (!this.running) return;
       this.raf = requestAnimationFrame(loop);
+      // software renderers draw at most 30 frames a second, so the page stays responsive
+      if (this.frameCap && now - this.last < 1000 / this.frameCap - 2) return;
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       this.pointer.lerp(this.pointerTarget, this.reduced ? 1 : 1 - Math.pow(0.001, dt));
@@ -302,7 +326,30 @@ export class Stage {
 
   stop() { this.running = false; cancelAnimationFrame(this.raf); }
 
+  /*
+   * Shader warm-up: before the first frame every material is compiled with compileAsync, which
+   * uses KHR_parallel_shader_compile where the browser has it, so compiling does not block the
+   * page. Frames are held back until it finishes, and again whenever new meshes arrive.
+   */
+  private warmCount = -1;
+  private warming = false;
+  private warmTick = 0;
+  private needsWarm(): boolean {
+    if (this.warmCount >= 0 && !this.warming && (this.warmTick++ % 30) !== 0) return false;
+    let n = 0; this.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.LineSegments).isLineSegments) n++; });
+    if (n === this.warmCount) return false;
+    if (!this.warming) {
+      this.warming = true;
+      const target = n;
+      this.renderer.compileAsync(this.scene, this.camera).catch(() => undefined).finally(() => {
+        this.warming = false; this.warmCount = target; if (!this.disposed) this.invalidate();
+      });
+    }
+    return true;
+  }
+
   private draw() {
+    if (this.needsWarm()) { this.dirty = true; return; }
     LOOK.uTime.value = this.elapsed;
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
   }

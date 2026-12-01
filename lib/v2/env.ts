@@ -4,6 +4,7 @@
  * and a controller contract the React overlay renders controls from.
  */
 import * as THREE from 'three';
+import { LITE } from './look';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Stage } from './stage';
 import { Assembly, Palette, PALETTES, Part } from './ink';
@@ -257,7 +258,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   L.key.color.set(mood.keyCol); L.key.intensity = mood.key;
   L.fill.color.set(mood.fillCol); L.fill.intensity = mood.fill;
   L.rim.color.set(mood.rimCol); L.rim.intensity = mood.rim;
-  L.hemi.color.set(mood.hemiSky); L.hemi.groundColor.set(mood.hemiGround); L.hemi.intensity = mood.hemi;
+  L.hemi.color.set(mood.hemiSky); L.hemi.groundColor.set(mood.hemiGround); L.hemi.intensity = mood.hemi * (LITE.on ? 3 : 1);
   scene.environmentIntensity = mood.env;
   let catcher: THREE.Mesh | null = null, pool: THREE.Mesh | null = null;
   if (o.ground) {

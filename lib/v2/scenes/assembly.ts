@@ -13,7 +13,7 @@ import { Stage } from '../stage';
 import { PALETTES, Assembly } from '../ink';
 import { PRIVATE_PREVIEW } from '../assets';
 import { buildWing, loadAircraft, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
-import { LOOK, setCut, clearCut } from '../look';
+import { LOOK, LITE, setCut, clearCut } from '../look';
 import { flowLines, flowMaterial, airfoilStreamlines } from '../flow';
 import { fitPoints, samplePoints, windowShift, type Rect } from '../framing';
 import { contactShadow, dimension, shadowCatcher, lightPool, MOODS, type Dimension } from '../stagecraft';
@@ -208,7 +208,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     col(a.keyCol, b.keyCol, L.key.color); L.key.intensity = lerp(a.key, b.key);
     col(a.fillCol, b.fillCol, L.fill.color); L.fill.intensity = lerp(a.fill, b.fill);
     col(a.rimCol, b.rimCol, L.rim.color); L.rim.intensity = lerp(a.rim, b.rim);
-    col(a.hemiSky, b.hemiSky, L.hemi.color); col(a.hemiGround, b.hemiGround, L.hemi.groundColor); L.hemi.intensity = lerp(a.hemi, b.hemi);
+    col(a.hemiSky, b.hemiSky, L.hemi.color); col(a.hemiGround, b.hemiGround, L.hemi.groundColor); L.hemi.intensity = lerp(a.hemi, b.hemi) * (LITE.on ? 3 : 1);
     scene.environmentIntensity = lerp(a.env, b.env);
     return lerp(a.shadow, b.shadow);
   };

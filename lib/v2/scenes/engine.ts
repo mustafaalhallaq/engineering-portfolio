@@ -107,8 +107,6 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       const inSet = SECTIONED.some((k) => p.id.startsWith(k));
       p.material.uniforms.uSecOn.value = inSet ? 1 : 0;
       p.edgeMaterial.uniforms.uSecOn.value = inSet ? 1 : 0;
-      const side = on && inSet ? THREE.DoubleSide : THREE.FrontSide;
-      if (p.material.side !== side) { p.material.side = side; p.material.needsUpdate = true; }
     });
     if (on && cyl) {
       const c = new THREE.Box3().setFromObject(cyl.mesh).getCenter(new THREE.Vector3());
