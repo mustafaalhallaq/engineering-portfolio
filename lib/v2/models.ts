@@ -651,16 +651,12 @@ export function buildBuilding(palette: Palette): BuildingModel {
 
 /* ---------------------------------- aircraft from a SolidWorks file (private preview) */
 /**
- * PRIVATE PREVIEW ONLY. The SolidWorks part "Final Wing" (last saved July 2026),
- * mirrored about its symmetry plane and corrected for a ×10 unit error. Its
- * proportions do not match the report figures (centre chord about 571 mm against the
- * report's 890.79 mm body chord), so it is treated as a later iteration and is not
- * published until Mustafa confirms what it is. The asset lives in public/models/private/,
- * which is git-ignored and only exists on a private build.
+ * Private preview only: loads a CAD export that is not part of the public build. The
+ * public site always uses the parametric wing above. The asset is git-ignored.
  */
 export async function loadAircraft(palette: Palette, base = '#b8bcc2'): Promise<WingModel> {
   const { loadModel, meshesOf } = await import('./assets');
-  const gltf = await loadModel('private/uav-final-wing-july.glb');
+  const gltf = await loadModel('private/aircraft.glb');
   const asm = new Assembly(palette);
   const labels: Record<string, string> = { body: 'Central body and fin', 'wing-r': 'Right wing and winglet', 'wing-l': 'Left wing and winglet' };
   const explode: Record<string, THREE.Vector3> = { body: V(0, 0.22, 0), 'wing-r': V(0.12, 0, 0.5), 'wing-l': V(0.12, 0, -0.5) };
