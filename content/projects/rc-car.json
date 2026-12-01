@@ -612,18 +612,33 @@
         "caption": "The prototype weighed 1.064 kg against a design value of 1.0 kg.",
         "evidence": "measured",
         "figure": "rc-car/prototype-on-scale",
-        "figureCaption": "The built prototype on the scale."
+        "figureCaption": "The built prototype on the scale.",
+        "hotspots": [
+          "housing",
+          "motor"
+        ]
       },
       "chassis": {
         "caption": "With the body removed: the gearbox sits on the rear axle line and drives the 65 mm wheels through shaft C.",
         "figure": "rc-car/cad-assembly",
-        "figureCaption": "The team's SolidWorks assembly."
+        "figureCaption": "The team's SolidWorks assembly.",
+        "hotspots": [
+          "housing",
+          "motor",
+          "g2"
+        ]
       },
       "drivetrain": {
         "caption": "Speed falls and torque rises through each stage. The readout lists the calculated speed and torque on each shaft.",
         "evidence": "calculated",
         "figure": "rc-car/free-body-stages",
-        "figureCaption": "Free-body diagrams of the stages, from the report."
+        "figureCaption": "Free-body diagrams of the stages, from the report.",
+        "hotspots": [
+          "motor",
+          "p1",
+          "g1",
+          "g2"
+        ]
       },
       "gearbox": {
         "caption": "Shaft B was checked for fatigue with the modified Goodman criterion, giving a factor of safety of 33.2.",

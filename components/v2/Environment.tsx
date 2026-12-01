@@ -67,6 +67,8 @@ export default function Environment(p: EnvironmentProps) {
   const [controls, setControls] = useState<Control[]>([]);
   const [values, setValues] = useState<Record<string, number | string | boolean>>({});
   const [station, setStation] = useState<string>('');
+  const stationRef = useRef('');
+  stationRef.current = station;
   const [stations, setStations] = useState<{ id: string; label: string }[]>([]);
   const [readout, setReadout] = useState<[string, string][]>([]);
   const [legend, setLegend] = useState<Legend | null>(null);
@@ -139,11 +141,20 @@ export default function Environment(p: EnvironmentProps) {
         if (hotWrap.current) hotWrap.current.dataset.flying = fl ? 'true' : 'false';
         if (!fl && pendingHot.current) { const id = pendingHot.current; pendingHot.current = null; setHot(id); }
         pts.length = 0;
+        const allow = p.env.stations?.[stationRef.current]?.hotspots;
         c.hotspots.forEach((h) => {
           if (!hotRefs.current[h.id]) return;
           const pr = c.project(h.at());
-          pts.push({ id: h.id, ax: pr.x, ay: pr.y, x: pr.x, y: pr.y - 26, vis: pr.visible });
+          pts.push({ id: h.id, ax: pr.x, ay: pr.y, x: pr.x, y: pr.y - 26, vis: pr.visible && (!allow || allow.includes(h.id) || hotRef.current === h.id) });
         });
+        // where anchors crowd together, the earlier marker wins and the rest wait for a closer view
+        for (let i = 0; i < pts.length; i++) {
+          if (!pts[i].vis) continue;
+          for (let j = i + 1; j < pts.length; j++) {
+            if (pts[j].vis && hotRef.current !== pts[j].id && Math.hypot(pts[j].ax - pts[i].ax, pts[j].ay - pts[i].ay) < 30) pts[j].vis = false;
+          }
+        }
+        for (let i = pts.length - 1; i >= 0; i--) if (!pts[i].vis) { const q = pts[i]; const el = hotRefs.current[q.id], ln = lineRefs.current[q.id]; if (el) el.dataset.hidden = 'true'; if (ln) ln.dataset.hidden = 'true'; pts.splice(i, 1); }
         // keep markers apart so numbers never stack on top of each other
         for (let it = 0; it < 4; it++) {
           for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {

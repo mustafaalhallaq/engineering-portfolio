@@ -104,7 +104,7 @@ export interface EnvironmentContent {
   /** Text for the numbered markers on the model, keyed by the scene's anchor ids */
   hotspots?: Record<string, { title: string; text: string; evidence?: Evidence }>;
   /** Caption and optional real result image for each camera station, keyed by station id */
-  stations?: Record<string, { caption: string; figure?: string; figureCaption?: string; evidence?: Evidence }>;
+  stations?: Record<string, { caption: string; figure?: string; figureCaption?: string; evidence?: Evidence; /** Markers shown at this view; all when omitted */ hotspots?: string[] }>;
   /** Media key of the still image used when 3D is unavailable */
   fallback?: string;
   fallbackAlt?: string;

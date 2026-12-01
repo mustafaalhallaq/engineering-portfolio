@@ -174,7 +174,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       stage.invalidate();
     },
     action: (id) => { if (id === 'pickup') { carried = null; rocks.forEach((r, i) => r.position.set(rockAt[i][0], 0.05, rockAt[i][1])); pickup(); } },
-    goTo: (id) => { env.goTo(id); if (id === 'top') { workspace.visible = true; } },
+    goTo: (id) => { env.goTo(id); if (id === 'top') { workspace.visible = true; env.emitValue('workspace', true); } },
     readout: () => {
       const p = fk();
       const reach = Math.hypot(p.x, p.z);

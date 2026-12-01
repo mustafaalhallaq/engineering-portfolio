@@ -225,7 +225,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     wheels.forEach((wh) => { wh.rotation.z = rC; });
   };
   turn(0);
-  asm.finishes({ '*': ['pla'], pinion: ['pla'], gear: ['pla', '#e9e6de'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], chassis: ['satin', '#bfc3c7'], body: ['paint'], 'body-wing': ['carbon', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
+  asm.finishes({ '*': ['pla'], pinion: ['pla'], gear: ['pla', '#e9e6de'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], chassis: ['pla', '#45484d'], body: ['paint'], 'body-wing': ['carbon', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
   return {
     asm, turn, housing: housing.group, wheels, body, chassis,
     gears: { a: p1.group, b: g1.group, c: g2.group },

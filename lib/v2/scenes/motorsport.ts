@@ -19,7 +19,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       { id: 'exterior', label: 'Exterior', pos: [-4.6, 2.1, 4.6], target: [-0.7, -0.1, 0] },
       { id: 'chassis', label: 'Chassis', pos: [-1.2, 3.2, 2.6], target: [-0.6, -0.2, 0], radius: 1.5 },
       { id: 'drivetrain', label: 'Drivetrain', pos: [1.6, 0.9, 1.9], target: [0.1, -0.05, 0], radius: 0.75 },
-      { id: 'gearbox', label: 'Gearbox', pos: [0.1, 0.25, 1.35], target: [0.0, 0, 0], radius: 0.48 },
+      { id: 'gearbox', label: 'Gearbox', pos: [0.5, 1.15, 0.75], target: [0.0, 0, 0], radius: 0.48 },
     ],
     minDistance: 0.8, maxDistance: 9,
   });
@@ -83,9 +83,9 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     },
     goTo: (id) => {
       env.goTo(id);
-      if (id === 'exterior') { bodyTarget = 0; power.visible = false; }
-      if (id === 'chassis' || id === 'drivetrain' || id === 'gearbox') bodyTarget = 1;
-      if (id === 'drivetrain') power.visible = true;
+      if (id === 'exterior') { bodyTarget = 0; power.visible = false; env.emitValue('body', false); env.emitValue('power', false); }
+      if (id === 'chassis' || id === 'drivetrain' || id === 'gearbox') { bodyTarget = 1; env.emitValue('body', true); }
+      if (id === 'drivetrain') { power.visible = true; env.emitValue('power', true); }
     },
     readout: () => {
       const r: [string, string][] = [['Overall reduction', '3.15 : 1 (34/18 × 30/18)']];
@@ -94,7 +94,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       return r;
     },
     onSelect: env.onSelect, parts: sel.parts, select: sel.select,
-    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying,
+    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying, onValue: env.onValue,
   };
   return ctl;
 }
