@@ -11,7 +11,7 @@ interface HomeChapter { id: string; num: string; kicker: string; project?: strin
 const home = homeJson as { hero: { kicker: string; line: string; titleBlock: [string, string][] }; chapters: HomeChapter[] };
 
 const BG: Record<string, [string, ChapterContent['tone']]> = {
-  bone: ['#ebe7de', 'light'], night: ['#0f1216', 'dark'], oxide: ['#a8442a', 'oxide'], graphite: ['#131417', 'dark'],
+  bone: ['#ebe7de', 'light'], night: ['#0b0e12', 'dark'], oxide: ['#a8442a', 'oxide'], graphite: ['#131417', 'dark'], blueprint: ['#0c1a2c', 'dark'],
 };
 
 export default function Home() {
@@ -20,7 +20,7 @@ export default function Home() {
   const { experience, education, venture } = profile;
 
   const chapters: ChapterContent[] = [
-    { id: 'intro', tone: 'light', bg: BG.bone[0] },
+    { id: 'intro', tone: 'dark', bg: BG.night[0] },
     ...home.chapters.map((c) => ({
       id: c.id, tone: BG[c.palette]?.[1] ?? 'light', bg: BG[c.palette]?.[0] ?? BG.bone[0],
       label: (c.project ? projects.find((x) => x.slug === c.project)?.shortTitle : roles.find((x) => x.slug === c.experience)?.organisation.split(' ')[0]) ?? c.title,

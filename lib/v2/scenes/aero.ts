@@ -1,7 +1,8 @@
 /** Environment 01: aerospace and computational engineering. Morphing UAV wing. */
 import * as THREE from 'three';
 import { createEnv, wireSelection, SceneController } from '../env';
-import { buildWing } from '../models';
+import { PRIVATE_PREVIEW } from '../assets';
+import { buildWing, loadAircraft } from '../models';
 import { naca4 } from '../geometry';
 import { flowLines, flowMaterial, airfoilStreamlines } from '../flow';
 import type { ViewMode } from '../ink';
@@ -21,7 +22,8 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     minDistance: 1.2, maxDistance: 8,
   });
   const { stage, palette } = env;
-  const wing = buildWing(palette, '#3a4048');
+  // the original SolidWorks geometry; the parametric wing stands in if it cannot load
+  const wing = (PRIVATE_PREVIEW ? await loadAircraft(palette, '#c3c7cc').catch(() => null) : null) ?? buildWing(palette, '#9aa0a8');
   stage.scene.add(wing.asm.root);
   wing.asm.setMode('solid');
   const sel = wireSelection(env, wing.asm);

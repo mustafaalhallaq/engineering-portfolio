@@ -5,3 +5,5 @@ out/
 next-env.d.ts
 .DS_Store
 private/
+private-assets/
+public/models/private/

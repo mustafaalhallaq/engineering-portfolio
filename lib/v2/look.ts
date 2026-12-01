@@ -1,0 +1,271 @@
+/**
+ * V3 look: the shared "exhibition" rendering state.
+ *
+ * Every exhibit is a physically based model lit by a studio environment, but it can
+ * also be shown as a technical drawing: paper tone, ink edges and pen hatching. A
+ * global "drawing" amount and a moving section plane decide which. Ahead of the
+ * section plane a part is a drawing; behind it, the made object. The plane itself is
+ * drawn as a thin signal-red cut line. This one device carries the opening, the
+ * chapter transitions, the engine cutaway and the building sections.
+ */
+import * as THREE from 'three';
+
+/** Uniform objects shared by every exhibit material (one program per material type). */
+export const LOOK = {
+  /** 0 fully rendered, 1 fully drawn, applied everywhere */
+  uDraw: { value: 0 },
+  /** Section plane in world space: n·p = d. Points with n·p > d are drawn, below rendered. */
+  uCutN: { value: new THREE.Vector3(1, 0, 0) },
+  uCutD: { value: 1e6 },
+  /** 1 while a section sweep is active */
+  uCutOn: { value: 0 },
+  /** Width of the soft transition and the glowing cut band, in world units */
+  uCutW: { value: 0.02 },
+  uCutColour: { value: new THREE.Color('#ff4a1c') },
+  /** Section cutaway: with uSection = 1, everything on the positive side is discarded */
+  uSection: { value: 0 },
+  uSecN: { value: new THREE.Vector3(0, 0, 1) },
+  uSecD: { value: 1e6 },
+  uTime: { value: 0 },
+};
+
+export function setCut(n: THREE.Vector3, d: number, on = 1) {
+  LOOK.uCutN.value.copy(n).normalize(); LOOK.uCutD.value = d; LOOK.uCutOn.value = on;
+}
+export function clearCut() { LOOK.uCutOn.value = 0; LOOK.uCutD.value = 1e6; }
+export function setSection(n: THREE.Vector3 | null, d = 0) {
+  if (!n) { LOOK.uSection.value = 0; return; }
+  LOOK.uSecN.value.copy(n).normalize(); LOOK.uSecD.value = d; LOOK.uSection.value = 1;
+}
+export function resetLook() { LOOK.uDraw.value = 0; clearCut(); setSection(null); }
+
+/** Surface finishes. Values are presentation choices, not material data. */
+export type Finish =
+  | 'satin' | 'paint' | 'gloss' | 'alloy' | 'anodised' | 'steel' | 'brass' | 'chrome'
+  | 'polymer' | 'pla' | 'tpu' | 'rubber' | 'composite' | 'carbon' | 'glass' | 'pcb' | 'concrete' | 'regolith';
+
+const FINISH: Record<Finish, Partial<THREE.MeshPhysicalMaterialParameters> & { metal?: number; rough: number }> = {
+  satin: { rough: 0.55 },
+  paint: { rough: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.18 },
+  gloss: { rough: 0.18, clearcoat: 1, clearcoatRoughness: 0.06 },
+  alloy: { metal: 1, rough: 0.34 },
+  anodised: { metal: 0.85, rough: 0.42 },
+  steel: { metal: 1, rough: 0.26 },
+  brass: { metal: 1, rough: 0.3 },
+  chrome: { metal: 1, rough: 0.08 },
+  polymer: { rough: 0.48, sheen: 0.2, sheenRoughness: 0.6 },
+  pla: { rough: 0.62, sheen: 0.35, sheenRoughness: 0.7 },
+  tpu: { rough: 0.7, sheen: 0.8, sheenRoughness: 0.45 },
+  rubber: { rough: 0.9 },
+  composite: { rough: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.12 },
+  carbon: { rough: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, anisotropy: 0.6 },
+  glass: { rough: 0.05, transmission: 0.0, transparent: true },
+  pcb: { rough: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.3 },
+  concrete: { rough: 0.85 },
+  regolith: { rough: 0.95 },
+};
+
+export interface ExhibitUniforms {
+  uBase: THREE.IUniform<THREE.Color>;
+  uPaper: THREE.IUniform<THREE.Color>;
+  uInk: THREE.IUniform<THREE.Color>;
+  uAccent: THREE.IUniform<THREE.Color>;
+  uHatch: THREE.IUniform<number>;
+  uField: THREE.IUniform<number>;
+  uOpacity: THREE.IUniform<number>;
+  uSpacing: THREE.IUniform<number>;
+  uClipY: THREE.IUniform<number>;
+  uLayerH: THREE.IUniform<number>;
+  uLayers: THREE.IUniform<number>;
+  uRim: THREE.IUniform<number>;
+  uHighlight: THREE.IUniform<number>;
+  /** Per-material drawing amount, added to the global one */
+  uDrawLocal: THREE.IUniform<number>;
+  /** Slight colour variation along the surface so large panels do not look flat */
+  uGrain: THREE.IUniform<number>;
+}
+
+export type ExhibitMaterial = THREE.MeshPhysicalMaterial & { uniforms: ExhibitUniforms; finish: Finish };
+
+const VERT_HEAD = /* glsl */ `
+attribute float scalar;
+varying float vS;
+varying vec3 vWorldP;
+varying vec3 vObjP;
+`;
+
+const FRAG_HEAD = /* glsl */ `
+uniform vec3 uBase;
+uniform vec3 uPaper;
+uniform vec3 uInk;
+uniform vec3 uAccent;
+uniform float uHatch;
+uniform float uField;
+uniform float uOpacity;
+uniform float uSpacing;
+uniform float uClipY;
+uniform float uLayerH;
+uniform float uLayers;
+uniform float uRim;
+uniform float uHighlight;
+uniform float uDrawLocal;
+uniform float uGrain;
+uniform float uDraw;
+uniform vec3 uCutN;
+uniform float uCutD;
+uniform float uCutOn;
+uniform float uCutW;
+uniform vec3 uCutColour;
+uniform float uSection;
+uniform vec3 uSecN;
+uniform float uSecD;
+varying float vS;
+varying vec3 vWorldP;
+varying vec3 vObjP;
+
+vec3 fieldColour(float s) {
+  s = clamp(s, 0.0, 1.0);
+  // Banded blue to red, the convention engineers read in ANSYS and SolidWorks plots.
+  s = floor(s * 11.0) / 10.0;
+  vec3 a = vec3(0.02, 0.06, 0.6);
+  vec3 b = vec3(0.0, 0.45, 0.9);
+  vec3 c = vec3(0.05, 0.7, 0.08);
+  vec3 d = vec3(1.0, 0.7, 0.0);
+  vec3 e = vec3(0.85, 0.02, 0.01);
+  if (s < 0.25) return mix(a, b, s / 0.25);
+  if (s < 0.5) return mix(b, c, (s - 0.25) / 0.25);
+  if (s < 0.75) return mix(c, d, (s - 0.5) / 0.25);
+  return mix(d, e, (s - 0.75) / 0.25);
+}
+float hatchLine(vec2 p, float angle, float w) {
+  float c = cos(angle), s = sin(angle);
+  float v = p.x * c + p.y * s;
+  float d = abs(fract(v) - 0.5);
+  return 1.0 - smoothstep(w - 0.12, w + 0.12, d);
+}
+float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float vnoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float n000 = hash3(i), n100 = hash3(i + vec3(1,0,0)), n010 = hash3(i + vec3(0,1,0)), n110 = hash3(i + vec3(1,1,0));
+  float n001 = hash3(i + vec3(0,0,1)), n101 = hash3(i + vec3(1,0,1)), n011 = hash3(i + vec3(0,1,1)), n111 = hash3(i + vec3(1,1,1));
+  return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y), mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
+}
+`;
+
+/** A physically based exhibit material that can also render as a technical drawing. */
+export function exhibitMaterial(o: {
+  base?: string | THREE.Color; paper: string | THREE.Color; ink: string | THREE.Color; accent: string | THREE.Color;
+  finish?: Finish; opacity?: number; hatch?: number; rim?: number; grain?: number;
+}): ExhibitMaterial {
+  const finish = o.finish ?? 'satin';
+  const f = FINISH[finish];
+  const { metal, rough, ...rest } = f;
+  const opacity = o.opacity ?? 1;
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: metal ?? 0,
+    roughness: rough,
+    side: THREE.DoubleSide,
+    transparent: opacity < 1 || finish === 'glass',
+    ...rest,
+  }) as ExhibitMaterial;
+  m.finish = finish;
+  if (finish === 'glass') { m.opacity = 0.28; m.depthWrite = false; }
+  m.uniforms = {
+    uBase: { value: new THREE.Color(o.base ?? o.paper) },
+    uPaper: { value: new THREE.Color(o.paper) },
+    uInk: { value: new THREE.Color(o.ink) },
+    uAccent: { value: new THREE.Color(o.accent) },
+    uHatch: { value: o.hatch ?? 0.85 },
+    uField: { value: 0 },
+    uOpacity: { value: opacity },
+    uSpacing: { value: 6 * Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) },
+    uClipY: { value: 1e6 },
+    uLayerH: { value: 0.01 },
+    uLayers: { value: 0 },
+    uRim: { value: o.rim ?? 1 },
+    uHighlight: { value: 0 },
+    uDrawLocal: { value: 0 },
+    uGrain: { value: o.grain ?? (finish === 'concrete' || finish === 'regolith' ? 0.18 : finish === 'pla' || finish === 'tpu' ? 0.05 : 0.025) },
+  };
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, m.uniforms, {
+      uDraw: LOOK.uDraw, uCutN: LOOK.uCutN, uCutD: LOOK.uCutD, uCutOn: LOOK.uCutOn, uCutW: LOOK.uCutW,
+      uCutColour: LOOK.uCutColour, uSection: LOOK.uSection, uSecN: LOOK.uSecN, uSecD: LOOK.uSecD,
+    });
+    shader.vertexShader = VERT_HEAD + shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      vS = scalar;
+      vObjP = transformed;
+      vec4 wpos = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        wpos = instanceMatrix * wpos;
+      #endif
+      vWorldP = (modelMatrix * wpos).xyz;`,
+    );
+    shader.fragmentShader = FRAG_HEAD + shader.fragmentShader
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (vWorldP.y > uClipY) discard;
+        if (uSection > 0.5 && dot(vWorldP, uSecN) > uSecD) discard;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float grain = (vnoise(vObjP * 38.0) - 0.5) * uGrain + (vnoise(vObjP * 6.0) - 0.5) * uGrain * 0.8;
+        diffuseColor.rgb = uBase * (1.0 + grain);
+        if (uField > 0.5) diffuseColor.rgb = fieldColour(vS);
+        if (uLayers > 0.5) {
+          float l = abs(fract(vWorldP.y / uLayerH) - 0.5);
+          diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.05, 0.2, l)) * 0.28;
+        }
+        diffuseColor.a *= uOpacity;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += uAccent * uHighlight * 0.55;
+        if (uField > 0.5) totalEmissiveRadiance += fieldColour(vS) * 0.22;`)
+      .replace('#include <opaque_fragment>', `
+        // ---- technical drawing look, blended by the global amount and the section plane ----
+        float side = dot(vWorldP, uCutN) - uCutD;
+        float cutK = uCutOn * smoothstep(-uCutW, uCutW, side);
+        float drawK = clamp(max(uDraw + uDrawLocal, cutK), 0.0, 1.0);
+        vec3 col = outgoingLight;
+        if (drawK > 0.001) {
+          float lum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+          float tone = clamp(lum * 1.6, 0.0, 1.0);
+          vec2 fc = gl_FragCoord.xy / uSpacing;
+          float h = hatchLine(fc, 0.785, 0.5 * clamp((0.55 - tone) * 1.4, 0.0, 0.45));
+          h += hatchLine(fc, -0.785, 0.5 * clamp((0.3 - tone) * 1.8, 0.0, 0.45));
+          h = clamp(h, 0.0, 1.0) * uHatch;
+          vec3 paper = mix(uPaper, uBase, 0.12);
+          vec3 drawn = mix(paper, uInk, h * 0.8);
+          vec3 nrm = normalize(vNormal);
+          float fres = 1.0 - abs(dot(nrm, normalize(vViewPosition)));
+          drawn = mix(drawn, uInk, smoothstep(0.8, 0.97, fres) * uRim);
+          if (uField > 0.5) drawn = mix(drawn, fieldColour(vS), 0.85);
+          col = mix(outgoingLight, drawn, drawK);
+        }
+        float band = uCutOn * (1.0 - smoothstep(0.0, uCutW * 0.6, abs(side)));
+        col = mix(col, uCutColour * 1.6, band);
+        gl_FragColor = vec4(col, diffuseColor.a);`);
+  };
+  m.customProgramCacheKey = () => 'exhibit-' + finish;
+  return m;
+}
+
+/** Feature-edge lines that are faint on the made object and full ink on the drawing. */
+export type EdgeMaterial = THREE.LineBasicMaterial & { uniforms: { uRenderAlpha: THREE.IUniform<number>; uDrawLocal: THREE.IUniform<number> } };
+export function edgeMaterial(colour: THREE.ColorRepresentation, opacity = 0.9, renderAlpha = 0.16): EdgeMaterial {
+  const m = new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false }) as EdgeMaterial;
+  m.uniforms = { uRenderAlpha: { value: renderAlpha }, uDrawLocal: { value: 0 } };
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, m.uniforms, { uDraw: LOOK.uDraw, uCutN: LOOK.uCutN, uCutD: LOOK.uCutD, uCutOn: LOOK.uCutOn, uCutW: LOOK.uCutW, uSection: LOOK.uSection, uSecN: LOOK.uSecN, uSecD: LOOK.uSecD });
+    shader.vertexShader = 'varying vec3 vWorldP;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+    shader.fragmentShader = `varying vec3 vWorldP;
+      uniform float uRenderAlpha; uniform float uDrawLocal; uniform float uDraw; uniform vec3 uCutN; uniform float uCutD; uniform float uCutOn; uniform float uCutW;
+      uniform float uSection; uniform vec3 uSecN; uniform float uSecD;\n` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      if (uSection > 0.5 && dot(vWorldP, uSecN) > uSecD) discard;
+      float side = dot(vWorldP, uCutN) - uCutD;
+      float drawK = clamp(max(uDraw + uDrawLocal, uCutOn * smoothstep(-uCutW, uCutW, side)), 0.0, 1.0);
+      diffuseColor.a *= mix(uRenderAlpha, 1.0, drawK);`);
+  };
+  m.customProgramCacheKey = () => 'edge-v3';
+  return m;
+}

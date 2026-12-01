@@ -11,21 +11,23 @@
 import * as THREE from 'three';
 import { Stage } from '../stage';
 import { PALETTES, Assembly } from '../ink';
-import { buildWing, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
+import { PRIVATE_PREVIEW } from '../assets';
+import { buildWing, loadAircraft, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
+import { LOOK, setCut, clearCut } from '../look';
 import { flowLines, flowMaterial, airfoilStreamlines } from '../flow';
 import { fitPoints, samplePoints, windowShift, type Rect } from '../framing';
-import { contactShadow, dimension, type Dimension } from '../stagecraft';
+import { contactShadow, dimension, shadowCatcher, lightPool, MOODS, type Dimension } from '../stagecraft';
 
 export interface Chapter { id: string; palette: keyof typeof PALETTES }
 
 export const CHAPTERS: Chapter[] = [
-  { id: 'intro', palette: 'bone' },
+  { id: 'intro', palette: 'night' },
   { id: 'aero', palette: 'night' },
   { id: 'rover', palette: 'oxide' },
   { id: 'motorsport', palette: 'graphite' },
   { id: 'gripper', palette: 'bone' },
-  { id: 'engine', palette: 'bone' },
-  { id: 'bim', palette: 'bone' },
+  { id: 'engine', palette: 'graphite' },
+  { id: 'bim', palette: 'blueprint' },
   { id: 'index', palette: 'bone' },
 ];
 
@@ -41,6 +43,9 @@ interface Exhibit {
   points: THREE.Vector3[];
   centre: THREE.Vector3;
   shadow: THREE.Mesh;
+  catcher: THREE.Mesh;
+  pool: THREE.Mesh;
+  radius: number;
   dims: Dimension[];
   baseRot: number;
 }
@@ -55,7 +60,7 @@ const GHOST: Record<string, Record<string, number>> = {
   engine: { cylinder: 0.32, head: 0.7 },
 };
 
-export function mountAssembly(host: HTMLElement, onLost?: () => void) {
+export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const stage = new Stage(host, { fov: 26, onLost });
   const { scene, camera } = stage;
   const base = PALETTES.bone;
@@ -78,11 +83,15 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
     shadow.position.set(centre.x, box.min.y - 0.004, centre.z);
     shadow.userData.y = box.min.y - 0.004;
     scene.add(shadow);
-    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, dims, baseRot });
+    const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
+    const catcher = shadowCatcher(radius * 8, 0.4); catcher.position.set(centre.x, box.min.y - 0.002, centre.z); scene.add(catcher);
+    const pool = lightPool(radius * 2.2, base.paper, 0.3); pool.position.set(centre.x, box.min.y - 0.003, centre.z); scene.add(pool);
+    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, catcher, pool, radius, dims, baseRot });
   };
 
-  // 1 wing: the hero and the aerospace chapter share it
-  const wing = buildWing(base, '#b9bdc3');
+  // 1 wing: the hero and the aerospace chapter share it. The original SolidWorks geometry,
+  // with the parametric wing as a stand-in if the model cannot be fetched.
+  const wing = (PRIVATE_PREVIEW ? await loadAircraft(base, '#c3c7cc').catch(() => null) : null) ?? buildWing(base, '#9aa0a8');
   const thick = (x: number) => 5 * 0.12 * (0.2969 * Math.sqrt(Math.max(0, x)) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
   const fm = flowMaterial('#9fd3ff', 7, 0.8, 0.3);
   const flows = new THREE.Group();
@@ -190,6 +199,22 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const inputEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart', 'resize'] as const;
   inputEvents.forEach((ev) => window.addEventListener(ev, onInput, { passive: true }));
 
+  // The section plane: ahead of it an exhibit is still a drawing, behind it the made object.
+  const cutN = new THREE.Vector3(1, 0.22, 0.32).normalize();
+  const L = stage.lights;
+  const mixMood = (a: typeof MOODS.bone, b: typeof MOODS.bone, k: number) => {
+    const lerp = (x: number, y: number) => x + (y - x) * k;
+    const col = (x: string, y: string, c: THREE.Color) => c.set(x).lerp(cb.set(y), k);
+    col(a.keyCol, b.keyCol, L.key.color); L.key.intensity = lerp(a.key, b.key);
+    col(a.fillCol, b.fillCol, L.fill.color); L.fill.intensity = lerp(a.fill, b.fill);
+    col(a.rimCol, b.rimCol, L.rim.color); L.rim.intensity = lerp(a.rim, b.rim);
+    col(a.hemiSky, b.hemiSky, L.hemi.color); col(a.hemiGround, b.hemiGround, L.hemi.groundColor); L.hemi.intensity = lerp(a.hemi, b.hemi);
+    scene.environmentIntensity = lerp(a.env, b.env);
+    return lerp(a.shadow, b.shadow);
+  };
+  let shadowFor = -1;
+  const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
   stage.onFrame(({ t, dt }) => {
     if (!posCurve || !lookCurve || rail.length !== CHAPTERS.length) return;
     stage.idle = shown === progress && introDraw >= 1 && performance.now() - lastInput > SETTLE_AFTER
@@ -205,39 +230,57 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
     camera.position.copy(posCurve.getPoint(u)).add(offset.set(stage.pointer.x * 0.12, stage.pointer.y * 0.08, 0));
     camera.lookAt(lookCurve.getPoint(u));
 
-    // colour of the environment we are in, blended between neighbours
+    // colour and light of the environment we are in, blended between neighbours
     const a = PALETTES[CHAPTERS[i0].palette], b = PALETTES[CHAPTERS[i0 + 1].palette];
     const kc = sm(k, 0.4, 0.6); // no muddy mid-tones: the sheet changes colour quickly, at mid-travel
     paper.copy(ca.set(a.paper).lerp(cb.set(b.paper), kc));
     ink.copy(ca.set(a.ink).lerp(cb.set(b.ink), kc));
     accent.copy(ca.set(a.accent).lerp(cb.set(b.accent), kc));
     fmat.color.copy(ink);
+    const shadowO = mixMood(MOODS[CHAPTERS[i0].palette] ?? MOODS.bone, MOODS[CHAPTERS[i0 + 1].palette] ?? MOODS.bone, kc);
 
-    introDraw = Math.min(1, introDraw + dt * 0.9);
+    // section plane position: sweeps through the next exhibit as the camera arrives
+    introDraw = Math.min(1, introDraw + dt * 0.55);
+    let target: Exhibit | undefined, sweep = 1;
+    if (shown <= 1) { target = exhibits.find((e) => e.id === 'aero'); sweep = ease(sm(introDraw, 0.08, 1)); }
+    else { const next = Math.min(n - 1, Math.floor(shown) + 1); target = exhibits.find((e) => e.at === next); sweep = shown >= n - 1 ? 1 : sm(k, 0.28, 0.9); if (!target) sweep = 1; }
+    if (target) {
+      const c = target.centre.clone().add(target.root.position);
+      const R = target.radius * 1.15;
+      setCut(cutN, cutN.dot(c) + THREE.MathUtils.lerp(-R, R, sweep), 1);
+      LOOK.uCutW.value = Math.max(0.006, target.radius * 0.012);
+      const fi = exhibits.indexOf(target);
+      if (fi !== shadowFor) { shadowFor = fi; stage.fitShadow(c, target.radius); stage.setAoRadius(target.radius * 0.14); }
+    } else clearCut();
+
     labels.length = 0;
     exhibits.forEach((e) => {
       // the wing is in focus for both the title sheet and its own chapter
       const d = e.id === 'aero' && shown < 1 ? 0 : shown - e.at;
       const visible = d > -1 && d < 0.95;
-      e.root.visible = visible; e.shadow.visible = visible;
+      e.root.visible = visible; e.shadow.visible = visible && stage.quality === 'low'; e.catcher.visible = visible; e.pool.visible = visible;
       if (!visible) return;
-      let draw: number, fill: number, explode: number, lift = 0;
-      if (d < 0) { const q = -d; draw = 1 - sm(q, 0.22, 0.62); fill = 1 - sm(q, 0.06, 0.34); explode = sm(q, 0.04, 0.5) * 0.4; }
-      else { draw = 1 - sm(d, 0.16, 0.55); fill = 1 - sm(d, 0.05, 0.3); explode = sm(d, 0.04, 0.5) * 0.32; lift = sm(d, 0.08, 0.6) * 0.4; }
-      if (e.id === 'aero' && shown < 0.6) { draw = Math.min(draw, sm(introDraw, 0, 0.35)); fill = Math.min(fill, sm(introDraw, 0.25, 1)); }
+      // incoming exhibits are drawn in pen first, then the section plane turns them into the object
+      let draw = 1, explode = 0, lift = 0;
+      if (d < 0) { const q = -d; draw = 1 - sm(q, 0.45, 0.85); }
+      else { explode = sm(d, 0.1, 0.6) * 0.22; lift = sm(d, 0.15, 0.7) * 0.25; }
+      if (e.id === 'aero' && shown < 0.6) draw = Math.min(draw, sm(introDraw, 0, 0.25));
       e.asm.setInk(paper, ink, accent);
       e.update(stage.reduced ? 0 : t, shown);
       e.asm.setExplode(explode);
       e.asm.draw(draw);
-      e.asm.fill(fill);
+      e.asm.fill(1);
       // casings are drawn as see-through sections so the mechanism inside reads
       const g = GHOST[e.id];
-      if (g) e.asm.parts.forEach((pt) => { const k = g[pt.id]; if (k !== undefined) pt.fill(fill * k); });
+      if (g) e.asm.parts.forEach((pt) => { const kk = g[pt.id]; if (kk !== undefined) pt.fill(kk); });
       e.root.position.y = lift;
       e.root.rotation.y = -d * 0.5 + stage.pointer.x * 0.04;
       const so = e.shadow.material as THREE.MeshBasicMaterial;
-      so.color.copy(ink); so.opacity = 0.2 * fill;
-      const focus = Math.max(0, 1 - Math.abs(d) * 2.2) * fill;
+      so.color.copy(ink); so.opacity = 0.2;
+      (e.catcher.material as THREE.ShadowMaterial).opacity = shadowO;
+      const pm = e.pool.material as THREE.ShaderMaterial;
+      (pm.uniforms.uCol.value as THREE.Color).copy(paper).offsetHSL(0, -0.02, paper.getHSL({ h: 0, s: 0, l: 0 }).l < 0.5 ? 0.07 : 0.04);
+      const focus = Math.max(0, 1 - Math.abs(d) * 2.2);
       e.dims.forEach((dm) => {
         dm.setColour(ink, accent); dm.setOpacity(focus * draw);
         if (focus * draw > 0.02) {
@@ -257,6 +300,6 @@ export function mountAssembly(host: HTMLElement, onLost?: () => void) {
     /** Free screen area per chapter, measured by the page from its text layout. */
     setFrames: (f: Rect[]) => { frames = f; build(); },
     onLabels: (fn: (l: HomeLabel[]) => void) => { labelFn = fn; },
-    dispose: () => { labelFn = null; inputEvents.forEach((ev) => window.removeEventListener(ev, onInput)); stage.dispose(); },
+    dispose: () => { labelFn = null; clearCut(); inputEvents.forEach((ev) => window.removeEventListener(ev, onInput)); stage.dispose(); },
   };
 }

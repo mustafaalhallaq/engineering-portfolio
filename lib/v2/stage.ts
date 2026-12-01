@@ -5,8 +5,20 @@
  * GPU memory on dispose. Scenes never create their own renderer.
  */
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { LOOK } from './look';
 
-export type Quality = 'high' | 'medium' | 'low';
+export type Quality = 'ultra' | 'high' | 'medium' | 'low';
+const QKEY = 'gfx-quality';
+/** A visitor's manual choice, if any ('auto' or missing means automatic). */
+export function storedQuality(): Quality | null {
+  try { const v = localStorage.getItem(QKEY); return v === 'ultra' || v === 'high' || v === 'medium' || v === 'low' ? v : null; } catch { return null; }
+}
+export function storeQuality(q: Quality | 'auto') { try { if (q === 'auto') localStorage.removeItem(QKEY); else localStorage.setItem(QKEY, q); } catch { /* private mode */ } window.dispatchEvent(new CustomEvent('gfx-quality')); }
 
 export interface StageOptions {
   /** Upper bound on the device pixel ratio. */
@@ -35,14 +47,20 @@ export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** A rough first guess at device capability, refined by measured frame times. */
+/**
+ * A first guess at device capability, refined by measured frame times. Phones and
+ * small tablets start at medium (no post-processing), slow or data-saving devices at
+ * low, desktops at high. Ultra is only ever chosen by the visitor.
+ */
 export function initialQuality(): Quality {
   if (typeof navigator === 'undefined') return 'medium';
+  const stored = storedQuality(); if (stored) return stored;
   const cores = navigator.hardwareConcurrency || 4;
   const mem = (navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 4;
+  const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
-  if (cores <= 4 || mem <= 2) return 'low';
-  if (coarse || cores <= 6) return 'medium';
+  if (conn?.saveData || cores <= 2 || mem <= 2) return 'low';
+  if (coarse || cores <= 4) return 'medium';
   return 'high';
 }
 
@@ -70,10 +88,96 @@ export class Stage {
   private dpr: number;
   private maxDpr: number;
   private samples: number[] = [];
+  private slow = 0;
   private ro: ResizeObserver;
   private io: IntersectionObserver;
   private disposed = false;
   private dirty = true;
+  private alpha = true;
+  private composer: EffectComposer | null = null;
+  private gtao: GTAOPass | null = null;
+  /** Studio lights shared by every exhibit; scenes may re-aim or tint them. */
+  readonly lights = {
+    key: new THREE.DirectionalLight(0xffffff, 2.2),
+    fill: new THREE.DirectionalLight(0xdfe8ff, 0.5),
+    rim: new THREE.DirectionalLight(0xffffff, 1.4),
+    hemi: new THREE.HemisphereLight(0xffffff, 0x30302c, 0.35),
+  };
+  private envTex: THREE.Texture | null = null;
+
+  private setupLighting() {
+    const { key, fill, rim, hemi } = this.lights;
+    key.position.set(3.5, 6, 4.5);
+    key.castShadow = this.quality !== 'low';
+    const sz = this.quality === 'ultra' ? 4096 : this.quality === 'high' ? 2048 : 1024;
+    key.shadow.mapSize.set(sz, sz);
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    key.shadow.radius = 6;
+    const sc = key.shadow.camera as THREE.OrthographicCamera;
+    sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 0.5; sc.far = 30;
+    fill.position.set(-5, 2.5, 3);
+    rim.position.set(-2, 4, -6);
+    this.scene.add(key, key.target, fill, rim, hemi);
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    this.scene.environment = this.envTex;
+    this.scene.environmentIntensity = 0.55;
+  }
+
+  /** Fits the key light's shadow camera around a model, so shadows stay sharp at any scale. */
+  fitShadow(centre: THREE.Vector3, radius: number) {
+    const { key } = this.lights;
+    const dir = key.position.clone().sub(key.target.position).normalize();
+    key.target.position.copy(centre);
+    key.position.copy(centre).addScaledVector(dir, radius * 4);
+    const sc = key.shadow.camera as THREE.OrthographicCamera;
+    const r = radius * 1.4;
+    sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = radius * 0.5; sc.far = radius * 9;
+    sc.updateProjectionMatrix();
+    key.shadow.needsUpdate = true;
+    this.dirty = true;
+  }
+
+  private buildComposer() {
+    this.composer?.dispose(); this.composer = null; this.gtao = null;
+    if (this.quality !== 'high' && this.quality !== 'ultra') return;
+    const gl = this.renderer.getContext();
+    const isGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isGL2 ? 4 : 0 });
+    const c = new EffectComposer(this.renderer, rt);
+    c.addPass(new RenderPass(this.scene, this.camera));
+    const g = new GTAOPass(this.scene, this.camera, this.width, this.height);
+    g.output = GTAOPass.OUTPUT.Default;
+    g.blendIntensity = this.quality === 'ultra' ? 1 : 0.85;
+    g.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1, thickness: 1, scale: 1, samples: this.quality === 'ultra' ? 16 : 12 });
+    g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 16 });
+    c.addPass(g);
+    c.addPass(new OutputPass());
+    c.setPixelRatio(this.dpr);
+    c.setSize(this.width, this.height);
+    this.composer = c; this.gtao = g;
+  }
+  /** Ambient-occlusion radius in world units; scenes set it from their model size. */
+  setAoRadius(r: number) { this.gtao?.updateGtaoMaterial({ radius: r }); this.aoRadius = r; }
+  private aoRadius = 0.35;
+  setQuality(q: Quality) {
+    if (q === this.quality) return;
+    this.quality = q;
+    this.renderer.shadowMap.enabled = q !== 'low';
+    this.lights.key.castShadow = q !== 'low';
+    const sz = q === 'ultra' ? 4096 : q === 'high' ? 2048 : 1024;
+    this.lights.key.shadow.map?.dispose(); this.lights.key.shadow.map = null as unknown as THREE.WebGLRenderTarget;
+    this.lights.key.shadow.mapSize.set(sz, sz);
+    this.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; });
+    const target = q === 'low' ? Math.min(1, this.maxDpr) : q === 'medium' ? Math.min(1.5, this.maxDpr) : q === 'ultra' ? this.maxDpr : Math.min(1.75, this.maxDpr);
+    this.dpr = target; this.renderer.setPixelRatio(target); this.renderer.setSize(this.width, this.height, false);
+    this.buildComposer(); this.setAoRadius(this.aoRadius);
+    this.dirty = true; this.invalidate();
+  }
+  /** Quality was chosen by the visitor, so do not change it automatically. */
+  private pinned = false;
 
   constructor(host: HTMLElement, opts: StageOptions = {}) {
     this.host = host;
@@ -87,7 +191,12 @@ export class Stage {
     });
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1;
     this.renderer.setClearColor(0x000000, 0);
+    this.renderer.shadowMap.enabled = this.quality !== 'low';
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.alpha = opts.alpha ?? true;
     const canvas = this.renderer.domElement;
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.display = 'block';
@@ -97,6 +206,7 @@ export class Stage {
     host.appendChild(canvas);
 
     this.camera = new THREE.PerspectiveCamera(opts.fov ?? 32, 1, 0.01, 200);
+    this.setupLighting();
 
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.stop(); opts.onLost?.(); }, false);
     canvas.addEventListener('webglcontextrestored', () => { this.dirty = true; this.start(); }, false);
@@ -111,7 +221,12 @@ export class Stage {
     document.addEventListener('visibilitychange', this.onVis);
     window.addEventListener('pointermove', this.onPointer, { passive: true });
     this.resize();
+    this.pinned = !!storedQuality();
+    this.buildComposer();
+    window.addEventListener('gfx-quality', this.onQuality);
   }
+
+  private onQuality = () => { const q = storedQuality(); this.pinned = !!q; this.setQuality(q ?? initialQuality()); };
 
   /** True while the renderer is animating frames. */
   get isRunning() { return this.running; }
@@ -146,6 +261,7 @@ export class Stage {
     const changed = w !== this.width || h !== this.height;
     this.width = w; this.height = h;
     this.renderer.setSize(w, h, false);
+    this.composer?.setSize(w, h);
     this.camera.aspect = w / h;
     this.applyView();
     this.dirty = true;
@@ -182,7 +298,7 @@ export class Stage {
       this.rendering = true;
       try {
         for (const fn of this.frameFns) fn({ t: this.elapsed, dt, stage: this });
-        this.renderer.render(this.scene, this.camera);
+        this.draw();
       } finally { this.rendering = false; }
       this.dirty = false;
       this.adapt(performance.now() - t0, dt);
@@ -192,12 +308,17 @@ export class Stage {
 
   stop() { this.running = false; cancelAnimationFrame(this.raf); }
 
+  private draw() {
+    LOOK.uTime.value = this.elapsed;
+    if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
+  }
+
   renderOnce() {
     if (this.disposed || this.rendering) return;
     this.rendering = true;
     try {
       for (const fn of this.frameFns) fn({ t: this.elapsed, dt: 0, stage: this });
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
     } finally { this.rendering = false; }
   }
 
@@ -211,11 +332,15 @@ export class Stage {
     let next = this.dpr;
     if (avg > 24 && this.dpr > 0.75) next = Math.max(0.75, this.dpr - 0.25);
     else if (avg < 14 && this.dpr < this.maxDpr) next = Math.min(this.maxDpr, this.dpr + 0.25);
+    // Slow frames: first drop post-processing, then the pixel ratio. Never automatically raise to ultra.
+    if (avg > 24 && !this.pinned) {
+      if (this.quality === 'ultra' || this.quality === 'high') { this.slow++; if (this.slow >= 2) { this.slow = 0; this.setQuality('medium'); } return; }
+    } else this.slow = 0;
     if (next !== this.dpr) {
       this.dpr = next;
       this.renderer.setPixelRatio(next);
       this.renderer.setSize(this.width, this.height, false);
-      this.quality = next <= 1 ? 'low' : next < 1.75 ? 'medium' : 'high';
+      this.composer?.setPixelRatio(next); this.composer?.setSize(this.width, this.height);
     }
   }
 
@@ -235,6 +360,10 @@ export class Stage {
     this.io.disconnect();
     document.removeEventListener('visibilitychange', this.onVis);
     window.removeEventListener('pointermove', this.onPointer);
+    window.removeEventListener('gfx-quality', this.onQuality);
+    this.composer?.dispose();
+    this.envTex?.dispose();
+    this.lights.key.shadow.map?.dispose();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       m.geometry?.dispose?.();

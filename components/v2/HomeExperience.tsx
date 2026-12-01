@@ -129,7 +129,8 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
       try {
         const { mountAssembly } = await import('@/lib/v2/scenes/assembly');
         if (!alive) return;
-        const a = mountAssembly(host, () => home.classList.add('no-webgl'));
+        const a = await mountAssembly(host, () => home.classList.add('no-webgl'));
+        if (!alive) { a.dispose(); return; }
         setProgress = a.setProgress;
         setFrames = a.setFrames;
         a.onLabels(showLabels);

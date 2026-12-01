@@ -146,3 +146,43 @@ export function ground(kind: GroundKind, ink: string, accent: string, y: number,
   }
   return g;
 }
+
+/**
+ * Exhibition floor: a pool of light under the exhibit that fades into the page colour,
+ * so the model stands in a lit space rather than on a flat colour. Purely presentational.
+ */
+export function lightPool(radius: number, paper: string | THREE.Color, strength = 0.22) {
+  const c = new THREE.Color(paper);
+  const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl);
+  const lift = hsl.l < 0.5 ? new THREE.Color(paper).offsetHSL(0, -0.02, 0.09) : new THREE.Color(paper).offsetHSL(0, 0, 0.05);
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uCol: { value: lift }, uStrength: { value: strength } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 uCol; uniform float uStrength; varying vec2 vUv;
+      void main(){ float d = length(vUv - 0.5) * 2.0; float a = pow(1.0 - smoothstep(0.0, 1.0, d), 1.6) * uStrength; gl_FragColor = vec4(uCol, a); }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), m);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.renderOrder = -2;
+  return mesh;
+}
+
+/** Receives real shadows from the key light and nothing else. */
+export function shadowCatcher(size: number, opacity = 0.32, colour: THREE.ColorRepresentation = 0x000000) {
+  const mat = new THREE.ShadowMaterial({ opacity, color: colour, depthWrite: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.receiveShadow = true;
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
+/** Lighting mood for each palette: how bright the studio is and the colour of its light. */
+export const MOODS: Record<string, { env: number; key: number; keyCol: string; fill: number; fillCol: string; rim: number; rimCol: string; hemiSky: string; hemiGround: string; hemi: number; shadow: number; pool: number }> = {
+  bone: { env: 0.6, key: 2.1, keyCol: '#fff4e6', fill: 0.55, fillCol: '#dfe7ff', rim: 1.1, rimCol: '#ffffff', hemiSky: '#ffffff', hemiGround: '#5a5248', hemi: 0.35, shadow: 0.26, pool: 0.5 },
+  graphite: { env: 0.45, key: 2.6, keyCol: '#ffffff', fill: 0.35, fillCol: '#a9c3ff', rim: 2.4, rimCol: '#ff6a3a', hemiSky: '#c8d2e0', hemiGround: '#0b0b0d', hemi: 0.25, shadow: 0.55, pool: 0.22 },
+  night: { env: 0.5, key: 2.2, keyCol: '#eef4ff', fill: 0.45, fillCol: '#7fa4ff', rim: 2.2, rimCol: '#9fd0ff', hemiSky: '#bcd0ec', hemiGround: '#05070a', hemi: 0.25, shadow: 0.5, pool: 0.2 },
+  oxide: { env: 0.5, key: 2.6, keyCol: '#ffd9b8', fill: 0.4, fillCol: '#ffb08a', rim: 1.8, rimCol: '#fff0e0', hemiSky: '#ffd8c0', hemiGround: '#3a140c', hemi: 0.4, shadow: 0.38, pool: 0.3 },
+  blueprint: { env: 0.55, key: 2.0, keyCol: '#f2f7ff', fill: 0.6, fillCol: '#8fc4ff', rim: 1.6, rimCol: '#bfe3ff', hemiSky: '#dbe9ff', hemiGround: '#08131f', hemi: 0.3, shadow: 0.45, pool: 0.2 },
+};

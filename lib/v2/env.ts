@@ -8,7 +8,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Stage } from './stage';
 import { Assembly, Palette, PALETTES, Part } from './ink';
 import { samplePoints } from './framing';
-import { contactShadow, ground, GroundKind } from './stagecraft';
+import { contactShadow, ground, GroundKind, lightPool, shadowCatcher, MOODS } from './stagecraft';
 
 export interface Control {
   id: string;
@@ -205,6 +205,9 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     modelBox.setFromObject(obj);
     if (pad !== 1) { const c = modelBox.getCenter(new THREE.Vector3()); const h = modelBox.getSize(new THREE.Vector3()).multiplyScalar(pad / 2); modelBox.set(c.clone().sub(h), c.clone().add(h)); }
     modelBox.getBoundingSphere(bounds);
+    stage.fitShadow(bounds.center, Math.max(0.2, bounds.radius));
+    stage.setAoRadius(bounds.radius * 0.12);
+    if (pool) { pool.scale.setScalar(Math.max(0.3, bounds.radius * 0.75)); pool.position.x = bounds.center.x; pool.position.z = bounds.center.z; }
     samples.length = 0;
     obj.updateWorldMatrix(true, true);
     obj.traverse((m) => {
@@ -242,9 +245,20 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     controls.touches = { ONE: on ? THREE.TOUCH.ROTATE : (-1 as unknown as THREE.TOUCH), TWO: THREE.TOUCH.DOLLY_ROTATE };
   };
 
+  /* ---- studio mood: light colours and strengths per palette ---- */
+  const mood = MOODS[o.palette ?? 'bone'] ?? MOODS.bone;
+  const L = stage.lights;
+  L.key.color.set(mood.keyCol); L.key.intensity = mood.key;
+  L.fill.color.set(mood.fillCol); L.fill.intensity = mood.fill;
+  L.rim.color.set(mood.rimCol); L.rim.intensity = mood.rim;
+  L.hemi.color.set(mood.hemiSky); L.hemi.groundColor.set(mood.hemiGround); L.hemi.intensity = mood.hemi;
+  scene.environmentIntensity = mood.env;
+  let catcher: THREE.Mesh | null = null, pool: THREE.Mesh | null = null;
   if (o.ground) {
     const gr = ground(o.ground.kind, palette.ink, palette.accent, o.ground.y, o.ground.size ?? 10, palette.paper);
     scene.add(gr);
+    catcher = shadowCatcher(40, mood.shadow); catcher.position.y = o.ground.y + 0.003; scene.add(catcher);
+    pool = lightPool(4, palette.paper, mood.pool); pool.position.y = o.ground.y + 0.001; scene.add(pool);
     const sh = o.ground.shadow;
     if (sh) { const c = contactShadow(sh.r, palette.ink, 0.22, sh.stretch ?? 1); c.position.set(sh.x ?? 0, o.ground.y + 0.004, sh.z ?? 0); scene.add(c); }
   } else if (o.grid !== false) {

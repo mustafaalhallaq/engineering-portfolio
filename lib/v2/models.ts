@@ -95,6 +95,7 @@ export function buildWing(palette: Palette, base = palette.paper): WingModel {
     // edges are not recomputed every frame; they follow by hiding during motion
   };
 
+  asm.finishes({ '*': ['composite'] });
   return {
     asm, deform, span,
     anchors: {
@@ -224,6 +225,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     wheels.forEach((wh) => { wh.rotation.z = rC; });
   };
   turn(0);
+  asm.finishes({ '*': ['pla'], pinion: ['pla'], gear: ['pla', '#e9e6de'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], chassis: ['satin', '#bfc3c7'], body: ['paint'], 'body-wing': ['carbon', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
   return {
     asm, turn, housing: housing.group, wheels, body, chassis,
     gears: { a: p1.group, b: g1.group, c: g2.group },
@@ -389,6 +391,7 @@ export function buildEngine(palette: Palette): EngineModel {
     vex.rest.y = (deck - 1) * mm - (m >= Math.PI ? Math.sin(m - Math.PI) * lift : 0);
   };
   setAngle(0);
+  asm.finishes({ '*': ['pla'], generator: ['anodised', '#3c4046'], belt: ['rubber', '#1d1e21'], shaft: ['steel'], cylinder: ['glass', '#dfe6ea'] });
   return {
     asm, setAngle, kinematics, r, l, bore, deck,
     anchors: { piston: V(0.3, 0.75, 0), rod: V(0.12, 0.4, 0.05), crank: V(0.12, -0.05, -0.06), flywheel: V(0.45, -0.25, -0.22), valves: V(0.35, 1.15, 0), generator: V(0, -0.15, 0.6) },
@@ -479,6 +482,7 @@ export function buildArm(palette: Palette): ArmModel {
     const q3 = -toolDown - (q1 + q2) - Math.PI / 2;
     return [yaw, q1, q2, q3, 0, 0.5];
   };
+  asm.finishes({ '*': ['anodised'], j: ['anodised', '#2e3238'], link: ['alloy', '#c9ccd1'], palm: ['anodised', '#2e3238'], jaw: ['alloy', '#d5d8dc'], base: ['anodised', '#25282d'], drive: ['steel'] });
   return {
     asm, joints, setJoints, ik, tcp, L: [L1, L2, L3], h,
     anchors: {
@@ -563,6 +567,7 @@ export function buildGripper(palette: Palette): GripperModel {
   };
   const setRotation = (a: number) => { rotor.rotation.y = a; };
   setGrip(0);
+  asm.finishes({ '*': ['pla'], finger: ['tpu', '#2a2c30'], servo: ['satin', '#2f6fb3'], gear: ['pla', '#e8e4da'], plate: ['alloy', '#b9bec4'], collar: ['steel'] });
   return {
     asm, setGrip, setRotation, object, fingerHeight: H,
     anchors: { finger: V(-0.42, -0.5, 0.15), gears: V(0.2, 0.52, 0.25), mount: V(0.45, 0.7, 0.25), enclosure: V(0.5, 1.3, 0.25), servo: V(-0.27, 0.8, 0.12) },
@@ -636,9 +641,76 @@ export function buildBuilding(palette: Palette): BuildingModel {
   asm.root.add(marker);
   const pipeStart = clashPipe.rest.clone();
   const resolve = (k: number) => { clashPipe.rest.copy(pipeStart).add(V(0, 0, 0.42 * k)); clashPipe.group.position.copy(clashPipe.rest); (marker.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k); marker.visible = k < 0.99; };
+  asm.finishes({ '*': ['satin'], slab: ['concrete', '#c9c6bf'], col: ['concrete', '#bdbab2'], duct: ['steel', '#c4ccd3'], diff: ['steel', '#d9dee2'], branch: ['steel', '#c4ccd3'], ahu: ['paint', '#a9b0b6'], tank: ['paint', '#9fb0a2'], pump: ['paint', '#b5484d'], cw: ['paint'], hw: ['paint'], dr: ['satin'], fp: ['paint'], spr: ['brass'], sensor: ['polymer'] });
   return {
     asm, disciplines: disc,
     clash: { a: disc.hvac[0], b: clashPipe.group, marker, resolve },
     anchors: { ahu: V(-0.9, F * floors + 0.45, -0.4), duct: V(1.2, F - 0.16, -0.4), water: V(-1.2, F + 0.1, 0.7), drainage: V(1.5, 0.4, 0.85), fire: V(1.2, 0.3, 0.6), sensors: V(-1.6, 0.5, -0.9), clash: V(0.3, y2 + 0.15, -0.4) },
+  };
+}
+
+/* ---------------------------------- aircraft from a SolidWorks file (private preview) */
+/**
+ * PRIVATE PREVIEW ONLY. The SolidWorks part "Final Wing" (last saved July 2026),
+ * mirrored about its symmetry plane and corrected for a ×10 unit error. Its
+ * proportions do not match the report figures (centre chord about 571 mm against the
+ * report's 890.79 mm body chord), so it is treated as a later iteration and is not
+ * published until Mustafa confirms what it is. The asset lives in public/models/private/,
+ * which is git-ignored and only exists on a private build.
+ */
+export async function loadAircraft(palette: Palette, base = '#b8bcc2'): Promise<WingModel> {
+  const { loadModel, meshesOf } = await import('./assets');
+  const gltf = await loadModel('private/uav-final-wing-july.glb');
+  const asm = new Assembly(palette);
+  const labels: Record<string, string> = { body: 'Central body and fin', 'wing-r': 'Right wing and winglet', 'wing-l': 'Left wing and winglet' };
+  const explode: Record<string, THREE.Vector3> = { body: V(0, 0.22, 0), 'wing-r': V(0.12, 0, 0.5), 'wing-l': V(0.12, 0, -0.5) };
+  const geos = meshesOf(gltf);
+  // flip so the nose points to -x, then place the nose at x = -0.22 like the procedural wing
+  const box = new THREE.Box3();
+  geos.forEach(({ geometry }) => { geometry.rotateY(Math.PI); geometry.computeBoundingBox(); box.union(geometry.boundingBox!); });
+  const dx = -0.22 - box.min.x, dy = -(box.min.y + box.max.y) / 2;
+  const parts = geos.map(({ name, geometry }) => {
+    geometry.translate(dx, dy, 0);
+    if (!geometry.attributes.normal) geometry.computeVertexNormals();
+    const id = name.startsWith('wing-r') ? 'wing-l' : name.startsWith('wing-l') ? 'wing-r' : 'body'; // rotation swaps the sides
+    return asm.add(id, labels[id] ?? id, geometry, { base, finish: 'composite', explode: explode[id], edgeAngle: 34 });
+  });
+  const span = (box.max.z - box.min.z);
+  const half = 0.116;
+  const bases = parts.map((p) => (p.mesh.geometry.attributes.position.array as Float32Array).slice());
+  const rootLe = -0.22;
+  const deform = (bend: number, twist: number, tm = 0) => {
+    parts.forEach((p, i) => {
+      if (p.id === 'body') return;
+      const src = bases[i];
+      const attr = p.mesh.geometry.attributes.position as THREE.BufferAttribute;
+      const a = attr.array as Float32Array;
+      const hs = span / 2 - half;
+      for (let j = 0; j < a.length; j += 3) {
+        const x = src[j], y = src[j + 1], z = src[j + 2];
+        const k = Math.max(0, (Math.abs(z) - half) / hs);
+        const dyB = bend * k * k * (1 + 0.15 * tm * Math.sin(k * Math.PI * 2));
+        const tw = twist * k;
+        const xc = rootLe + 0.25 + k * 0.45; // approximate quarter-chord line of the swept wing
+        const c = Math.cos(tw), s = Math.sin(tw);
+        const lx = x - xc;
+        a[j] = xc + lx * c + y * s;
+        a[j + 1] = -lx * s + y * c + dyB;
+        a[j + 2] = z;
+      }
+      attr.needsUpdate = true;
+      p.mesh.geometry.computeVertexNormals();
+    });
+  };
+  const zt = span / 2;
+  return {
+    asm, deform, span,
+    anchors: {
+      root: V(0.05, 0.04, half + 0.03),
+      tip: V(0.5, 0.06, zt - 0.08),
+      body: V(0.1, 0.07, 0),
+      le: V(0.1, 0.02, 0.7),
+      fin: V(0.58, 0.16, 0),
+    },
   };
 }
