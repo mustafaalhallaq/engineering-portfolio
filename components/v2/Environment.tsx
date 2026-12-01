@@ -133,6 +133,7 @@ export default function Environment(p: EnvironmentProps) {
       c.onSelect?.((part) => { setSelected(part); c.select?.(part?.id ?? null); });
       c.onMoved?.((m) => setMoved(m));
       c.onValue?.((id, v) => setValues((s) => ({ ...s, [id]: v })));
+      c.onStation?.((id) => setStation(id));
       let frame = 0;
       const pts: { id: string; ax: number; ay: number; x: number; y: number; vis: boolean }[] = [];
       c.onFrame(() => {

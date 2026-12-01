@@ -88,7 +88,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     ],
     legend: () => mode === 'field' ? { title: 'Finger displacement', min: '0', max: 'max', note: 'Illustrative bending only. The preliminary ANSYS result, 16.7 mm peak, is shown as an image.' } : null,
     onSelect: env.onSelect, parts: sel.parts, select: sel.select,
-    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying,
+    onFrame: env.onFrame, project: env.project, dispose: env.dispose, captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying, onStation: env.onStation,
   };
   return ctl;
 }

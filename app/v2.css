@@ -46,7 +46,7 @@
 .env-motorsport { --env-bg: #111215; --env-ink: #ece8df; --env-ink-2: #c6c2b9; --env-muted: #8f9196; --env-line: #26282c; --env-line-strong: #55585e; }
 .env-gripper { --env-bg: #ebe7de; --env-ink: #16171a; --env-ink-2: #393b3f; --env-muted: #5c5f65; --env-line: #cfcabf; --env-line-strong: #8e8b83; }
 .env-engine { --env-bg: #e6dfd1; --env-ink: #16171a; --env-ink-2: #393b3f; --env-muted: #5d5a52; --env-line: #cbc2b0; --env-line-strong: #8a8270; }
-.env-bim { --env-bg: #e8ebea; --env-ink: #16171a; --env-ink-2: #393b3f; --env-muted: #5c6063; --env-line: #c9cdcc; --env-line-strong: #868c8e; }
+.env-bim { --env-bg: #0c1a2c; --env-ink: #e3eef9; --env-ink-2: #b7c9dc; --env-muted: #8aa1b8; --env-line: #1d3350; --env-line-strong: #4a6a8e; }
 
 /* Atmospheres: one per environment, drawn in CSS behind the transparent canvas */
 .env::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; }
@@ -67,10 +67,11 @@
   radial-gradient(70% 60% at 62% 50%, #f1ebdf 0%, transparent 70%),
   repeating-linear-gradient(0deg, transparent 0 7px, #16171a06 7px 8px); }
 .env-bim::before { background:
-  linear-gradient(to right, #2e5f8a14 1px, transparent 1px) 0 0 / 96px 96px,
-  linear-gradient(to bottom, #2e5f8a14 1px, transparent 1px) 0 0 / 96px 96px,
-  linear-gradient(to right, #2e5f8a0a 1px, transparent 1px) 0 0 / 24px 24px,
-  linear-gradient(to bottom, #2e5f8a0a 1px, transparent 1px) 0 0 / 24px 24px; }
+  radial-gradient(80% 70% at 35% 50%, #14304f 0%, transparent 70%),
+  linear-gradient(to right, #8fc4ff1c 1px, transparent 1px) 0 0 / 96px 96px,
+  linear-gradient(to bottom, #8fc4ff1c 1px, transparent 1px) 0 0 / 96px 96px,
+  linear-gradient(to right, #8fc4ff0b 1px, transparent 1px) 0 0 / 24px 24px,
+  linear-gradient(to bottom, #8fc4ff0b 1px, transparent 1px) 0 0 / 24px 24px; }
 
 .env-canvas { position: absolute; inset: 0; z-index: 0; outline: none; }
 .env-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; }

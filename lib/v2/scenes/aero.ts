@@ -154,7 +154,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     onFrame: env.onFrame,
     project: env.project,
     dispose: env.dispose,
-    captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying, onValue: env.onValue,
+    captureTouch: env.captureTouch, setInsets: env.setInsets, reset: env.reset, onMoved: env.onMoved, flying: env.flying, onValue: env.onValue, onStation: env.onStation,
   };
   return ctl;
 }

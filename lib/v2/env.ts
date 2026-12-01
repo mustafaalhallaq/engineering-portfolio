@@ -71,6 +71,8 @@ export interface SceneController {
   flying?: () => boolean;
   /** Fired when the scene changes a control's value itself (for example a view that opens the cutaway) */
   onValue?: (fn: (id: string, v: number | string | boolean) => void) => void;
+  /** Fired whenever the camera is sent to a view, including by an action inside the scene */
+  onStation?: (fn: (id: string) => void) => void;
 }
 
 export interface EnvOptions {
@@ -301,9 +303,11 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     const boost = Math.max(0, clear - Math.min(s0.radius, s1.radius)) * Math.min(1, dTheta / 1.2 + Math.abs(s1.phi - s0.phi));
     flight = { s0, s1, tFrom: controls.target.clone(), tTo: tTo.clone(), t: 0, dur, boost };
   };
+  let stationFns: ((id: string) => void)[] = [];
   const goTo = (id: string) => {
     const s = o.stations.find((x) => x.id === id); if (!s) return;
     current = id;
+    stationFns.forEach((f) => f(id));
     setMoved(false);
     const f = framing(id);
     if (stage.reduced) { snap(id); return; }
@@ -404,6 +408,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     onMoved: (fn: (m: boolean) => void) => { movedFns.push(fn); },
     stations: o.stations,
     flying: () => !!flight,
+    onStation: (fn: (id: string) => void) => { stationFns.push(fn); },
     onValue: (fn: (id: string, v: number | string | boolean) => void) => { valueFns.push(fn); },
     /** Sets a control from inside the scene and tells the interface, so toggles never fall out of step */
     emitValue: (id: string, v: number | string | boolean) => { valueFns.forEach((f) => f(id, v)); },
@@ -421,7 +426,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       wakeEvents.forEach((ev) => window.removeEventListener(ev, wake));
       el.removeEventListener('wheel', onWheel);
       controls.dispose();
-      selectFns = []; movedFns = []; valueFns = [];
+      selectFns = []; movedFns = []; valueFns = []; stationFns = [];
       stage.dispose();
     },
   };
