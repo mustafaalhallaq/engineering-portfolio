@@ -257,7 +257,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   const L = stage.lights;
   L.key.color.set(mood.keyCol); L.key.intensity = mood.key;
   L.fill.color.set(mood.fillCol); L.fill.intensity = mood.fill;
-  L.rim.color.set(mood.rimCol); L.rim.intensity = mood.rim;
+  L.rim.color.set(mood.rimCol); L.rim.intensity = mood.rim * (LITE.on ? 0.4 : 1);
   L.hemi.color.set(mood.hemiSky); L.hemi.groundColor.set(mood.hemiGround); L.hemi.intensity = mood.hemi * (LITE.on ? 3 : 1);
   scene.environmentIntensity = mood.env;
   let catcher: THREE.Mesh | null = null, pool: THREE.Mesh | null = null;

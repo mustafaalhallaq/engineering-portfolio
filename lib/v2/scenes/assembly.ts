@@ -207,7 +207,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     const col = (x: string, y: string, c: THREE.Color) => c.set(x).lerp(cb.set(y), k);
     col(a.keyCol, b.keyCol, L.key.color); L.key.intensity = lerp(a.key, b.key);
     col(a.fillCol, b.fillCol, L.fill.color); L.fill.intensity = lerp(a.fill, b.fill);
-    col(a.rimCol, b.rimCol, L.rim.color); L.rim.intensity = lerp(a.rim, b.rim);
+    col(a.rimCol, b.rimCol, L.rim.color); L.rim.intensity = lerp(a.rim, b.rim) * (LITE.on ? 0.4 : 1);
     col(a.hemiSky, b.hemiSky, L.hemi.color); col(a.hemiGround, b.hemiGround, L.hemi.groundColor); L.hemi.intensity = lerp(a.hemi, b.hemi) * (LITE.on ? 3 : 1);
     scene.environmentIntensity = lerp(a.env, b.env);
     return lerp(a.shadow, b.shadow);
