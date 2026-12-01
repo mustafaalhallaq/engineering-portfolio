@@ -373,9 +373,10 @@ export class Stage {
     let next = this.dpr;
     if (avg > 24 && this.dpr > 0.75) next = Math.max(0.75, this.dpr - 0.25);
     else if (avg < 14 && this.dpr < this.maxDpr) next = Math.min(this.maxDpr, this.dpr + 0.25);
-    // Slow frames: first drop post-processing, then the pixel ratio. Never automatically raise to ultra.
-    if (avg > 24 && !this.pinned) {
-      if (this.quality === 'ultra' || this.quality === 'high') { this.slow++; if (this.slow >= 2) { this.slow = 0; this.setQuality('medium'); } return; }
+    // Below about 55 fps on high or ultra, drop post-processing first (it is the largest cost on
+    // integrated GPUs), then the pixel ratio. Never automatically raise to ultra.
+    if (avg > 18 && !this.pinned && (this.quality === 'ultra' || this.quality === 'high')) {
+      this.slow++; if (this.slow >= 2) { this.slow = 0; this.setQuality('medium'); } return;
     } else this.slow = 0;
     if (next !== this.dpr) {
       this.dpr = next;

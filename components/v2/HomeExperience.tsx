@@ -76,7 +76,6 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
       home.style.setProperty('--home-bgc', c.bg);
       home.dataset.tone = c.tone;
       document.documentElement.dataset.homeTone = c.tone;
-      document.body.style.backgroundColor = c.bg; // matches the stage, so contrast checks see the real backdrop
       if (i !== lastActive) { lastActive = i; setActive(i); }
     };
 
@@ -153,7 +152,6 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
       cancelAnimationFrame(raf); clearTimeout(rt); dispose();
       pool.forEach((el) => el.remove());
       delete document.documentElement.dataset.homeTone;
-      document.body.style.backgroundColor = '';
     };
   }, [chapters]);
 

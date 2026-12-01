@@ -562,3 +562,6 @@ html[data-home-tone="oxide"] .home-rail { --chipbg: #a8442a; }
 .env-quality select option { color: #16171a; }
 /* footer links: at least 24 px tall targets */
 .footer-links li a { display: inline-flex; align-items: center; min-height: 26px; }
+/* the page behind the fixed stage follows the chapter tone, so contrast checks see the real backdrop */
+html[data-home-tone="dark"] body { background-color: #0b0e12; }
+html[data-home-tone="oxide"] body { background-color: #a8442a; }

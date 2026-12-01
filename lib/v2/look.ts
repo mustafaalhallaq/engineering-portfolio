@@ -249,6 +249,15 @@ export function exhibitMaterial(o: {
           if (uField > 0.5) drawn = mix(drawn, fieldColour(vS), 0.85);
           col = mix(outgoingLight, drawn, drawK);
         }
+        // the made object keeps a trace of the drawing: pen hatching in its own shadows
+        if (drawK < 0.999) {
+          // how dark this point is relative to its own colour, so dark parts are not hatched all over
+          float lumR = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+          float lumB = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.03);
+          float shadeK = 1.0 - smoothstep(0.12, 0.4, lumR / lumB);
+          float hr = hatchLine(gl_FragCoord.xy / (uSpacing * 1.15), 0.785, 0.14) * shadeK * uHatch * 0.28;
+          col = mix(col, uInk, hr * (1.0 - drawK));
+        }
         float band = uCutOn * (1.0 - smoothstep(0.0, uCutW * 0.6, abs(side)));
         col = mix(col, uCutColour * 1.6, band);
         // a sectioned solid shows its inside faces as a cut face: flat, with 45 degree section hatching
@@ -266,7 +275,7 @@ export function exhibitMaterial(o: {
 
 /** Feature-edge lines that are faint on the made object and full ink on the drawing. */
 export type EdgeMaterial = THREE.LineBasicMaterial & { uniforms: { uRenderAlpha: THREE.IUniform<number>; uDrawLocal: THREE.IUniform<number>; uSecOn: THREE.IUniform<number> } };
-export function edgeMaterial(colour: THREE.ColorRepresentation, opacity = 0.9, renderAlpha = 0.16): EdgeMaterial {
+export function edgeMaterial(colour: THREE.ColorRepresentation, opacity = 0.9, renderAlpha = 0.42): EdgeMaterial {
   const m = new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false }) as EdgeMaterial;
   m.uniforms = { uRenderAlpha: { value: renderAlpha }, uDrawLocal: { value: 0 }, uSecOn: { value: 1 } };
   m.onBeforeCompile = (shader) => {
