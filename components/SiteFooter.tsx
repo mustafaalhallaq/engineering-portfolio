@@ -22,7 +22,7 @@ export default function SiteFooter() {
           </div>
           <nav aria-label="Footer" className="p-4">
             <div className="figure-num">Sheet</div>
-            <ul className="mt-1 space-y-0.5">
+            <ul className="mt-1 footer-links">
               <li><Link href="/projects/">Work</Link></li>
               <li><Link href="/experience/">Experience</Link></li>
               <li><Link href="/about/">About</Link></li>

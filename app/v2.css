@@ -560,3 +560,5 @@ html[data-home-tone="oxide"] .home-rail { --chipbg: #a8442a; }
 .env-quality .mono { font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
 .env-quality select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; padding: 4px 8px; border-radius: 0; }
 .env-quality select option { color: #16171a; }
+/* footer links: at least 24 px tall targets */
+.footer-links li a { display: inline-flex; align-items: center; min-height: 26px; }

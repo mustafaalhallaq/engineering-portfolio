@@ -18,7 +18,9 @@ export default function ThemeToggle() {
     try { localStorage.setItem('theme', next); } catch { /* storage unavailable */ }
     setMode(next);
   }
-  const label = mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  const word = mode === 'dark' ? 'Dark' : mode === 'light' ? 'Light' : 'Theme';
+  // the accessible name starts with the visible word, as speech-input users say what they see
+  const label = `${word}: switch to ${mode === 'dark' ? 'light' : 'dark'} mode`;
   return (
     <button type="button" onClick={toggle} aria-label={label} title={label}
       className="mono inline-flex h-9 items-center gap-2 border border-line px-3 text-ink-2 hover:border-ink hover:text-ink">
@@ -26,7 +28,7 @@ export default function ThemeToggle() {
         <circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" />
         <path d="M7 1 A6 6 0 0 1 7 13 Z" fill="currentColor" />
       </svg>
-      <span className="hidden sm:inline">{mode === 'dark' ? 'Dark' : mode === 'light' ? 'Light' : 'Theme'}</span>
+      <span className="hidden sm:inline">{word}</span>
     </button>
   );
 }
