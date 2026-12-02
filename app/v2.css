@@ -704,3 +704,21 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 .sheet-tx-ticks { position: absolute; top: 72px; left: 0; right: 0; display: flex; justify-content: space-around; font-size: 11px; color: var(--band-muted); opacity: .7; }
 .sheet-tx-ticks span::before { content: ''; display: block; width: 1px; height: 10px; margin: 0 auto 6px; background: currentColor; }
 @media (prefers-reduced-motion: reduce) { .sheet-tx { display: none; } }
+
+/* Short laptop screens (1366x768, 1280x720, 1024x768): the station's result image becomes an
+   "Enlarge" link that opens over the scene, so the text column never runs into the dock. */
+@media (min-width: 700px) and (max-height: 940px) {
+  .env-caption { margin-top: 14px; }
+  .env-result { position: relative; }
+  .env-result-btn { display: inline-flex; width: auto; border: 0; background: none; }
+  .env-result-btn img { display: none; }
+  .env-result-btn > span { position: static; background: none; color: var(--ink); padding: 0; }
+  .env-result figcaption { display: none; }
+  .env-result.open .env-result-btn img { display: block; position: absolute; z-index: 7; top: calc(100% + 8px); left: 0; width: min(30rem, 44vw); height: auto; max-height: 46vh; background: #fff; border: 1px solid var(--ink); box-shadow: 0 18px 40px -24px #0007; }
+}
+@media (min-width: 700px) and (max-height: 800px) {
+  .env-title { font-size: clamp(2rem, 1rem + 2.6vw, 3.6rem); }
+  .env-subtitle { margin-top: 8px; font-size: .88rem; }
+  .env-intro { margin-top: 10px; font-size: .9rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .env-caption { margin-top: 10px; font-size: .84rem; }
+}
