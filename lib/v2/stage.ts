@@ -11,7 +11,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { LOOK, LITE } from './look';
+import { LOOK, LITE, setGround } from './look';
 import { storedQuality, type Quality } from './quality';
 export { storedQuality, storeQuality, type Quality } from './quality';
 
@@ -164,7 +164,8 @@ export class Stage {
   }
 
   /** Fits the key light's shadow camera around a model, so shadows stay sharp at any scale. */
-  fitShadow(centre: THREE.Vector3, radius: number) {
+  fitShadow(centre: THREE.Vector3, radius: number, groundY?: number) {
+    setGround(groundY ?? centre.y - radius * 0.8, radius * 0.9);
     const { key } = this.lights;
     const dir = key.position.clone().sub(key.target.position).normalize();
     key.target.position.copy(centre);
@@ -238,6 +239,7 @@ export class Stage {
   private tierApplied: Quality | null = null;
   private applyTierMaterials() {
     const lean = this.quality === 'medium' || this.quality === 'low';
+    LOOK.uAoK.value = lean ? 1 : 0.35; // high and ultra have screen-space AO as well
     this.scene.traverse((o) => {
       const mats = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
       if (!mats) return;
@@ -247,7 +249,8 @@ export class Stage {
         const ud = p.userData as { full?: { clearcoat: number; sheen: number; anisotropy: number } };
         if (lean) {
           if (!ud.full) ud.full = { clearcoat: p.clearcoat, sheen: p.sheen, anisotropy: p.anisotropy };
-          p.clearcoat = 0; p.sheen = 0; p.anisotropy = 0;
+          // medium keeps the clearcoat lobe (the long highlights on paint and carbon); low drops it
+          p.clearcoat = this.quality === 'medium' ? ud.full.clearcoat : 0; p.sheen = 0; p.anisotropy = 0;
         } else if (ud.full) {
           p.clearcoat = ud.full.clearcoat; p.sheen = ud.full.sheen; p.anisotropy = ud.full.anisotropy;
           delete ud.full;

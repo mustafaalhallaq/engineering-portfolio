@@ -15,6 +15,7 @@ import { buildWing, buildArm, buildGearbox, buildGripper, buildEngine, buildBuil
 import { LOOK, LITE, setCut, clearCut } from '../look';
 import { airflow } from '../airflow';
 import { plate, type Plate } from '../plates';
+import { bakeWhenIdle } from '../bake-ao';
 import { fitPoints, samplePoints, windowShift, type Rect } from '../framing';
 import { contactShadow, dimension, shadowCatcher, lightPool, MOODS, type Dimension } from '../stagecraft';
 
@@ -59,6 +60,9 @@ const GHOST: Record<string, Record<string, number>> = {
   motorsport: { housing: 0.16 },
   engine: { cylinder: 0.32, head: 0.7 },
 };
+
+/** Parts whose geometry is rebuilt while running keep the cheap occlusion only. */
+const noBake = (m: THREE.Mesh) => /^finger/.test((m.userData.part as { id?: string } | undefined)?.id ?? '');
 
 export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const stage = new Stage(host, { fov: 26, onLost });
@@ -315,7 +319,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       setCut(cutN, cutN.dot(c) + THREE.MathUtils.lerp(-R, R, sweep), 1);
       LOOK.uCutW.value = Math.max(0.006, target.radius * 0.012);
       const fi = exhibits.indexOf(target);
-      if (fi !== shadowFor) { shadowFor = fi; stage.fitShadow(c, target.radius); stage.setAoRadius(target.radius * 0.14); }
+      if (fi !== shadowFor) { shadowFor = fi; stage.fitShadow(c, target.radius, target.catcher.position.y); stage.setAoRadius(target.radius * 0.14); }
     } else clearCut();
 
     dustMat.uniforms.uTime.value = t; dustMat.uniforms.uPx.value = stage.pixelRatio;
@@ -382,6 +386,12 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
 
   stage.start();
   build();
+  // baked crevice shading, one exhibit per idle slot, hero first
+  if (!LITE.on) {
+    const queue = exhibits.slice();
+    const next = () => { const e = queue.shift(); if (!e) return; bakeWhenIdle(e.asm.root, () => { stage.invalidate(); next(); }, { skip: noBake }); };
+    next();
+  }
   return {
     stage,
     setProgress: (v: number) => { if (!Number.isFinite(v)) return; progress = THREE.MathUtils.clamp(v, 0, CHAPTERS.length - 1); stage.invalidate(); },

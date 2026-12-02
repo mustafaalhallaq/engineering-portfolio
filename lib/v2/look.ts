@@ -27,7 +27,17 @@ export const LOOK = {
   uSecN: { value: new THREE.Vector3(0, 0, 1) },
   uSecD: { value: 1e6 },
   uTime: { value: 0 },
+  /**
+   * Cheap occlusion for tiers without screen-space AO: the exhibit gets darker towards the
+   * floor it stands on and on faces turned away from the sky. Ground height and fall-off
+   * height in world units; strength 1 on low and medium, a trace on high and ultra.
+   */
+  uAoGround: { value: -1e4 },
+  uAoH: { value: 1 },
+  uAoK: { value: 1 },
 };
+/** Ground height and size of the exhibit in focus, for the occlusion term. */
+export function setGround(y: number, h: number) { LOOK.uAoGround.value = y; LOOK.uAoH.value = Math.max(0.05, h); }
 
 export function setCut(n: THREE.Vector3, d: number, on = 1) {
   LOOK.uCutN.value.copy(n).normalize(); LOOK.uCutD.value = d; LOOK.uCutOn.value = on;
@@ -96,9 +106,17 @@ attribute float scalar;
 varying float vS;
 varying vec3 vWorldP;
 varying vec3 vObjP;
+#ifdef BAKED_AO
+attribute float aAo;
+varying float vAo;
+#endif
 `;
 
 const FRAG_HEAD = /* glsl */ `
+uniform float uAoGround, uAoH, uAoK;
+#ifdef BAKED_AO
+varying float vAo;
+#endif
 uniform vec3 uBase;
 uniform vec3 uPaper;
 uniform vec3 uInk;
@@ -200,11 +218,15 @@ export function exhibitMaterial(o: {
     Object.assign(shader.uniforms, m.uniforms, {
       uDraw: LOOK.uDraw, uCutN: LOOK.uCutN, uCutD: LOOK.uCutD, uCutOn: LOOK.uCutOn, uCutW: LOOK.uCutW,
       uCutColour: LOOK.uCutColour, uSection: LOOK.uSection, uSecN: LOOK.uSecN, uSecD: LOOK.uSecD,
+      uAoGround: LOOK.uAoGround, uAoH: LOOK.uAoH, uAoK: LOOK.uAoK,
     });
     shader.vertexShader = VERT_HEAD + shader.vertexShader.replace(
       '#include <project_vertex>',
       `#include <project_vertex>
       vS = scalar;
+      #ifdef BAKED_AO
+        vAo = aAo;
+      #endif
       vObjP = transformed;
       vec4 wpos = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
@@ -228,6 +250,24 @@ export function exhibitMaterial(o: {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uAccent * uHighlight * 0.55;
         if (uField > 0.5) totalEmissiveRadiance += fieldColour(vS) * 0.22;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        {
+          // occlusion: contact with the floor and faces turned down or away from the sky
+          float hk = smoothstep(0.0, uAoH, vWorldP.y - uAoGround);
+          vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+          float sky = 0.72 + 0.28 * clamp(nW.y * 0.5 + 0.5, 0.0, 1.0);
+          float ao = mix(1.0, mix(0.5, 1.0, hk) * sky, uAoK);
+          #ifdef BAKED_AO
+            // baked crevice shading; on high and ultra screen-space AO adds to it, so it is lighter
+            float bk = mix(1.0, vAo * vAo, 0.55 + 0.45 * uAoK);
+            ao *= bk;
+            reflectedLight.directDiffuse *= mix(1.0, bk, 0.7);
+            reflectedLight.directSpecular *= mix(1.0, bk, 0.5);
+          #endif
+          reflectedLight.indirectDiffuse *= ao;
+          reflectedLight.indirectSpecular *= mix(1.0, ao, 0.6);
+          reflectedLight.directDiffuse *= mix(1.0, mix(0.78, 1.0, hk), uAoK);
+        }`)
       .replace('#include <opaque_fragment>', `
         // ---- technical drawing look, blended by the global amount and the section plane ----
         float side = dot(vWorldP, uCutN) - uCutD;
