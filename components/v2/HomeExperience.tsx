@@ -124,8 +124,9 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
       const seen = new Set<string>();
       list.forEach((l) => {
         let el = pool.get(l.id);
-        if (!el) { el = document.createElement('span'); el.className = 'home-dim mono'; el.textContent = l.text; labelHost.appendChild(el); pool.set(l.id, el); }
-        el.style.transform = `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -50%)`;
+        const cap = l.id.startsWith('plate-');
+        if (!el) { el = document.createElement('span'); el.className = cap ? 'home-plate-cap mono' : 'home-dim mono'; el.textContent = l.text; labelHost.appendChild(el); pool.set(l.id, el); }
+        el.style.transform = cap ? `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translateY(-100%)` : `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -50%)`;
         el.style.opacity = l.o.toFixed(2);
         seen.add(l.id);
       });

@@ -15,6 +15,7 @@ import { PRIVATE_PREVIEW } from '../assets';
 import { buildWing, loadAircraft, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
 import { LOOK, LITE, setCut, clearCut } from '../look';
 import { airflow } from '../airflow';
+import { plate, type Plate } from '../plates';
 import { fitPoints, samplePoints, windowShift, type Rect } from '../framing';
 import { contactShadow, dimension, shadowCatcher, lightPool, MOODS, type Dimension } from '../stagecraft';
 
@@ -140,6 +141,18 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   bd.clash.marker.visible = false;
   add('bim', 6, bd.asm, [0.75, 0.62, 1], -0.55, () => undefined);
 
+  // evidence plates: the project's own figures and solver exports, hung beside each object
+  const PLATES: Record<string, Plate> = {
+    aero: plate({ src: 'morphing-uav-wing/fluent-pressure-pathlines-800', video: 'morphing-uav-wing/fluent-pressure-pathlines.mp4', aspect: 800 / 487, width: 1, caption: 'ANSYS Fluent: pathlines coloured by static pressure, from the report' }),
+    motorsport: plate({ src: 'rc-car/drawing-gearbox-800', aspect: 800 / 583, width: 1, caption: 'Gearbox housing drawing, from the report' }),
+    gripper: plate({ src: 'adaptive-gripper/finger-strain-800', aspect: 800 / 324, width: 1, caption: 'ANSYS: equivalent elastic strain of the TPU finger' }),
+    engine: plate({ src: 'compressed-air-engine/torque-angle-chart-800', aspect: 800 / 398, width: 1, caption: 'Crank torque against crank angle at 2, 4 and 6 bar, from the report' }),
+  };
+  Object.values(PLATES).forEach((pl) => { pl.object.visible = false; scene.add(pl.object); });
+  const mobilePlates = () => stage.width < 700;
+  // the gripper fills its side of the screen, so its plate hangs high on the text side instead
+  const PLATE_AT: Record<string, { x: number; y: number }> = { gripper: { x: 1.0, y: 0.85 }, motorsport: { x: 0.45, y: 0.8 }, engine: { x: 0.62, y: 0.78 }, aero: { x: 0.35, y: 0.45 } };
+
   // the drawing-office floor: a faint sheet grid running under the whole gallery
   const floor = new THREE.GridHelper(SPACING * 9, 9 * 16, base.ink, base.ink);
   const fmat = floor.material as THREE.LineBasicMaterial; fmat.transparent = true; fmat.opacity = 0.05; fmat.depthWrite = false;
@@ -194,6 +207,22 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       // the opening shot is framed tighter so the wing fills its side of the screen
       const d = fitPoints(camera, W, H, world, centre, dir, f, W < 700 ? 6 : 14, c.id === 'intro' && W >= 700 ? 0.9 : 1.04);
       return { pos: centre.clone().addScaledVector(dir, d), look: centre, shift: sh };
+    });
+    // hang each plate behind and to the side of its object, turned to face its station
+    exhibits.forEach((e) => {
+      const pl = PLATES[e.id]; const st = rail[e.at]; if (!pl || !st) return;
+      const c = e.centre.clone(); // already in world space
+      const fwd = c.clone().sub(st.pos).normalize();
+      const right = fwd.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+      const R = e.radius, small = mobilePlates();
+      // on the side away from the text column, set back and raised like a print on the cell wall
+      const fr = frames[e.at] ?? frames[0], away = fr.left >= fr.right ? 1 : -1;
+      const tune = PLATE_AT[e.id] ?? { x: 0.35 * away, y: 0.55 };
+      const at = c.clone().addScaledVector(fwd, R * (small ? 1.6 : 1.5)).addScaledVector(right, small ? 0 : tune.x * R).add(new THREE.Vector3(0, small ? R * 1.1 : R * tune.y, 0));
+      pl.object.position.copy(at);
+      pl.object.scale.setScalar(R * (small ? 1.5 : 0.85));
+      pl.object.lookAt(st.pos);
+      pl.object.updateMatrixWorld(true);
     });
     // Between two stations the camera cranes up and back, like a jib move, instead of
     // sliding straight along the gallery. Mid points sit at odd indices of the curve.
@@ -283,7 +312,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     if (shown <= 1) { target = exhibits.find((e) => e.id === 'aero'); sweep = ease(sm(introDraw, 0.08, 1)); }
     else { const next = Math.min(n - 1, Math.floor(shown) + 1); target = exhibits.find((e) => e.at === next); sweep = shown >= n - 1 ? 1 : sm(k, 0.28, 0.9); if (!target) sweep = 1; }
     if (target) {
-      const c = target.centre.clone().add(target.root.position);
+      const c = target.centre.clone(); c.y += target.root.position.y; // centre is sampled in world space
       const R = target.radius * 1.15;
       setCut(cutN, cutN.dot(c) + THREE.MathUtils.lerp(-R, R, sweep), 1);
       LOOK.uCutW.value = Math.max(0.006, target.radius * 0.012);
@@ -296,7 +325,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     (dustMat.uniforms.uCol.value as THREE.Color).copy(darkSheet ? ca.set('#ffe9d6') : ca.set('#ffffff'));
     dustMat.uniforms.uO.value = darkSheet ? 0.55 : 0.12;
     if (target) {
-      const c = target.centre.clone().add(target.root.position);
+      const c = target.centre.clone(); c.y += target.root.position.y; // centre is sampled in world space
       shaft.position.set(c.x - 0.3, c.y + 3.0, c.z - 0.6); shaft.rotation.z = 0.16;
       shaftMat.uniforms.uO.value = darkSheet ? 0.1 : 0.03;
       (shaftMat.uniforms.uCol.value as THREE.Color).copy(L.key.color);
@@ -330,6 +359,18 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       const pm = e.pool.material as THREE.ShaderMaterial;
       (pm.uniforms.uCol.value as THREE.Color).copy(paper).offsetHSL(0, -0.02, paper.getHSL({ h: 0, s: 0, l: 0 }).l < 0.5 ? 0.07 : 0.04);
       const focus = Math.max(0, 1 - Math.abs(d) * 2.2);
+      const pl = PLATES[e.id];
+      if (pl) {
+        const dp = e.id === 'aero' ? shown - 1 : d;
+        // phones have no free area beside the object, so the plates stay in the project pages there
+        const po = mobilePlates() ? 0 : Math.max(0, 1 - Math.abs(dp) * 2.6) * draw;
+        if (po > 0 || (!mobilePlates() && dp > -1.2 && dp < 1)) pl.load(stage.quality === 'high' || stage.quality === 'ultra');
+        pl.setOpacity(po, ink); pl.setPlaying(po > 0.05 && !stage.reduced);
+        if (po > 0.05) {
+          const p = stage.project(pl.captionAt());
+          if (p) labels.push({ id: `plate-${e.id}`, text: pl.caption, x: p.x, y: p.y, o: po });
+        }
+      }
       e.dims.forEach((dm) => {
         dm.setColour(ink, accent); dm.setOpacity(focus * draw);
         if (focus * draw > 0.02) {
@@ -349,6 +390,6 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     /** Free screen area per chapter, measured by the page from its text layout. */
     setFrames: (f: Rect[]) => { frames = f; build(); },
     onLabels: (fn: (l: HomeLabel[]) => void) => { labelFn = fn; },
-    dispose: () => { labelFn = null; clearCut(); inputEvents.forEach((ev) => window.removeEventListener(ev, onInput)); stage.dispose(); },
+    dispose: () => { labelFn = null; Object.values(PLATES).forEach((pl) => pl.dispose()); clearCut(); inputEvents.forEach((ev) => window.removeEventListener(ev, onInput)); stage.dispose(); },
   };
 }

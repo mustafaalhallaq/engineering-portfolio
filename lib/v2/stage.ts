@@ -161,6 +161,8 @@ export class Stage {
     const sc = key.shadow.camera as THREE.OrthographicCamera;
     const r = radius * 1.4;
     sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = radius * 0.5; sc.far = radius * 9;
+    // bias in proportion to the exhibit, so thin skins (the wing) do not self-shadow in dots
+    key.shadow.normalBias = Math.max(0.02, radius * 0.03); key.shadow.bias = -0.0008;
     sc.updateProjectionMatrix();
     key.shadow.needsUpdate = true;
     this.dirty = true;
