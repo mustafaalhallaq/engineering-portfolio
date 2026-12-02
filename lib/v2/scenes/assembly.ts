@@ -105,7 +105,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   let wingAsm: Assembly;
   if (report) {
     wingAsm = new Assembly(base);
-    wingAsm.add('wing', 'UAV wing and body, report mesh (ANSYS)', report.geometry, { base: '#80868e', finish: 'satin', edgeAngle: 30 });
+    wingAsm.add('wing', 'UAV wing and body, report mesh (ANSYS)', report.geometry, { base: '#80868e', finish: 'satin', edges: report.featureEdges });
   } else wingAsm = buildWing(base, '#80868e').asm;
   const y0 = report ? -0.012 : -0.06;
   // illustrative airflow streaks around the hero wing (labelled on the page; not CFD)

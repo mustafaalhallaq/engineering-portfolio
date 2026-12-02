@@ -56,11 +56,8 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
   let elementLines: THREE.LineSegments | null = null;
   if (fea) {
     asm = new Assembly(palette);
-    skin = asm.add('wing', 'UAV wing and body, report mesh skin (ANSYS)', fea.geometry, { base: '#8a9096', finish: 'satin', edgeAngle: 30 });
-    // edges follow the nodes, so they move with every result
-    skin.edges.geometry.dispose();
-    skin.edges.geometry = fea.featureEdges;
-    (skin as unknown as { edgeCount: number }).edgeCount = fea.featureEdges.index!.count;
+    // edges are indexed on the moving nodes, so they follow every result
+    skin = asm.add('wing', 'UAV wing and body, report mesh skin (ANSYS)', fea.geometry, { base: '#8a9096', finish: 'satin', edges: fea.featureEdges });
     skin.mesh.frustumCulled = false;
     skin.edges.frustumCulled = false;
     const m = skin.material;

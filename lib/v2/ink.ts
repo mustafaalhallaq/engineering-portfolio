@@ -68,13 +68,14 @@ export class Part {
   label: string;
   private edgeCount: number;
 
-  constructor(id: string, label: string, geometry: THREE.BufferGeometry, mat: InkMaterial, opts: { edgeAngle?: number; edgeOpacity?: number } = {}) {
+  constructor(id: string, label: string, geometry: THREE.BufferGeometry, mat: InkMaterial, opts: { edgeAngle?: number; edgeOpacity?: number; edges?: THREE.BufferGeometry } = {}) {
     this.id = id; this.label = label;
     (this as { material: InkMaterial }).material = mat;
     this.mesh = new THREE.Mesh(geometry, mat);
     this.mesh.userData.part = this;
-    const eg = new THREE.EdgesGeometry(geometry, opts.edgeAngle ?? 28);
-    this.edgeCount = eg.attributes.position.count;
+    // a precomputed (indexed) edge set skips the costly EdgesGeometry pass on large meshes
+    const eg = opts.edges ?? new THREE.EdgesGeometry(geometry, opts.edgeAngle ?? 28);
+    this.edgeCount = eg.index ? eg.index.count : eg.attributes.position.count;
     this.edgeMaterial = edgeMaterial(mat.uniforms.uInk.value, opts.edgeOpacity ?? 0.9);
     this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.edges = new THREE.LineSegments(eg, this.edgeMaterial);
@@ -157,8 +158,8 @@ export class Assembly {
     return inkMaterial({ palette: this.palette, base, ...extra });
   }
 
-  add(id: string, label: string, geometry: THREE.BufferGeometry, opts: { base?: string; at?: THREE.Vector3; explode?: THREE.Vector3; parent?: THREE.Object3D; opacity?: number; edgeAngle?: number; hatch?: number; finish?: Finish } = {}) {
-    const part = new Part(id, label, geometry, this.material(opts.base, { opacity: opts.opacity, hatch: opts.hatch, finish: opts.finish }), { edgeAngle: opts.edgeAngle });
+  add(id: string, label: string, geometry: THREE.BufferGeometry, opts: { base?: string; at?: THREE.Vector3; explode?: THREE.Vector3; parent?: THREE.Object3D; opacity?: number; edgeAngle?: number; hatch?: number; finish?: Finish; edges?: THREE.BufferGeometry } = {}) {
+    const part = new Part(id, label, geometry, this.material(opts.base, { opacity: opts.opacity, hatch: opts.hatch, finish: opts.finish }), { edgeAngle: opts.edgeAngle, edges: opts.edges });
     if (opts.at) { part.rest.copy(opts.at); part.group.position.copy(opts.at); }
     if (opts.explode) part.explode.copy(opts.explode);
     (opts.parent ?? this.root).add(part.group);
