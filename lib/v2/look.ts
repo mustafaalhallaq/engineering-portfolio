@@ -60,7 +60,7 @@ const FINISH: Record<Finish, Partial<THREE.MeshPhysicalMaterialParameters> & { m
   tpu: { rough: 0.7, sheen: 0.8, sheenRoughness: 0.45 },
   rubber: { rough: 0.9 },
   composite: { rough: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.2 },
-  carbon: { rough: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, anisotropy: 0.6 },
+  carbon: { rough: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 }, // no anisotropy: generated meshes have no tangents, which made it render white
   glass: { rough: 0.05, transmission: 0.0, transparent: true },
   pcb: { rough: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.3 },
   concrete: { rough: 0.85 },

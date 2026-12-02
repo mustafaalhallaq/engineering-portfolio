@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three';
 import { Assembly, Palette } from './ink';
-import { loftAirfoil, sectionPoint, type LoftSection, gearGeometry, rod, roundedBox, lathe, pipe, duct, finger, mergeGeometries } from './geometry';
+import { loftAirfoil, sectionPoint, type LoftSection, tyreGeometry, rimGeometry, gearGeometry, rod, roundedBox, lathe, pipe, duct, finger, mergeGeometries } from './geometry';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -221,14 +221,15 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
   const wheels: THREE.Object3D[] = [];
   let body: THREE.Object3D | undefined, chassis: THREE.Object3D | undefined;
   if (withCar) {
-    const wheelGeo = () => {
-      const g = lathe([[5, -13], [27, -13], [32.5, -10], [32.5, 10], [27, 13], [5, 13]], 36);
-      g.rotateX(Math.PI / 2); g.scale(mm, mm, mm); return g;
-    };
+    // 65 mm wheels (published); tyre width, tread and the five-spoke rim are illustrative
+    const tyreGeo = () => { const g = tyreGeometry(32.5, 26, 10, 30); g.scale(mm, mm, mm); return g; };
+    const rimGeo = (side: number) => { const g = rimGeometry(22.8, 22, 5); if (side < 0) g.rotateY(Math.PI); g.scale(mm, mm, mm); return g; };
     const trackHalf = 0.62, wb = 1.9;
     const pts: [number, number, string][] = [[xC * mm, trackHalf, 'rl'], [xC * mm, -trackHalf, 'rr'], [xC * mm - wb, trackHalf, 'fl'], [xC * mm - wb, -trackHalf, 'fr']];
     pts.forEach(([x, z, id]) => {
-      const pt = asm.add(`wheel-${id}`, 'Wheel, 65 mm diameter', wheelGeo(), { at: V(x, C.y * mm, z), explode: V(0, 0, z > 0 ? 0.6 : -0.6), base: '#2b2d31' });
+      const pt = asm.add(`wheel-${id}`, 'Wheel, 65 mm diameter', tyreGeo(), { at: V(x, C.y * mm, z), explode: V(0, 0, z > 0 ? 0.6 : -0.6), base: '#2b2d31', edgeAngle: 50 });
+      const rim = asm.add(`rim-${id}`, 'Wheel rim (illustrative)', rimGeo(z > 0 ? 1 : -1), { at: V(x, C.y * mm, z), explode: V(0, 0, 0), base: '#b9bdc2' });
+      pt.group.add(rim.group); rim.rest.set(0, 0, 0); rim.group.position.set(0, 0, 0);
       wheels.push(pt.group);
     });
     const plate = roundedBox(2.6, 0.04, 1.0, 0.08);
@@ -242,12 +243,18 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     body = b.group;
     // Rear wing, as on the team's published prototype images; shape and size illustrative.
     const wingGeo = (() => {
-      const parts: THREE.BufferGeometry[] = [];
-      const plank = new THREE.BoxGeometry(0.3, 0.028, 1.12); plank.rotateZ(-0.12); plank.translate(0, 0.2, 0); parts.push(plank);
-      const flap = new THREE.BoxGeometry(0.14, 0.02, 1.12); flap.rotateZ(-0.42); flap.translate(0.17, 0.235, 0); parts.push(flap);
-      [-0.57, 0.57].forEach((z) => { const ep = new THREE.BoxGeometry(0.38, 0.2, 0.016); ep.translate(0.04, 0.2, z); parts.push(ep); });
-      [-0.2, 0.2].forEach((z) => { const st = new THREE.BoxGeometry(0.05, 0.22, 0.02); st.translate(0, 0.08, z); parts.push(st); });
-      return mergeGeometries(parts.map((g) => g.toNonIndexed()))!;
+      // inverted cambered main plane and flap (downforce), lofted across the span, plus endplates
+      const plane = (chord: number, x: number, y: number, tw: number) => {
+        const g = loftAirfoil('6412', Array.from({ length: 9 }, (_, i) => ({ z: -0.56 + (1.12 * i) / 8, chord, x: 0, y: 0, twist: 0 })), 48);
+        g.scale(1, -1, 1); g.rotateZ(-tw); g.translate(x, y, 0); return g.toNonIndexed();
+      };
+      const parts: THREE.BufferGeometry[] = [plane(0.3, -0.12, 0.2, 0.1), plane(0.15, 0.13, 0.25, 0.42)];
+      [-0.575, 0.575].forEach((z) => {
+        const sh = new THREE.Shape(); sh.moveTo(-0.18, 0.08); sh.lineTo(0.22, 0.1); sh.quadraticCurveTo(0.27, 0.2, 0.22, 0.32); sh.lineTo(-0.14, 0.27); sh.quadraticCurveTo(-0.2, 0.18, -0.18, 0.08);
+        const ep = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1 }); ep.translate(0, 0, z - 0.006); parts.push(ep.toNonIndexed());
+      });
+      [-0.2, 0.2].forEach((z) => { const st = roundedBox(0.06, 0.2, 0.018, 0.008); st.translate(0, 0.09, z); parts.push(st.index ? st.toNonIndexed() : st); });
+      return mergeGeometries(parts)!;
     })();
     const rw = asm.add('body-wing', 'Rear wing (illustrative)', wingGeo, { at: V(xC * mm + 0.28, 0.02, 0), explode: V(0.2, 1.5, 0), base: '#2b2d31' });
     b.group.add(rw.group); rw.rest.sub(b.rest); rw.group.position.copy(rw.rest);
@@ -261,7 +268,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     wheels.forEach((wh) => { wh.rotation.z = rC; });
   };
   turn(0);
-  asm.finishes({ '*': ['pla'], pinion: ['pla'], gear: ['pla', '#e9e6de'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], chassis: ['pla', '#45484d'], body: ['paint'], 'body-wing': ['carbon', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
+  asm.finishes({ '*': ['pla'], pinion: ['pla'], gear: ['pla', '#e9e6de'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], rim: ['anodised', '#b9bdc2'], chassis: ['pla', '#45484d'], body: ['paint'], 'body-wing': ['carbon', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
   return {
     asm, turn, housing: housing.group, wheels, body, chassis,
     gears: { a: p1.group, b: g1.group, c: g2.group },

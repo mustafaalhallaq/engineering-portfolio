@@ -254,3 +254,66 @@ export function finger(height: number, base: number, depth: number, ribs: number
   g.computeVertexNormals();
   return g;
 }
+
+/**
+ * Tyre: a rounded-shoulder carcass with a block tread pattern, built as a revolved
+ * grid whose outer radius is modulated by the tread. Axis along z, centred at the origin.
+ *  R outer radius, w width, wall sidewall height, n tread blocks around.
+ */
+export function tyreGeometry(R: number, w: number, wall: number, n = 36, depth = 0.06): THREE.BufferGeometry {
+  const ring = 34, seg = n * 8;
+  const pos: number[] = [], idx: number[] = [];
+  const rIn = R - wall;
+  // profile around the cross-section: inner bead -> sidewall -> shoulder -> tread -> back
+  const prof: [number, number, number][] = []; // [r, z, treadWeight]
+  for (let i = 0; i <= ring; i++) {
+    const a = (i / ring) * Math.PI * 2;
+    // superellipse cross-section, flatter on the tread
+    const c = Math.cos(a), s = Math.sin(a);
+    const pr = Math.sign(c) * Math.pow(Math.abs(c), 0.45), pz = Math.sign(s) * Math.pow(Math.abs(s), 0.35);
+    const r = rIn + (wall / 2) * (1 + pr), z = (w / 2) * pz;
+    prof.push([r, z, Math.max(0, pr) > 0.92 ? 1 : 0]);
+  }
+  for (let j = 0; j <= seg; j++) {
+    const th = (j / seg) * Math.PI * 2;
+    const block = (Math.floor((j / seg) * n * 2) % 2 === 0) ? 1 : 0;
+    for (let i = 0; i <= ring; i++) {
+      const [r, z, tw] = prof[i];
+      // staggered blocks: alternate halves of the tread are offset by half a pitch
+      const half = z > 0 ? block : 1 - block;
+      const groove = Math.abs(z) < w * 0.05 ? 1 : 0; // central groove
+      const rr = r - tw * depth * wall * (1 - half * (1 - groove));
+      pos.push(rr * Math.cos(th), rr * Math.sin(th), z);
+    }
+  }
+  for (let j = 0; j < seg; j++) for (let i = 0; i < ring; i++) {
+    const a = j * (ring + 1) + i, b = a + 1, c = a + ring + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+/** Spoked rim: an extruded disc with n spoke windows, a lip and a hub boss. Axis along z. */
+export function rimGeometry(R: number, w: number, n = 5, hub = 0.22): THREE.BufferGeometry {
+  const shape = new THREE.Shape(); shape.absarc(0, 0, R, 0, Math.PI * 2, false);
+  for (let k = 0; k < n; k++) {
+    const a0 = (k / n) * Math.PI * 2 + 0.18, a1 = ((k + 1) / n) * Math.PI * 2 - 0.18;
+    const hole = new THREE.Path();
+    const ri = R * (hub + 0.12), ro = R * 0.8;
+    hole.absarc(0, 0, ro, a0 + 0.05, a1 - 0.05, false);
+    hole.absarc(0, 0, ri, a1 - 0.25, a0 + 0.25, true);
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+  const face = new THREE.ExtrudeGeometry(shape, { depth: w * 0.18, bevelEnabled: true, bevelThickness: w * 0.04, bevelSize: R * 0.025, bevelSegments: 2, curveSegments: 40 });
+  face.translate(0, 0, w * 0.12);
+  const barrel = new THREE.CylinderGeometry(R * 0.98, R * 0.98, w * 0.9, 48, 1, true); barrel.rotateX(Math.PI / 2);
+  const lip = new THREE.TorusGeometry(R * 0.99, w * 0.05, 8, 48); lip.translate(0, 0, w * 0.45);
+  const lip2 = lip.clone(); lip2.translate(0, 0, -w * 0.9);
+  const boss = new THREE.CylinderGeometry(R * hub, R * hub * 1.05, w * 0.5, 24); boss.rotateX(Math.PI / 2); boss.translate(0, 0, w * 0.25);
+  const nut = new THREE.CylinderGeometry(R * hub * 0.45, R * hub * 0.45, w * 0.16, 6); nut.rotateX(Math.PI / 2); nut.translate(0, 0, w * 0.55);
+  return mergeGeometries([face, barrel, lip, lip2, boss, nut].map((g) => g.index ? g.toNonIndexed() : g))!;
+}
