@@ -97,7 +97,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const flows = new THREE.Group(); flows.add(air.object);
   wing.asm.root.add(flows);
   add('aero', 1, wing.asm, [-0.32, 0.36, 1], -0.35, (t, f) => {
-    air.setOpacity(Math.max(0, 1 - Math.abs(f - 1) * 1.4)); air.setTime(stage.reduced ? 0 : t);
+    air.setOpacity(f <= 1 ? 1 : Math.max(0, 1 - (f - 1) * 1.4)); air.setTime(stage.reduced ? 0 : t);
     wing.asm.root.rotation.y = -0.35 + Math.sin(t * 0.25) * 0.05;
   }, [
     dimension(new THREE.Vector3(0, -0.06, 0.07), new THREE.Vector3(0.4454, -0.06, 0.07), 'root', 'Root chord 445.40 mm', new THREE.Vector3(0, -1, 0)),
@@ -146,11 +146,35 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   floor.position.set(SPACING * 3.5, -0.9, 0);
   scene.add(floor);
 
+  /* ---- atmosphere: dust motes drifting through the light and a soft overhead shaft ---- */
+  const dustN = stage.quality === 'low' ? 0 : 700;
+  const dustGeo = new THREE.BufferGeometry();
+  const dp = new Float32Array(dustN * 3); for (let i = 0; i < dustN; i++) { dp[i * 3] = (Math.random() - 0.2) * SPACING * 8; dp[i * 3 + 1] = Math.random() * 4 - 1; dp[i * 3 + 2] = (Math.random() - 0.5) * 6; }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+  const dustMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uCol: { value: new THREE.Color('#ffffff') }, uO: { value: 0.5 }, uPx: { value: stage.pixelRatio } },
+    vertexShader: `uniform float uTime, uPx; varying float vA; void main(){ vec3 p = position; float s = fract(sin(dot(p.xz, vec2(12.9, 78.2))) * 437.5);
+      p.y += sin(uTime * 0.13 + s * 6.28) * 0.18; p.x += sin(uTime * 0.07 + s * 3.1) * 0.25;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z;
+      gl_PointSize = uPx * (1.2 + 2.4 * s) * clamp(6.0 / d, 0.4, 3.0); vA = (0.25 + 0.75 * s) * smoothstep(0.6, 2.5, d) * (1.0 - smoothstep(9.0, 16.0, d)); }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uO; varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(c)); gl_FragColor = vec4(uCol, a * vA * uO); }`,
+  });
+  const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; if (dustN) scene.add(dust);
+  const shaftMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uCol: { value: new THREE.Color('#ffffff') }, uO: { value: 0.12 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 uCol; uniform float uO; varying vec2 vUv; void main(){ float edge = sin(vUv.x * 3.14159); float fall = pow(vUv.y, 1.6); gl_FragColor = vec4(uCol, edge * edge * fall * uO); }',
+  });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.6, 6, 40, 1, true), shaftMat);
+  shaft.visible = stage.quality !== 'low'; scene.add(shaft);
+
   /* ---- framing: one camera station per chapter, fitted to that chapter's free area ---- */
   let frames: Rect[] = CHAPTERS.map(() => ({ top: 80, right: 40, bottom: 60, left: 520 }));
   let rail: { pos: THREE.Vector3; look: THREE.Vector3; shift: { x: number; y: number } }[] = [];
   let posCurve: THREE.CatmullRomCurve3 | null = null, lookCurve: THREE.CatmullRomCurve3 | null = null;
-  const heroDir = new THREE.Vector3(0.18, 0.62, 1).normalize();
+  const heroDir = new THREE.Vector3(0.28, 0.5, 1).normalize();
 
   const build = () => {
     const W = stage.width, H = stage.height;
@@ -167,11 +191,24 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       const world = e.points; // sampled in world space at rest
       const centre = e.centre;
       stage.setShift(sh.x, sh.y);
-      const d = fitPoints(camera, W, H, world, centre, dir, f, W < 700 ? 6 : 14, 1.04);
+      // the opening shot is framed tighter so the wing fills its side of the screen
+      const d = fitPoints(camera, W, H, world, centre, dir, f, W < 700 ? 6 : 14, c.id === 'intro' && W >= 700 ? 0.9 : 1.04);
       return { pos: centre.clone().addScaledVector(dir, d), look: centre, shift: sh };
     });
-    posCurve = new THREE.CatmullRomCurve3(rail.map((r) => r.pos), false, 'centripetal');
-    lookCurve = new THREE.CatmullRomCurve3(rail.map((r) => r.look), false, 'centripetal');
+    // Between two stations the camera cranes up and back, like a jib move, instead of
+    // sliding straight along the gallery. Mid points sit at odd indices of the curve.
+    const pos: THREE.Vector3[] = [], look: THREE.Vector3[] = [];
+    rail.forEach((r, i) => {
+      pos.push(r.pos); look.push(r.look);
+      const nx = rail[i + 1]; if (!nx) return;
+      const mid = r.pos.clone().lerp(nx.pos, 0.5);
+      const away = mid.clone().sub(r.look.clone().lerp(nx.look, 0.5)).setY(0).normalize();
+      const lift = i === 0 ? 0.25 : Math.min(2.2, r.pos.distanceTo(nx.pos) * 0.16);
+      pos.push(mid.add(new THREE.Vector3(0, lift, 0)).addScaledVector(away, lift * 0.8));
+      look.push(r.look.clone().lerp(nx.look, 0.5));
+    });
+    posCurve = new THREE.CatmullRomCurve3(pos, false, 'centripetal');
+    lookCurve = new THREE.CatmullRomCurve3(look, false, 'centripetal');
     stage.invalidate();
   };
   stage.onResize(build);
@@ -223,6 +260,12 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     const s0 = rail[i0].shift, s1 = rail[i0 + 1].shift;
     stage.setShift(Math.round(s0.x + (s1.x - s0.x) * k), Math.round(s0.y + (s1.y - s0.y) * k));
     camera.position.copy(posCurve.getPoint(u)).add(offset.set(stage.pointer.x * 0.12, stage.pointer.y * 0.08, 0));
+    // opening shot: the camera starts wide and low and settles in as the drawing resolves
+    if (shown < 1 && !stage.reduced) {
+      const k0 = 1 - ease(Math.min(1, introDraw)), w = (1 - shown) * k0;
+      const lk = lookCurve.getPoint(u);
+      camera.position.sub(lk).applyAxisAngle(new THREE.Vector3(0, 1, 0), w * 0.55).multiplyScalar(1 + w * 0.35).add(lk).add(offset.set(0, -w * 0.4, 0));
+    }
     camera.lookAt(lookCurve.getPoint(u));
 
     // colour and light of the environment we are in, blended between neighbours
@@ -235,7 +278,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     const shadowO = mixMood(MOODS[CHAPTERS[i0].palette] ?? MOODS.bone, MOODS[CHAPTERS[i0 + 1].palette] ?? MOODS.bone, kc);
 
     // section plane position: sweeps through the next exhibit as the camera arrives
-    introDraw = Math.min(1, introDraw + dt * 0.55);
+    introDraw = Math.min(1, introDraw + dt * 0.32);
     let target: Exhibit | undefined, sweep = 1;
     if (shown <= 1) { target = exhibits.find((e) => e.id === 'aero'); sweep = ease(sm(introDraw, 0.08, 1)); }
     else { const next = Math.min(n - 1, Math.floor(shown) + 1); target = exhibits.find((e) => e.at === next); sweep = shown >= n - 1 ? 1 : sm(k, 0.28, 0.9); if (!target) sweep = 1; }
@@ -247,6 +290,17 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       const fi = exhibits.indexOf(target);
       if (fi !== shadowFor) { shadowFor = fi; stage.fitShadow(c, target.radius); stage.setAoRadius(target.radius * 0.14); }
     } else clearCut();
+
+    dustMat.uniforms.uTime.value = t; dustMat.uniforms.uPx.value = stage.pixelRatio;
+    const darkSheet = paper.getHSL({ h: 0, s: 0, l: 0 }).l < 0.4;
+    (dustMat.uniforms.uCol.value as THREE.Color).copy(darkSheet ? ca.set('#ffe9d6') : ca.set('#ffffff'));
+    dustMat.uniforms.uO.value = darkSheet ? 0.55 : 0.12;
+    if (target) {
+      const c = target.centre.clone().add(target.root.position);
+      shaft.position.set(c.x - 0.3, c.y + 3.0, c.z - 0.6); shaft.rotation.z = 0.16;
+      shaftMat.uniforms.uO.value = darkSheet ? 0.1 : 0.03;
+      (shaftMat.uniforms.uCol.value as THREE.Color).copy(L.key.color);
+    }
 
     labels.length = 0;
     exhibits.forEach((e) => {

@@ -63,6 +63,15 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
   const [active, setActive] = useState(0);
 
   useEffect(() => {
+    // Chapter copy arrives like film titles: each line rises in, staggered, when its chapter
+    // enters. Content is fully visible without JavaScript or with reduced motion.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const root = document.documentElement; root.dataset.reveal = '1';
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) e.target.classList.add('in-view'); }), { threshold: 0.18 });
+    document.querySelectorAll('.chapter').forEach((el) => { const r = el.getBoundingClientRect(); if (r.top < innerHeight * 0.9) el.classList.add('in-view'); io.observe(el); });
+    return () => { io.disconnect(); delete root.dataset.reveal; };
+  }, []);
+  useEffect(() => {
     const host = stageRef.current!, home = homeRef.current!, labelHost = labelsRef.current!;
     let dispose = () => {};
     let setProgress: (v: number) => void = () => {};
