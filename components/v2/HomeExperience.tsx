@@ -10,6 +10,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { HomeLabel } from '@/lib/v2/scenes/assembly';
+import { withBase } from '@/lib/media';
+
+/** Chapters with a captured poster frame (scripts/capture-posters.mjs). The title sheet has its own SVG drawing. */
+const POSTERS = new Set(['aero', 'rover', 'motorsport', 'gripper', 'engine', 'bim']);
 
 export interface ChapterContent {
   id: string;
@@ -170,7 +174,18 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
   const rail = chapters.filter((c) => c.label);
   return (
     <>
-      <div ref={stageRef} className="home-stage grain" aria-hidden="true" style={{ ['--home-bg' as string]: chapters[0]?.bg }}><div ref={labelsRef} className="home-labels" /></div>
+      <div ref={stageRef} className="home-stage grain" aria-hidden="true" style={{ ['--home-bg' as string]: chapters[0]?.bg }}>
+        {/* poster frames: a still of each exhibit, shown while the live scene loads, so a chapter is never empty */}
+        <div className="home-posters">
+          {chapters.map((c, i) => POSTERS.has(c.id) && (
+            <picture key={c.id} data-on={active === i || undefined}>
+              <source media="(max-width: 699px)" srcSet={withBase(`/media/home/posters/${c.id}-m.webp`)} />
+              <img src={withBase(`/media/home/posters/${c.id}-d.webp`)} alt="" decoding="async" fetchPriority={i <= 1 ? 'high' : 'low'} />
+            </picture>
+          ))}
+        </div>
+        <div ref={labelsRef} className="home-labels" />
+      </div>
       <nav className="home-rail" aria-label="Chapters">
         <ol>
           {rail.map((c) => {

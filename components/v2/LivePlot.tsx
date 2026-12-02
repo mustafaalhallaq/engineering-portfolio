@@ -41,6 +41,9 @@ export default function LivePlot({ plot }: { plot: Plot }) {
           <polyline key={s.label} fill="none" stroke={COLS[i % COLS.length]} strokeWidth={1.6} strokeDasharray={s.dashed ? '4 3' : undefined}
             points={s.points.filter((p) => Number.isFinite(p[1])).map((p) => `${sx(Math.min(x.max, Math.max(x.min, p[0]))).toFixed(1)},${sy(Math.min(y.max, Math.max(y.min, p[1]))).toFixed(1)}`).join(' ')} />
         ))}
+        {plot.series.map((s, i) => s.dots && s.points.filter((p) => Number.isFinite(p[1])).map((p, k) => (
+          <circle key={`${s.label}-${k}`} cx={sx(p[0])} cy={sy(Math.min(y.max, Math.max(y.min, p[1])))} r={2.6} fill={COLS[i % COLS.length]} />
+        )))}
         {plot.cursor !== undefined && <line x1={sx(plot.cursor)} x2={sx(plot.cursor)} y1={T} y2={H - B} className="env-plot-cursor" />}
         <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle" className="env-plot-lab">{x.label}{x.unit ? ` (${x.unit})` : ''}</text>
         <text x={10} y={(T + H - B) / 2} textAnchor="middle" className="env-plot-lab" transform={`rotate(-90 10 ${(T + H - B) / 2})`}>{y.label}{y.unit ? ` (${y.unit})` : ''}</text>

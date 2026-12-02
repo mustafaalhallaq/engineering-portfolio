@@ -4,7 +4,7 @@
  *
  * Two levels of interaction share one canvas:
  *  - Explore: camera views, a few visual tools and the numbered markers on the model.
- *  - Technical: a drawer with every parameter, live values and the part list.
+ *  - Laboratory: a drawer with every parameter, live values and the part list.
  *
  * The overlay measures what it covers and tells the scene, which frames the model in
  * the space that is left, so text and controls never sit on top of the subject.

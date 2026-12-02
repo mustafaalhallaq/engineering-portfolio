@@ -277,6 +277,48 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       if (geometry === 'report') { sectionOn = id === 'section'; env.emitValue('section', sectionOn); }
       apply();
     },
+    // plots of the solver's own numbers: nothing here is fitted, interpolated or invented
+    plot: () => {
+      if (!fea || geometry !== 'report') return null;
+      const nice = (v: number) => { const e = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / e) * e; };
+      if (result === 'modal' && freqs.length) {
+        const top = nice(Math.max(...freqs) * 1.05);
+        return {
+          title: 'Natural frequency by mode (ANSYS Modal)',
+          x: { label: 'Mode', min: 0.5, max: freqs.length + 0.5, ticks: freqs.map((_, i) => i + 1) },
+          y: { label: 'Frequency', unit: 'Hz', min: 0, max: top, ticks: [0, top / 4, top / 2, (3 * top) / 4, top].map((v) => Math.round(v)) },
+          series: [{ label: 'Solved modes', points: freqs.map((f, i) => [i + 1, f] as [number, number]), dots: true }],
+          cursor: modeN,
+          note: 'Modes arrive in near-equal pairs because the model is the full, symmetric wing. Points are the solver values; the line only joins them.',
+        };
+      }
+      if (result === 'harmonic' && harmF.length) {
+        const pk = harmF.map((f, i) => [f, range(harmAmp(i))[1] * 1000] as [number, number]);
+        const top = nice(Math.max(...pk.map((p) => p[1])) * 1.1);
+        return {
+          title: 'Peak displacement amplitude by excitation frequency (ANSYS Harmonic)',
+          x: { label: 'Excitation', unit: 'Hz', min: 0, max: 320, ticks: [0, 50, 100, 150, 200, 250, 300] },
+          y: { label: 'Peak amplitude', unit: 'mm', min: 0, max: top, ticks: [0, top / 2, top] },
+          series: [{ label: 'Six solved steps', points: pk, dashed: true, dots: true }],
+          bands: freqs.filter((f, i) => f <= 320 && (i === 0 || Math.abs(f - freqs[i - 1]) > 1)).map((f, k) => ({ from: f - 1.5, to: f + 1.5, label: k === 0 ? 'natural frequencies' : '' })),
+          cursor: harmF[harmI],
+          note: 'Peak over the exported skin nodes, taken from the solver results at each of the six solved frequencies. The study did not solve between them, so the dashed line is not a response curve. Narrow bands mark the natural frequencies.',
+        };
+      }
+      if (result === 'buckling' && buck.length) {
+        const v = buck.map((b, i) => [i + 1, Math.abs(b) / 1000] as [number, number]);
+        const top = nice(Math.max(...v.map((p) => p[1])) * 1.05);
+        return {
+          title: 'Buckling load multiplier by mode (ANSYS Eigenvalue Buckling)',
+          x: { label: 'Mode', min: 0.5, max: buck.length + 0.5, ticks: buck.map((_, i) => i + 1) },
+          y: { label: 'Multiplier, absolute', unit: '× 1000', min: 0, max: top, ticks: [0, top / 2, top].map((x) => Math.round(x)) },
+          series: [{ label: 'Solved modes', points: v, dots: true }],
+          cursor: buckN,
+          note: 'All five multipliers are negative in the solver output: buckling would need the applied load reversed and scaled by tens of thousands. Plotted here as absolute values.',
+        };
+      }
+      return null;
+    },
     readout: () => {
       const r: [string, string][] = [];
       if (geometry === 'july') {

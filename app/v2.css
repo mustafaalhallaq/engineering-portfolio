@@ -296,6 +296,13 @@
 /* ---------------- Home: the drawing office ---------------- */
 .home-stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--home-bg, #ebe7de); transition: background-color .8s var(--ease-io); }
 .home-stage canvas { pointer-events: none; }
+/* poster frames sit over the canvas until the live scene is ready, then dissolve into it */
+.home-posters { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity .9s var(--ease-io), visibility 0s .9s; }
+.home-posters picture { position: absolute; inset: 0; opacity: 0; transition: opacity .6s var(--ease-io); }
+.home-posters picture[data-on] { opacity: 1; }
+.home-posters img { width: 100%; height: 100%; object-fit: cover; }
+.home-stage:has(+ .home-rail + .home.has-stage) .home-posters, .home-stage:has(+ .home-rail + .home.no-webgl) .home-posters { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .home-posters, .home-posters picture { transition: none; } }
 .home-labels { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
 .home-dim { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: .7rem; letter-spacing: .02em; color: var(--home-ink, #16171a); background: color-mix(in srgb, var(--home-bg, #ebe7de) 85%, transparent); padding: 1px 6px; will-change: transform, opacity; transition: color .6s; }
 .home-stage:has(+ .home-rail + .home[data-tone="dark"]) .home-dim { color: #e9e5db; }

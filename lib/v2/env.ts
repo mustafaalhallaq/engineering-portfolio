@@ -55,7 +55,7 @@ export interface Plot {
   title: string;
   x: { label: string; unit?: string; min: number; max: number; ticks?: number[] };
   y: { label: string; unit?: string; min: number; max: number; ticks?: number[] };
-  series: { label: string; points: [number, number][]; dashed?: boolean }[];
+  series: { label: string; points: [number, number][]; dashed?: boolean; /** Mark each point: used where the points are solver values and the line only joins them */ dots?: boolean }[];
   /** A vertical cursor at this x, for the current state (crank angle, time) */
   cursor?: number;
   /** Shaded spans along x, such as valve-open periods */

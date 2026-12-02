@@ -11,7 +11,8 @@
 import * as THREE from 'three';
 import { Stage } from '../stage';
 import { PALETTES, Assembly } from '../ink';
-import { buildWing, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
+import { buildArmV4 } from '../arm-v4';
+import { buildWing, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
 import { LOOK, LITE, setCut, clearCut } from '../look';
 import { loadFea, ReportWing } from '../fea';
 import { airflow } from '../airflow';
@@ -124,7 +125,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   ]);
 
   // 2 robotic arm (illustrative proportions)
-  const arm = buildArm(base);
+  const arm = buildArmV4(base, { deck: true });
   arm.setJoints([0.5, -0.5, -1.2, -0.5, 0, 0.5]);
   // a sample pick-and-place loop solved with the arm's own inverse kinematics (illustrative)
   const rockGeo = new THREE.DodecahedronGeometry(0.075, 1);
