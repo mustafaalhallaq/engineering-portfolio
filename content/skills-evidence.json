@@ -1,0 +1,64 @@
+{
+  "intro": "Where each skill on my CV can be seen on this site. There are no proficiency scores: each line points to the work, or says plainly when the only evidence is a course or certificate.",
+  "kinds": {
+    "project": "Project",
+    "role": "Work",
+    "course": "Course",
+    "certificate": "Certificate"
+  },
+  "skills": [
+    { "skill": "ANSYS Fluent", "evidence": [
+      { "kind": "project", "href": "/projects/morphing-uav-wing/", "label": "Morphing UAV wing", "note": "steady RANS solution of the flying-wing configuration; its surface pressure became the structural load" },
+      { "kind": "certificate", "label": "Ansys Innovation Course", "note": "External Aerodynamics of an FSAE Car" }
+    ] },
+    { "skill": "ANSYS Mechanical", "evidence": [
+      { "kind": "project", "href": "/projects/morphing-uav-wing/", "label": "Morphing UAV wing", "note": "static, modal, harmonic and buckling analyses on the imported Fluent pressure" },
+      { "kind": "project", "href": "/projects/adaptive-gripper/", "label": "Adaptive gripper", "note": "preliminary deformation study of the TPU finger" }
+    ] },
+    { "skill": "Abaqus", "evidence": [
+      { "kind": "course", "label": "Montanuniversität Leoben exchange", "note": "Computational Engineering course" }
+    ] },
+    { "skill": "SolidWorks Simulation", "evidence": [
+      { "kind": "project", "href": "/projects/adaptive-gripper/", "label": "Adaptive gripper", "note": "topology study that guided the mounting part redesign, 5.99 g to 4.55 g" },
+      { "kind": "project", "href": "/projects/htu-mars-rover-arm/", "label": "Mars rover robotic arm", "note": "listed among the project's tools; the team's results stay private" }
+    ] },
+    { "skill": "SolidWorks Flow Simulation", "evidence": [] },
+    { "skill": "SolidWorks", "evidence": [
+      { "kind": "project", "href": "/projects/morphing-uav-wing/", "label": "Morphing UAV wing", "note": "the report geometry and the July 2026 revision" },
+      { "kind": "project", "href": "/projects/rc-car/", "label": "Remote-controlled car", "note": "gearbox housing, drawings and assembly" },
+      { "kind": "project", "href": "/projects/adaptive-gripper/", "label": "Adaptive gripper", "note": "parametric parts driven by equations, mass properties" },
+      { "kind": "project", "href": "/projects/compressed-air-engine/", "label": "Compressed air engine", "note": "parts, assembly and motion study" }
+    ] },
+    { "skill": "AutoCAD", "evidence": [] },
+    { "skill": "Autodesk Revit MEP", "evidence": [
+      { "kind": "role", "href": "/experience/epsilon/", "label": "Epsilon Engineers & Architects", "note": "modelling HVAC, plumbing, drainage and fire-protection systems; the building on the page is illustrative" }
+    ] },
+    { "skill": "Autodesk Navisworks Manage", "evidence": [
+      { "kind": "role", "href": "/experience/epsilon/", "label": "Epsilon Engineers & Architects", "note": "clash detection and coordination with the other disciplines" }
+    ] },
+    { "skill": "MATLAB", "evidence": [
+      { "kind": "project", "href": "/projects/htu-mars-rover-arm/", "label": "Mars rover robotic arm", "note": "forward and inverse kinematics to size the links and check reach" },
+      { "kind": "certificate", "label": "MATLAB Onramp", "note": "MathWorks, 2025" }
+    ] },
+    { "skill": "Simulink", "evidence": [
+      { "kind": "certificate", "label": "Simulink Onramp", "note": "MathWorks, 2025" },
+      { "kind": "project", "href": "/projects/htu-mars-rover-arm/", "label": "Mars rover robotic arm", "note": "listed among the project's tools" }
+    ] },
+    { "skill": "Python", "evidence": [
+      { "kind": "project", "href": "/projects/htu-mars-rover-arm/", "label": "Mars rover robotic arm", "note": "listed among the project's tools" }
+    ] },
+    { "skill": "C", "evidence": [] },
+    { "skill": "FDM printing (Bambu Studio, Cura)", "evidence": [
+      { "kind": "project", "href": "/projects/adaptive-gripper/", "label": "Adaptive gripper", "note": "PLA and TPU parts at 0.16 mm layers, 119.81 g over two plates" },
+      { "kind": "project", "href": "/projects/compressed-air-engine/", "label": "Compressed air engine", "note": "PLA engine printed on a Bambu Lab A1" },
+      { "kind": "project", "href": "/projects/rc-car/", "label": "Remote-controlled car", "note": "PLA body and gearbox housing with heat-set inserts" }
+    ] },
+    { "skill": "SLA printing (PreForm)", "evidence": [
+      { "kind": "project", "href": "/projects/rc-car/", "label": "Remote-controlled car", "note": "gears in grey resin for tooth accuracy" }
+    ] },
+    { "skill": "Design for additive manufacturing", "evidence": [
+      { "kind": "project", "href": "/projects/adaptive-gripper/", "label": "Adaptive gripper", "note": "compliant TPU fingers, snap-fit enclosure, print orientation chosen per part" }
+    ] }
+  ],
+  "none": "On my CV; no project on this site shows it yet."
+}
