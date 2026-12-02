@@ -3,15 +3,24 @@
  * Public build gate. Runs after every `npm run build` (and so in the Pages workflow) and
  * fails the build if the static export contains anything from the private development
  * package: private CAD exports, the asset lab page, or references to either.
+ *
+ * Every 3D model file in the export must also be on the allowlist in
+ * scripts/public-models.json, by path and SHA-256, so team CAD, third-party downloads or a
+ * stale export cannot slip in under a new name. Archives (zip, bundle, 7z, rar, tar) are
+ * never allowed in the public build.
  */
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 
 const root = process.argv[2] || 'out';
 if (!existsSync(root)) { console.error(`check-public: ${root}/ not found`); process.exit(1); }
 
 const forbiddenPaths = [/^models\/private(\/|$)/, /^lab(\/|$)/, /\.(sldprt|sldasm|step|stp|x_t|igs|iges)$/i];
-const forbiddenText = [/models\/private/, /private\/aircraft/, /aircraft\.glb/, /rc-gearbox/, /gripper-assembly/, /Asset lab/];
+const forbiddenText = [/models\/private/, /private\/aircraft/, /aircraft\.glb/, /rc-gearbox/, /gripper-assembly/, /Asset lab/, /grabcad/i, /third-party\//, /airbus-a320/i];
+const modelExt = /\.(glb|gltf|stl|obj|fbx|3mf|ply|usdz|dae)$/i;
+const archiveExt = /\.(zip|bundle|7z|rar|tar|gz|tgz)$/i;
+const allow = JSON.parse(readFileSync(new URL('./public-models.json', import.meta.url), 'utf8')).models ?? [];
 const textExt = /\.(html|js|txt|json|css|xml|map)$/i;
 
 const problems = [];
@@ -21,6 +30,13 @@ const walk = (dir) => {
     const rel = relative(root, p).split('\\').join('/');
     if (forbiddenPaths.some((r) => r.test(rel))) { problems.push(`file: ${rel}`); continue; }
     if (statSync(p).isDirectory()) { walk(p); continue; }
+    if (archiveExt.test(name)) { problems.push(`archive: ${rel}`); continue; }
+    if (modelExt.test(name)) {
+      const hash = createHash('sha256').update(readFileSync(p)).digest('hex');
+      const ok = allow.find((m) => m.path === rel && m.sha256 === hash);
+      if (!ok) problems.push(`model not on the allowlist (scripts/public-models.json): ${rel} sha256 ${hash.slice(0, 16)}…`);
+      continue;
+    }
     if (!textExt.test(name)) continue;
     const s = readFileSync(p, 'utf8');
     for (const r of forbiddenText) if (r.test(s)) problems.push(`text ${r} in ${rel}`);
