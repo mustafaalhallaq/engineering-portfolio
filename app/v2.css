@@ -666,3 +666,41 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 .khutwa .k-timeline { margin-top: 28px; }
 .khutwa .k-timeline li p { color: #d4d4c8; }
 @media (prefers-reduced-motion: reduce) { .k-track li { animation: none; } .k-progress i { transition: none; } }
+
+/* Sheet transition between environments: a drawing sheet slides over, its title block is ruled in, then it lifts. */
+.sheet-tx { position: fixed; inset: 0; z-index: 90; pointer-events: all; }
+.sheet-tx-paper {
+  position: absolute; inset: 0; background: var(--band); color: var(--band-ink); overflow: hidden;
+  clip-path: inset(100% 0 0 0); will-change: clip-path;
+}
+.sheet-tx.is-cover .sheet-tx-paper { animation: sheet-in 520ms cubic-bezier(.76,0,.24,1) forwards; }
+.sheet-tx.is-hold .sheet-tx-paper { clip-path: inset(0 0 0 0); }
+.sheet-tx.is-reveal .sheet-tx-paper { clip-path: inset(0 0 0 0); animation: sheet-out 640ms cubic-bezier(.76,0,.24,1) forwards; }
+@keyframes sheet-in { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes sheet-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
+.sheet-tx-grid {
+  position: absolute; inset: 0; opacity: .5;
+  background-image: linear-gradient(var(--band-line) 1px, transparent 1px), linear-gradient(90deg, var(--band-line) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px;
+  mask-image: radial-gradient(ellipse at 30% 60%, #000 20%, transparent 75%);
+}
+.sheet-tx-block {
+  position: absolute; left: clamp(16px, 6vw, 96px); bottom: clamp(48px, 14vh, 160px); right: 16px;
+  display: grid; gap: 14px; max-width: 900px;
+}
+.sheet-tx-no, .sheet-tx-kind { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--band-muted); }
+.sheet-tx-no { color: var(--accent); }
+.sheet-tx-rule { display: block; height: 1px; background: var(--band-ink); transform-origin: left; transform: scaleX(0); }
+.sheet-tx-title {
+  font-size: clamp(40px, 8.5vw, 128px); line-height: .92; letter-spacing: -.035em; font-weight: 600; font-stretch: 88%;
+  padding-bottom: .14em; clip-path: inset(0 100% 0 0);
+}
+.sheet-tx.is-cover .sheet-tx-rule { animation: sheet-rule 380ms 200ms cubic-bezier(.65,0,.35,1) forwards; }
+.sheet-tx.is-cover .sheet-tx-title { animation: sheet-title 420ms 240ms cubic-bezier(.65,0,.35,1) forwards; }
+.sheet-tx:is(.is-hold, .is-reveal) .sheet-tx-rule { transform: scaleX(1); }
+.sheet-tx:is(.is-hold, .is-reveal) .sheet-tx-title { clip-path: inset(0 0 0 0); }
+@keyframes sheet-rule { to { transform: scaleX(1); } }
+@keyframes sheet-title { to { clip-path: inset(0 0 0 0); } }
+.sheet-tx-ticks { position: absolute; top: 72px; left: 0; right: 0; display: flex; justify-content: space-around; font-size: 11px; color: var(--band-muted); opacity: .7; }
+.sheet-tx-ticks span::before { content: ''; display: block; width: 1px; height: 10px; margin: 0 auto 6px; background: currentColor; }
+@media (prefers-reduced-motion: reduce) { .sheet-tx { display: none; } }

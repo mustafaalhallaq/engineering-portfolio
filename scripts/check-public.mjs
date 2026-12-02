@@ -46,6 +46,13 @@ const walk = (dir) => {
   }
 };
 walk(root);
+// The approved models are required, not optional: the live aerospace page must never fall back silently.
+for (const m of allow) {
+  const f = join(root, m.path);
+  if (!existsSync(f)) { problems.push(`approved model missing from the build: ${m.path}`); continue; }
+  const h = createHash('sha256').update(readFileSync(f)).digest('hex');
+  if (h !== m.sha256) problems.push(`approved model has changed: ${m.path}`);
+}
 if (problems.length) {
   console.error('check-public: the public build contains private material:\n  ' + problems.join('\n  '));
   process.exit(1);
