@@ -768,3 +768,18 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
   .qv-ev-table tbody th { border-top: 1px solid var(--line); padding-bottom: 4px; }
   .qv-ev-table td { border-top: 0; padding-top: 0; }
 }
+
+/* Khutwa: concept diagram of the CFO workstreams (no figures) */
+.k-method { margin: 22px 0 0; padding: 14px; border: 1px solid var(--k-line); background: var(--k-panel); }
+.k-method svg { display: block; width: 100%; height: auto; font-family: var(--font-mono); font-size: 11px; fill: var(--k-muted); }
+.k-m-axis { stroke: var(--k-line); stroke-width: 1.2; }
+.k-m-lab { fill: var(--k-muted); font-size: 10px; }
+.k-m-note { fill: var(--k-ink); font-size: 11px; }
+.k-m-cost { fill: none; stroke: var(--k-sage); stroke-width: 2.4; }
+.k-m-rev { fill: none; stroke: var(--k-gold); stroke-width: 2.4; }
+.k-m-gap { fill: color-mix(in srgb, var(--k-gold) 22%, transparent); stroke: none; }
+.k-m-be { fill: var(--k-gold); stroke: var(--k-bg); stroke-width: 2; }
+.k-m-bar { fill: color-mix(in srgb, var(--k-sage) 55%, transparent); }
+.k-method .k-m-off { opacity: .28; transition: opacity .4s var(--ease-io); }
+.k-method .k-m-on { opacity: 1; transition: opacity .4s var(--ease-io); }
+@media (prefers-reduced-motion: reduce) { .k-method .k-m-off, .k-method .k-m-on { transition: none; } }
