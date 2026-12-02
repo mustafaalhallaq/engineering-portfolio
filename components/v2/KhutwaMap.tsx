@@ -59,10 +59,10 @@ export default function KhutwaMap({ compact = false }: { compact?: boolean }) {
         ))}
         {/* title block */}
         <g className="k-title">
-          <rect x="62" y="88" width="36" height="10" />
-          <line x1="62" y1="93" x2="98" y2="93" />
-          <text x="63.4" y="91.6">Khutwa · platform ecosystem</text>
-          <text x="63.4" y="96.6">Conceptual, not a product screen</text>
+          <rect x="56" y="88" width="42" height="10" />
+          <line x1="56" y1="93" x2="98" y2="93" />
+          <text x="57.4" y="91.6">Khutwa · platform ecosystem</text>
+          <text x="57.4" y="96.6">Conceptual, not a product screen</text>
         </g>
       </svg>
       {!compact && <figcaption className="mono">Illustrative. Drawn from the stated aim of the platform; no logo, interface or internal material is shown.</figcaption>}

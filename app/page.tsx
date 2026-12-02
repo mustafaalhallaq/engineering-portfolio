@@ -5,6 +5,7 @@ import { media, withBase } from '@/lib/media';
 import type { Fact } from '@/lib/types';
 import HomeExperience, { type ChapterContent } from '@/components/v2/HomeExperience';
 import HeroDrawing from '@/components/v2/HeroDrawing';
+import VisitKhutwa from '@/components/v2/VisitKhutwa';
 import KhutwaMap from '@/components/v2/KhutwaMap';
 
 interface HomeChapter { id: string; num: string; kicker: string; project?: string; experience?: string; title: string; body: string; facts: string[]; cta: string; palette: string; sceneNote?: string }
@@ -95,7 +96,7 @@ export default function Home() {
             <p className="chapter-num">07 <span>Entrepreneurship and technology</span></p>
             <h2 className="h-section mt-4">{venture.name}: {venture.title}</h2>
             <p className="mt-4 max-w-[46ch] text-ink-2">{venture.oneLine} {venture.competition}</p>
-            <Link href="/khutwa/" className="enter">Enter the Khutwa environment</Link>
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-3"><Link href="/khutwa/" className="enter">Enter the Khutwa environment</Link><VisitKhutwa variant="inline" className="mt-8" /></div>
             <KhutwaMap compact />
           </div>
           <div className="lg:col-span-7">

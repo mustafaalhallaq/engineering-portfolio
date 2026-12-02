@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getProjects, profile, site } from '@/lib/content';
+import VisitKhutwa from './VisitKhutwa';
 import { withBase } from '@/lib/media';
 
 /**
@@ -27,7 +28,7 @@ export default function QuickContent({ headingLevel = 2 }: { headingLevel?: 1 | 
           <h3 className="mt-6">Experience</h3>
           <ul>
             {experience.map((r) => <li key={r.organisation}><strong className="font-[560]">{r.title}</strong>, {r.organisation}<small>{r.period}. {r.summary}</small></li>)}
-            <li><strong className="font-[560]">{venture.title}</strong>, {venture.name}<small>{venture.period}. {venture.oneLine}</small></li>
+            <li><strong className="font-[560]">{venture.title}</strong>, {venture.name}<small>{venture.period}. {venture.oneLine}</small><small className="qv-visit"><VisitKhutwa variant="inline" /></small></li>
           </ul>
           <h3 className="mt-6">Awards and certifications</h3>
           <ul>{awards.map((a) => <li key={a.title}>{a.title}<small>{a.issuer}{a.year ? ` · ${a.year}` : ''}</small></li>)}</ul>

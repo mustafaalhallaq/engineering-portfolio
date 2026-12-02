@@ -13,7 +13,7 @@ export interface Award { title: string; issuer: string; year: string }
 export interface SkillGroup { group: string; items: string[] }
 export interface Venture {
   name: string; title: string; period: string; oneLine: string; body: string;
-  role: string[]; competition: string; confidential: string;
+  role: string[]; competition: string; confidential: string; url?: string;
 }
 export const profile = profileJson as unknown as {
   experience: Role[]; education: Education[]; exchange: string;

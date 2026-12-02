@@ -67,9 +67,9 @@
       "year": "2025"
     },
     {
-      "title": "Participation, QRCE entrepreneurship competition, with Khutwa",
+      "title": "Participation, QRCE entrepreneurship programme, with Khutwa",
       "issuer": "Queen Rania Center for Entrepreneurship",
-      "year": ""
+      "year": "2026"
     }
   ],
   "skills": [
@@ -122,14 +122,15 @@
     "name": "Khutwa",
     "title": "Co-Founder & Chief Financial Officer",
     "period": "2026 to present",
-    "oneLine": "A career-development platform connecting students, graduates, universities and employers.",
+    "oneLine": "A platform for verified internships, apprenticeships and exchange programmes, connecting students and graduates in Jordan with employers and universities.",
     "body": "Khutwa is a career-development start-up. The platform is designed to connect students, graduates, universities and employers in one place.",
     "role": [
-      "Lead the venture's financial planning and budgeting.",
-      "Prepare business and investment materials.",
+      "Lead the venture's financial modelling, planning and budgeting.",
+      "Prepare investor and pitch materials, and look for funding and grants.",
       "Share founder responsibilities across the venture's early development."
     ],
-    "competition": "With Khutwa, I took part in the entrepreneurship competition run by the Queen Rania Center for Entrepreneurship (QRCE).",
-    "confidential": "Financial models, ownership and internal documents are confidential and are not published."
+    "competition": "With Khutwa, I took part in the Queen Rania Center for Entrepreneurship (QRCE) programme, including its session on finance for start-ups (April 2026).",
+    "confidential": "Financial models, ownership and internal documents are confidential and are not published.",
+    "url": "https://khutwajo.com/"
   }
 }
