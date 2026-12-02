@@ -14,7 +14,7 @@ import { PALETTES, Assembly } from '../ink';
 import { PRIVATE_PREVIEW } from '../assets';
 import { buildWing, loadAircraft, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
 import { LOOK, LITE, setCut, clearCut } from '../look';
-import { flowLines, flowMaterial, airfoilStreamlines } from '../flow';
+import { airflow } from '../airflow';
 import { fitPoints, samplePoints, windowShift, type Rect } from '../framing';
 import { contactShadow, dimension, shadowCatcher, lightPool, MOODS, type Dimension } from '../stagecraft';
 
@@ -92,17 +92,12 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   // 1 wing: the hero and the aerospace chapter share it. The original SolidWorks geometry,
   // with the parametric wing as a stand-in if the model cannot be fetched.
   const wing = (PRIVATE_PREVIEW ? await loadAircraft(base, '#c3c7cc').catch(() => null) : null) ?? buildWing(base, '#80868e');
-  const thick = (x: number) => 5 * 0.12 * (0.2969 * Math.sqrt(Math.max(0, x)) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
-  const fm = flowMaterial('#9fd3ff', 7, 0.8, 0.3);
-  const flows = new THREE.Group();
-  [0.35, 0.9, 1.4].forEach((zs) => {
-    const k = (zs - 0.05) / 1.5, c = 0.4454 + (0.27 - 0.4454) * k;
-    const o = flowLines(airfoilStreamlines(thick, [-0.2, -0.1, -0.05, 0.07, 0.12, 0.2, 0.3]), fm);
-    o.scale.setScalar(c); o.position.set(0.62 * k, 0.05 * k, zs); flows.add(o);
-  });
+  // illustrative airflow sketch around the hero wing (labelled on the page; not CFD)
+  const air = airflow({ count: stage.quality === 'low' ? 1200 : 2600 });
+  const flows = new THREE.Group(); flows.add(air.object);
   wing.asm.root.add(flows);
   add('aero', 1, wing.asm, [-0.32, 0.36, 1], -0.35, (t, f) => {
-    fm.uniforms.uOpacity.value = Math.max(0, 1 - Math.abs(f - 1) * 1.6) * 0.8; fm.uniforms.uTime.value = t * 0.6;
+    air.setOpacity(Math.max(0, 1 - Math.abs(f - 1) * 1.4)); air.setTime(stage.reduced ? 0 : t);
     wing.asm.root.rotation.y = -0.35 + Math.sin(t * 0.25) * 0.05;
   }, [
     dimension(new THREE.Vector3(0, -0.06, 0.07), new THREE.Vector3(0.4454, -0.06, 0.07), 'root', 'Root chord 445.40 mm', new THREE.Vector3(0, -1, 0)),

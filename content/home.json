@@ -35,7 +35,8 @@
         "First natural frequency"
       ],
       "cta": "Enter the aerospace environment",
-      "palette": "night"
+      "palette": "night",
+      "sceneNote": "Moving streaks: an illustrative airflow sketch, not the CFD solution"
     },
     {
       "id": "rover",

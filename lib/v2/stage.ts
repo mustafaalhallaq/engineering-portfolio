@@ -5,7 +5,7 @@
  * GPU memory on dispose. Scenes never create their own renderer.
  */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { studioEnvironment } from './studio-env';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -146,9 +146,7 @@ export class Stage {
     this.scene.add(key, key.target, fill, rim, hemi);
     // the low tier skips the reflection environment (six renders and a blur at start-up)
     if (LITE.on) return;
-    const pm = new THREE.PMREMGenerator(this.renderer);
-    this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    pm.dispose();
+    this.envTex = studioEnvironment(this.renderer);
     this.scene.environment = this.envTex;
     this.scene.environmentIntensity = 0.55;
   }

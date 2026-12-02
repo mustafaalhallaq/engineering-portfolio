@@ -256,7 +256,8 @@ export function exhibitMaterial(o: {
           float lumB = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.03);
           float shadeK = 1.0 - smoothstep(0.12, 0.4, lumR / lumB);
           float hr = hatchLine(gl_FragCoord.xy / (uSpacing * 1.15), 0.785, 0.14) * shadeK * uHatch * 0.28;
-          col = mix(col, uInk, hr * (1.0 - drawK));
+          // always a darkening pen stroke, also on dark palettes where the ink colour is light
+          col = mix(col, col * 0.45, hr * (1.0 - drawK));
         }
         float band = uCutOn * (1.0 - smoothstep(0.0, uCutW * 0.6, abs(side)));
         col = mix(col, uCutColour * 1.6, band);

@@ -4,7 +4,7 @@ import { createEnv, wireSelection, SceneController } from '../env';
 import { PRIVATE_PREVIEW } from '../assets';
 import { buildWing, loadAircraft } from '../models';
 import { naca4 } from '../geometry';
-import { flowLines, flowMaterial, airfoilStreamlines } from '../flow';
+import { airflow } from '../airflow';
 import type { ViewMode } from '../ink';
 
 interface Mode { n: number; f: number; shape: string }
@@ -59,18 +59,9 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
   section.visible = false;
   stage.scene.add(section);
 
-  // Illustrative streamlines at three span stations, aligned with the local chord.
-  const thick = (x: number) => 5 * 0.12 * (0.2969 * Math.sqrt(Math.max(0, x)) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
-  const flowMat = flowMaterial('#9fd3ff', 7, 0.85, 0.32);
-  const flows = new THREE.Group();
-  [0.25, 0.8, 1.35].forEach((zs) => {
-    const k = (zs - 0.05) / 1.5;
-    const c = 0.4454 + (0.27 - 0.4454) * k;
-    const lines = airfoilStreamlines(thick, [-0.28, -0.18, -0.1, -0.05, 0.06, 0.1, 0.16, 0.24, 0.34]);
-    const obj = flowLines(lines, flowMat);
-    obj.scale.setScalar(c); obj.position.set(0.62 * k, 0.05 * k, zs);
-    flows.add(obj);
-  });
+  // Illustrative airflow (analytic sketch, not the Fluent solution), shown with the Airflow toggle.
+  const air = airflow({ count: stage.quality === 'low' ? 1400 : 2800 });
+  const flows = new THREE.Group(); flows.add(air.object);
   flows.visible = false;
   stage.scene.add(flows);
 
@@ -83,7 +74,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
   let deformed = false;
 
   stage.onFrame(({ t }) => {
-    flowMat.uniforms.uTime.value = stage.reduced ? 0 : t * 0.6;
+    air.setTime(stage.reduced ? 0 : t);
     wing.asm.setExplode(explode);
     if (analysis === 'modal' && modes.length) {
       const m = modes[modeIndex];

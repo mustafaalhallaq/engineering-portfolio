@@ -7,7 +7,7 @@ import HomeExperience, { type ChapterContent } from '@/components/v2/HomeExperie
 import HeroDrawing from '@/components/v2/HeroDrawing';
 import KhutwaMap from '@/components/v2/KhutwaMap';
 
-interface HomeChapter { id: string; num: string; kicker: string; project?: string; experience?: string; title: string; body: string; facts: string[]; cta: string; palette: string }
+interface HomeChapter { id: string; num: string; kicker: string; project?: string; experience?: string; title: string; body: string; facts: string[]; cta: string; palette: string; sceneNote?: string }
 const home = homeJson as { hero: { kicker: string; line: string; titleBlock: [string, string][] }; chapters: HomeChapter[] };
 
 const BG: Record<string, [string, ChapterContent['tone']]> = {
@@ -78,6 +78,7 @@ export default function Home() {
                     ))}
                   </dl>
                 )}
+                {c.sceneNote && <p className="scene-note mono"><span aria-hidden="true">◇</span> {c.sceneNote}</p>}
                 {p?.status === 'in development' && <p className="mono mt-4 text-muted">Status: in development</p>}
                 <Link href={href} className="enter" data-cursor-label="Open">{c.cta}</Link>
                 {fb && p?.cover && <img className="chapter-fallback" src={fb.srcSet ? fb.src.replace('.webp', '-800.webp') : fb.src} alt={p.cover.alt} loading="lazy" width={fb.width} height={fb.height} />}

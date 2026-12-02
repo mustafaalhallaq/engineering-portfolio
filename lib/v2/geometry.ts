@@ -39,6 +39,19 @@ export interface LoftSection {
   y: number;
   /** Twist, radians, about the quarter chord */
   twist?: number;
+  /** Thickness scale, 1 = the true section; used to close rounded tips */
+  thick?: number;
+}
+
+/** A point on a lofted section's surface at chordwise fraction xc, upper or lower side, before twist. */
+export function sectionPoint(code: string, s: LoftSection, xc: number, upper: boolean, lift = 0.0015): THREE.Vector3 {
+  const m = Number(code[0]) / 100, p = Number(code[1]) / 10, t = Number(code.slice(2)) / 100;
+  const x = xc;
+  const yt = 5 * t * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
+  let yc = 0;
+  if (p > 0) yc = x < p ? (m / (p * p)) * (2 * p * x - x * x) : (m / ((1 - p) ** 2)) * (1 - 2 * p + 2 * p * x - x * x);
+  const y = (yc + (upper ? 1 : -1) * yt) * (s.thick ?? 1);
+  return new THREE.Vector3(s.x + x * s.chord, s.y + y * s.chord + (upper ? lift : -lift), s.z);
 }
 
 /**
@@ -54,7 +67,7 @@ export function loftAirfoil(code: string, sections: LoftSection[], n = 48, capEn
   sections.forEach((s, si) => {
     const c = Math.cos(s.twist ?? 0), sn = Math.sin(s.twist ?? 0);
     af.forEach((pt, i) => {
-      const lx = (pt.x - 0.25) * s.chord, ly = pt.y * s.chord;
+      const lx = (pt.x - 0.25) * s.chord, ly = pt.y * s.chord * (s.thick ?? 1);
       const x = s.x + 0.25 * s.chord + lx * c + ly * sn;
       const y = s.y - lx * sn + ly * c;
       pos.push(x, y, s.z);

@@ -565,3 +565,6 @@ html[data-home-tone="oxide"] .home-rail { --chipbg: #a8442a; }
 /* the page behind the fixed stage follows the chapter tone, so contrast checks see the real backdrop */
 html[data-home-tone="dark"] body { background-color: #0b0e12; }
 html[data-home-tone="oxide"] body { background-color: #a8442a; }
+
+.scene-note { margin-top: 1.1rem; font-size: 0.68rem; letter-spacing: 0.04em; color: var(--muted, #8b8f96); opacity: 0.85; }
+.scene-note span { color: var(--accent, #e2482d); margin-right: 0.35em; }

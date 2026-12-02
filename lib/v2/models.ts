@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three';
 import { Assembly, Palette } from './ink';
-import { loftAirfoil, gearGeometry, rod, roundedBox, lathe, pipe, duct, finger, mergeGeometries } from './geometry';
+import { loftAirfoil, sectionPoint, type LoftSection, gearGeometry, rod, roundedBox, lathe, pipe, duct, finger, mergeGeometries } from './geometry';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -32,33 +32,68 @@ export function buildWing(palette: Palette, base = palette.paper): WingModel {
   const rootChord = 0.4454, tipChord = 0.27, span = 1.5, sweep = 0.62, dihedral = 0.05;
   const half = 0.05;
   const body = loftAirfoil('4412', [
+    { z: -half * 1.25, chord: 0.8908 * 0.94, x: -0.22 + 0.8908 * 0.03, y: 0, thick: 0.55 },
     { z: -half, chord: 0.8908, x: -0.22, y: 0 },
-    { z: 0, chord: 0.8908, x: -0.22, y: 0.0 },
+    { z: 0, chord: 0.8908, x: -0.22, y: 0.0, thick: 1.08 },
     { z: half, chord: 0.8908, x: -0.22, y: 0 },
-  ], 56);
+    { z: half * 1.25, chord: 0.8908 * 0.94, x: -0.22 + 0.8908 * 0.03, y: 0, thick: 0.55 },
+  ], 140);
   asm.add('body', 'Central body', body, { base, explode: V(0, 0.25, 0) });
-  const nSec = 14;
-  const wingSecs = (side: number) => Array.from({ length: nSec + 1 }, (_, i) => {
-    const k = i / nSec;
-    return { z: side * (half + k * span), chord: rootChord + (tipChord - rootChord) * k, x: sweep * k, y: dihedral * k };
-  });
-  const right = asm.add('wing-r', 'Right wing', loftAirfoil('4412', wingSecs(1), 44), { base, explode: V(0.15, 0, 0.55) });
-  const left = asm.add('wing-l', 'Left wing', loftAirfoil('4412', wingSecs(-1).reverse(), 44), { base, explode: V(0.15, 0, -0.55) });
-  // winglets: a short loft built along z then rotated upright
-  const wl = loftAirfoil('0010', [
-    { z: 0, chord: tipChord, x: 0, y: 0 },
-    { z: 0.16, chord: tipChord * 0.62, x: 0.12, y: 0 },
-  ], 24);
+  // fine loft: 48 stations root to tip, then a rounded tip that closes over 7 stations
+  const nSec = 48;
+  const station = (k: number) => ({ chord: rootChord + (tipChord - rootChord) * k, x: sweep * k, y: dihedral * k });
+  const wingSecs = (side: number) => {
+    const out: LoftSection[] = Array.from({ length: nSec + 1 }, (_, i) => { const k = i / nSec; return { z: side * (half + k * span), ...station(k) }; });
+    const tip = station(1), r = 0.022;
+    for (let j = 1; j <= 7; j++) {
+      const a = (j / 7) * (Math.PI / 2) * 0.96;
+      out.push({ z: side * (half + span + r * Math.sin(a)), chord: tip.chord * (1 - 0.06 * (1 - Math.cos(a))), x: tip.x + tip.chord * 0.03 * (1 - Math.cos(a)), y: tip.y, thick: Math.cos(a) });
+    }
+    return out;
+  };
+  const right = asm.add('wing-r', 'Right wing', loftAirfoil('4412', wingSecs(1), 120), { base, explode: V(0.15, 0, 0.55) });
+  const left = asm.add('wing-l', 'Left wing', loftAirfoil('4412', wingSecs(-1).reverse(), 120), { base, explode: V(0.15, 0, -0.55) });
+  // winglets: a fine loft along z, rounded at the top, then rotated upright
+  const wlSecs: LoftSection[] = Array.from({ length: 13 }, (_, i) => { const k = i / 12; return { z: 0.16 * k, chord: tipChord * (1 - 0.38 * k), x: 0.12 * k, y: 0 }; });
+  for (let j = 1; j <= 5; j++) { const a = (j / 5) * (Math.PI / 2) * 0.95; wlSecs.push({ z: 0.16 + 0.012 * Math.sin(a), chord: tipChord * 0.62, x: 0.12 + 0.006 * (1 - Math.cos(a)), y: 0, thick: Math.cos(a) }); }
+  const wl = loftAirfoil('0010', wlSecs, 72);
   const wlR = wl.clone(); wlR.rotateX(-Math.PI / 2); wlR.translate(sweep, dihedral, half + span);
   const wlL = wl.clone(); wlL.rotateX(-Math.PI / 2); wlL.translate(sweep, dihedral, -(half + span));
   asm.add('winglet-r', 'Winglet', wlR, { base, explode: V(0.2, 0.25, 0.8) });
   asm.add('winglet-l', 'Winglet', wlL, { base, explode: V(0.2, 0.25, -0.8) });
-  const fin = loftAirfoil('0010', [
-    { z: 0, chord: 0.3, x: 0, y: 0 },
-    { z: 0.22, chord: 0.16, x: 0.2, y: 0 },
-  ], 24);
+  const finSecs: LoftSection[] = Array.from({ length: 11 }, (_, i) => { const k = i / 10; return { z: 0.22 * k, chord: 0.3 - 0.14 * k, x: 0.2 * k, y: 0 }; });
+  for (let j = 1; j <= 5; j++) { const a = (j / 5) * (Math.PI / 2) * 0.95; finSecs.push({ z: 0.22 + 0.01 * Math.sin(a), chord: 0.16, x: 0.2 + 0.005 * (1 - Math.cos(a)), y: 0, thick: Math.cos(a) }); }
+  const fin = loftAirfoil('0010', finSecs, 72);
   fin.rotateX(-Math.PI / 2); fin.translate(0.38, 0.04, 0);
   asm.add('fin', 'Fin', fin, { base, explode: V(0.1, 0.45, 0) });
+
+  // Panel lines: an illustrative elevon hinge at 75 % chord over the outer span and its side
+  // edges, drawn on both surfaces. They read as surface detail and are hidden while the wing deforms.
+  const panelPts: number[] = [];
+  const addPanel = (side: number) => {
+    const k0 = 0.3, k1 = 0.94, steps = 24;
+    for (const upper of [true, false]) {
+      for (let i = 0; i < steps; i++) {
+        const ka = k0 + ((k1 - k0) * i) / steps, kb = k0 + ((k1 - k0) * (i + 1)) / steps;
+        const a = sectionPoint('4412', { z: side * (half + ka * span), ...station(ka) }, 0.75, upper);
+        const b = sectionPoint('4412', { z: side * (half + kb * span), ...station(kb) }, 0.75, upper);
+        panelPts.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+      for (const k of [k0, k1]) {
+        for (let j = 0; j < 8; j++) {
+          const xa = 0.75 + 0.25 * (j / 8), xb = 0.75 + 0.25 * ((j + 1) / 8);
+          const a = sectionPoint('4412', { z: side * (half + k * span), ...station(k) }, xa, upper);
+          const b = sectionPoint('4412', { z: side * (half + k * span), ...station(k) }, Math.min(0.999, xb), upper);
+          panelPts.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        }
+      }
+    }
+  };
+  addPanel(1); addPanel(-1);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(panelPts, 3));
+  const panels = new THREE.LineSegments(pg, new THREE.LineBasicMaterial({ color: palette.ink, transparent: true, opacity: 0.45, depthWrite: false }));
+  panels.name = 'panel-lines';
+  asm.root.add(panels);
   asm.root.scale.setScalar(S);
 
   const baseR = (right.mesh.geometry.attributes.position.array as Float32Array).slice();
@@ -88,6 +123,7 @@ export function buildWing(palette: Palette, base = palette.paper): WingModel {
     geo.computeVertexNormals();
   };
   const deform = (bend: number, twist: number, tm = 0) => {
+    panels.visible = Math.abs(bend) + Math.abs(twist) < 1e-4;
     apply(right.mesh.geometry, baseR, bend, twist, tm);
     apply(left.mesh.geometry, baseL, bend, twist, tm);
     apply(asm.find('winglet-r')!.mesh.geometry, wlRBase, bend, twist, tm);
