@@ -11,8 +11,7 @@
 import * as THREE from 'three';
 import { Stage } from '../stage';
 import { PALETTES, Assembly } from '../ink';
-import { PRIVATE_PREVIEW } from '../assets';
-import { buildWing, loadAircraft, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
+import { buildWing, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
 import { LOOK, LITE, setCut, clearCut } from '../look';
 import { airflow } from '../airflow';
 import { plate, type Plate } from '../plates';
@@ -90,9 +89,8 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, catcher, pool, radius, dims, baseRot });
   };
 
-  // 1 wing: the hero and the aerospace chapter share it. The original SolidWorks geometry,
-  // with the parametric wing as a stand-in if the model cannot be fetched.
-  const wing = (PRIVATE_PREVIEW ? await loadAircraft(base, '#c3c7cc').catch(() => null) : null) ?? buildWing(base, '#80868e');
+  // 1 wing: the hero and the aerospace chapter share it, built from the report's published values.
+  const wing = buildWing(base, '#80868e');
   // illustrative airflow sketch around the hero wing (labelled on the page; not CFD)
   const air = airflow({ count: stage.quality === 'low' ? 1200 : 2600 });
   const flows = new THREE.Group(); flows.add(air.object);
