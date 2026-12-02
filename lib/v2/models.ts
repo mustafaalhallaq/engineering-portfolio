@@ -193,7 +193,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
   };
   shaft(A, 30, -15, 'shaft-a', 'Shaft A, motor');
   shaft(B, 34, -17, 'shaft-b', 'Shaft B, intermediate');
-  shaft(C, withCar ? 110 : 40, withCar ? -55 : -20, 'shaft-c', 'Shaft C, output');
+  shaft(C, withCar ? 130 : 40, withCar ? -65 : -20, 'shaft-c', 'Shaft C, output');
   const hw = 78.5, hh = 47, hd = 35, t = 2;
   const cx = (A.x - 10 + C.x + 16) / 2, cy = 1.3;
   const bearing = lathe([[2.6, -2], [5.5, -2], [5.5, 2], [2.6, 2]], 20); bearing.rotateX(Math.PI / 2); bearing.scale(mm, mm, mm);
@@ -221,42 +221,85 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
   const wheels: THREE.Object3D[] = [];
   let body: THREE.Object3D | undefined, chassis: THREE.Object3D | undefined;
   if (withCar) {
-    // 65 mm wheels (published); tyre width, tread and the five-spoke rim are illustrative
+    /*
+     * Layout after the published dimension drawing and CAD render (front to the left in the
+     * drawing, -x here): wheelbase about 256 mm, track about 130 mm, a 157 mm wide, 46.5 mm
+     * tall box body with a notch for the steering servo, a separate cover over the rear
+     * gearbox and a swan-neck rear wing. Overall sizes follow the drawing; details are approximate.
+     */
+    const xR = xC * mm; // rear axle, on output shaft C
+    const yG = C.y * mm - 0.325; // ground under 65 mm wheels
     const tyreGeo = () => { const g = tyreGeometry(32.5, 26, 10, 30); g.scale(mm, mm, mm); return g; };
-    const rimGeo = (side: number) => { const g = rimGeometry(22.8, 22, 5); if (side < 0) g.rotateY(Math.PI); g.scale(mm, mm, mm); return g; };
-    const trackHalf = 0.62, wb = 1.9;
-    const pts: [number, number, string][] = [[xC * mm, trackHalf, 'rl'], [xC * mm, -trackHalf, 'rr'], [xC * mm - wb, trackHalf, 'fl'], [xC * mm - wb, -trackHalf, 'fr']];
+    const rimGeo = (side: number) => { const g = rimGeometry(22.8, 22, 12); if (side < 0) g.rotateY(Math.PI); g.scale(mm, mm, mm); return g; };
+    const trackHalf = 0.65, wb = 2.56;
+    const pts: [number, number, string][] = [[xR, trackHalf, 'rl'], [xR, -trackHalf, 'rr'], [xR - wb, trackHalf, 'fl'], [xR - wb, -trackHalf, 'fr']];
     pts.forEach(([x, z, id]) => {
       const pt = asm.add(`wheel-${id}`, 'Wheel, 65 mm diameter', tyreGeo(), { at: V(x, C.y * mm, z), explode: V(0, 0, z > 0 ? 0.6 : -0.6), base: '#2b2d31', edgeAngle: 50 });
-      const rim = asm.add(`rim-${id}`, 'Wheel rim (illustrative)', rimGeo(z > 0 ? 1 : -1), { at: V(x, C.y * mm, z), explode: V(0, 0, 0), base: '#b9bdc2' });
+      const rim = asm.add(`rim-${id}`, 'Wheel rim (approximate)', rimGeo(z > 0 ? 1 : -1), { at: V(x, C.y * mm, z), explode: V(0, 0, 0), base: '#1f2023' });
       pt.group.add(rim.group); rim.rest.set(0, 0, 0); rim.group.position.set(0, 0, 0);
       wheels.push(pt.group);
     });
-    const plate = roundedBox(2.6, 0.04, 1.0, 0.08);
-    plate.rotateX(Math.PI / 2); // roundedBox extrudes along z; rotate to lie flat
-    const ch = asm.add('chassis', 'Chassis plate (illustrative)', new THREE.BoxGeometry(2.55, 0.03, 0.95), { at: V(xC * mm - 0.95, -0.27, 0), explode: V(0, -0.5, 0), base: '#c9cbce' });
-    plate.dispose();
+    // top-view outline in (x, lateral) extruded upwards; ExtrudeGeometry runs along z, so rotate it up
+    const slab = (outline: [number, number][], y0: number, h: number, bevel = 0.012) => {
+      const sh = new THREE.Shape(); outline.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z)));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: h - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2 });
+      g.rotateX(-Math.PI / 2); g.translate(0, y0 + bevel, 0);
+      return g.toNonIndexed();
+    };
+    const X = (v: number) => xR + v * mm; // mm from the rear axle
+    // chassis plate, 4.5 mm PLA (report), with the narrow front tongue that carries the steering
+    const plateGeo = slab([[X(-212), -0.8], [X(26), -0.8], [X(26), 0.8], [X(-212), 0.8], [X(-212), 0.34], [X(-282), 0.34], [X(-282), -0.34], [X(-212), -0.34]], yG + 0.11, 0.045, 0.006);
+    const ch = asm.add('chassis', 'Chassis plate, 4.5 mm PLA (outline approximate)', plateGeo, { explode: V(0, -0.5, 0), base: '#2a2c30' });
     chassis = ch.group;
-    // Illustrative body shell: a lofted canopy, not the team's decals or body.
-    const shellGeo = bodyShell(2.9, 1.16, 0.42);
-    const b = asm.add('body', 'Body shell (illustrative)', shellGeo, { at: V(xC * mm - 0.95, -0.22, 0), explode: V(0, 1.2, 0), base: '#c4452d', opacity: 1 });
+    // front steering: axle beam, knuckles, stub axles, MG995 servo and tie rod (approximate)
+    const yA = C.y * mm;
+    const steerGeo = mergeGeometries([
+      roundedBox(0.12, 0.15, 0.92, 0.02).translate(X(-256), yA + 0.02, 0),
+      ...[-1, 1].map((sd) => new THREE.CylinderGeometry(0.05, 0.05, 0.22, 16).translate(X(-256), yA, sd * 0.46)),
+      ...[-1, 1].map((sd) => rod(V(X(-256), yA, sd * 0.46), V(X(-256), yA, sd * 0.63), 0.025, 12)),
+      ...[-1, 1].map((sd) => new THREE.BoxGeometry(0.16, 0.03, 0.05).translate(X(-246), yA + 0.1, sd * 0.43)),
+    ].map((g) => g.index ? g.toNonIndexed() : g))!;
+    asm.add('steer', 'Front axle and steering knuckles (approximate)', steerGeo, { explode: V(-0.4, 0, 0), base: '#d23a2c' });
+    const servoGeo = mergeGeometries([
+      roundedBox(0.2, 0.38, 0.4, 0.015).translate(X(-198), yG + 0.155 + 0.19, 0),
+      new THREE.BoxGeometry(0.26, 0.02, 0.5).translate(X(-198), yG + 0.155 + 0.28, 0),
+      new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12).rotateZ(Math.PI / 2).translate(X(-219), yG + 0.155 + 0.3, 0),
+      rod(V(X(-240), yA + 0.1, -0.43), V(X(-240), yA + 0.1, 0.43), 0.012, 8),
+    ].map((g) => g.index ? g.toNonIndexed() : g))!;
+    asm.add('servo', 'Steering servo, MG995', servoGeo, { explode: V(-0.2, 0.4, 0), base: '#1d1e21' });
+
+    // body: main box with the servo notch and side arms past the gearbox, plus the gearbox cover
+    const y0 = yG + 0.155, top = y0 + 0.465;
+    const main = slab([
+      [X(-207), -0.785], [X(-36), -0.785], [X(-36), -0.52], [X(-62), -0.52], [X(-62), 0.52], [X(-36), 0.52], [X(-36), 0.785],
+      [X(-207), 0.785], [X(-207), 0.29], [X(-178), 0.29], [X(-178), -0.29], [X(-207), -0.29],
+    ], y0, 0.465);
+    const cover = slab([[X(-66), -0.51], [X(24), -0.51], [X(24), 0.51], [X(-66), 0.51]], y0, 0.49);
+    const pads = [[-40, -0.2], [-6, 0.18]].map(([x, z]) => roundedBox(0.24, 0.16, 0.05, 0.02).rotateX(Math.PI / 2).translate(X(x), y0 + 0.49 + 0.025, z).toNonIndexed());
+    // M3 screw heads on the lids
+    const screws = [[-200, -0.72], [-200, 0.72], [-120, -0.72], [-120, 0.72], [-44, -0.72], [-44, 0.72], [-150, 0], [-90, 0], [-60, -0.44], [-60, 0.44], [18, -0.44], [18, 0.44]]
+      .map(([x, z]) => new THREE.CylinderGeometry(0.028, 0.028, 0.012, 12).translate(X(x), (x > -62 && Math.abs(z) < 0.5 ? y0 + 0.49 : top) + 0.006, z).toNonIndexed());
+    const shellGeo = mergeGeometries([main, cover, ...pads, ...screws])!;
+    const b = asm.add('body', 'Body and gearbox cover, after the published drawing (approximate)', shellGeo, { explode: V(0, 1.2, 0), base: '#d23a2c', opacity: 1 });
     body = b.group;
-    // Rear wing, as on the team's published prototype images; shape and size illustrative.
+    // rear wing on swan-neck struts, as on the CAD render; section and size approximate
     const wingGeo = (() => {
-      // inverted cambered main plane and flap (downforce), lofted across the span, plus endplates
       const plane = (chord: number, x: number, y: number, tw: number) => {
-        const g = loftAirfoil('6412', Array.from({ length: 9 }, (_, i) => ({ z: -0.56 + (1.12 * i) / 8, chord, x: 0, y: 0, twist: 0 })), 48);
+        const g = loftAirfoil('6412', Array.from({ length: 11 }, (_, i) => ({ z: -0.74 + (1.48 * i) / 10, chord, x: 0, y: 0, twist: 0 })), 48);
         g.scale(1, -1, 1); g.rotateZ(-tw); g.translate(x, y, 0); return g.toNonIndexed();
       };
-      const parts: THREE.BufferGeometry[] = [plane(0.3, -0.12, 0.2, 0.1), plane(0.15, 0.13, 0.25, 0.42)];
-      [-0.575, 0.575].forEach((z) => {
-        const sh = new THREE.Shape(); sh.moveTo(-0.18, 0.08); sh.lineTo(0.22, 0.1); sh.quadraticCurveTo(0.27, 0.2, 0.22, 0.32); sh.lineTo(-0.14, 0.27); sh.quadraticCurveTo(-0.2, 0.18, -0.18, 0.08);
+      const parts: THREE.BufferGeometry[] = [plane(0.26, -0.12, 0.2, 0.08), plane(0.12, 0.1, 0.24, 0.42)];
+      [-0.755, 0.755].forEach((z) => {
+        const sh = new THREE.Shape(); sh.moveTo(-0.16, 0.12); sh.lineTo(0.2, 0.13); sh.quadraticCurveTo(0.25, 0.2, 0.21, 0.3); sh.lineTo(-0.12, 0.27); sh.quadraticCurveTo(-0.18, 0.2, -0.16, 0.12);
         const ep = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1 }); ep.translate(0, 0, z - 0.006); parts.push(ep.toNonIndexed());
       });
-      [-0.2, 0.2].forEach((z) => { const st = roundedBox(0.06, 0.2, 0.018, 0.008); st.translate(0, 0.09, z); parts.push(st.index ? st.toNonIndexed() : st); });
+      [-0.3, 0.3].forEach((z) => {
+        const neck = [V(-0.5, 0.03, z), V(-0.44, 0.14, z), V(-0.34, 0.25, z), V(-0.2, 0.3, z), V(-0.06, 0.27, z), V(0, 0.215, z)];
+        parts.push(cable(neck, 0.014).toNonIndexed());
+      });
       return mergeGeometries(parts)!;
     })();
-    const rw = asm.add('body-wing', 'Rear wing (illustrative)', wingGeo, { at: V(xC * mm + 0.28, 0.02, 0), explode: V(0.2, 1.5, 0), base: '#2b2d31' });
+    const rw = asm.add('body-wing', 'Rear wing (approximate)', wingGeo, { at: V(X(62), y0 + 0.46, 0), explode: V(0.2, 1.5, 0), base: '#1c1d20' });
     b.group.add(rw.group); rw.rest.sub(b.rest); rw.group.position.copy(rw.rest);
   }
   // Exact ratios: shaft B turns at -18/34 of the motor, shaft C at +(18/34)(18/30); 3.15 : 1 overall.
@@ -268,7 +311,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     wheels.forEach((wh) => { wh.rotation.z = rC; });
   };
   turn(0);
-  asm.finishes({ '*': ['pla'], pinion: ['pla'], gear: ['pla', '#e9e6de'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], rim: ['anodised', '#b9bdc2'], chassis: ['pla', '#45484d'], body: ['paint'], 'body-wing': ['carbon', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
+  asm.finishes({ '*': ['pla'], pinion: ['pla'], gear: ['pla', '#e9e6de'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], rim: ['polymer', '#1f2023'], chassis: ['pla', '#2a2c30'], steer: ['pla', '#d23a2c'], servo: ['polymer', '#1d1e21'], body: ['pla', '#d23a2c'], 'body-wing': ['pla', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
   return {
     asm, turn, housing: housing.group, wheels, body, chassis,
     gears: { a: p1.group, b: g1.group, c: g2.group },

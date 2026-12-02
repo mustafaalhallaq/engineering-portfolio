@@ -300,11 +300,13 @@ export function tyreGeometry(R: number, w: number, wall: number, n = 36, depth =
 export function rimGeometry(R: number, w: number, n = 5, hub = 0.22): THREE.BufferGeometry {
   const shape = new THREE.Shape(); shape.absarc(0, 0, R, 0, Math.PI * 2, false);
   for (let k = 0; k < n; k++) {
-    const a0 = (k / n) * Math.PI * 2 + 0.18, a1 = ((k + 1) / n) * Math.PI * 2 - 0.18;
+    // gaps scale with the spoke pitch so many-spoke rims keep open windows
+    const pitch = (Math.PI * 2) / n, gap = Math.min(0.18, pitch * 0.2), trim = Math.min(0.25, pitch * 0.16), lip = Math.min(0.05, pitch * 0.03);
+    const a0 = k * pitch + gap, a1 = (k + 1) * pitch - gap;
     const hole = new THREE.Path();
     const ri = R * (hub + 0.12), ro = R * 0.8;
-    hole.absarc(0, 0, ro, a0 + 0.05, a1 - 0.05, false);
-    hole.absarc(0, 0, ri, a1 - 0.25, a0 + 0.25, true);
+    hole.absarc(0, 0, ro, a0 + lip, a1 - lip, false);
+    hole.absarc(0, 0, ri, a1 - trim, a0 + trim, true);
     hole.closePath();
     shape.holes.push(hole);
   }

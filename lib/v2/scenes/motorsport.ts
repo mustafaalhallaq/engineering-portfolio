@@ -1,7 +1,8 @@
 /**
  * Environment 03: motorsport and vehicle engineering. RC car drivetrain.
  * Gear train from the report (module 1, 18/34 and 18/30, 26 and 24 mm centres,
- * 78.5 x 47 x 35 mm housing, 65 mm wheels). Chassis and body shell are illustrative.
+ * 78.5 x 47 x 35 mm housing, 65 mm wheels). Body, chassis and steering follow the published
+ * dimension drawing and CAD render in outline; their details are approximate.
  */
 import * as THREE from 'three';
 import { createEnv, wireSelection, SceneController } from '../env';
@@ -16,8 +17,8 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     palette: 'graphite',
     ground: { kind: 'track', y: -0.38, size: 12, shadow: { r: 0.9, stretch: 2.2 } },
     stations: [
-      { id: 'exterior', label: 'Exterior', pos: [-4.6, 2.1, 4.6], target: [-0.7, -0.1, 0] },
-      { id: 'chassis', label: 'Chassis', pos: [-1.2, 3.2, 2.6], target: [-0.6, -0.2, 0], radius: 1.5 },
+      { id: 'exterior', label: 'Exterior', pos: [-5.0, 2.2, 4.9], target: [-0.85, -0.08, 0] },
+      { id: 'chassis', label: 'Chassis', pos: [-1.25, 2.8, 2.3], target: [-0.95, -0.22, 0], radius: 1.5 },
       { id: 'drivetrain', label: 'Drivetrain', pos: [1.6, 0.9, 1.9], target: [0.1, -0.05, 0], radius: 0.75 },
       { id: 'gearbox', label: 'Gearbox', pos: [0.5, 1.15, 0.75], target: [0.0, 0, 0], radius: 0.48 },
     ],
