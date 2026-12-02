@@ -83,6 +83,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
       const c = chapters[Math.max(0, Math.min(chapters.length - 1, i))];
       host.style.setProperty('--home-bg', c.bg);
       home.style.setProperty('--home-bgc', c.bg);
+      document.documentElement.style.setProperty('--home-now', c.bg);
       home.dataset.tone = c.tone;
       document.documentElement.dataset.homeTone = c.tone;
       if (i !== lastActive) { lastActive = i; setActive(i); }
@@ -162,6 +163,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
       cancelAnimationFrame(raf); clearTimeout(rt); dispose();
       pool.forEach((el) => el.remove());
       delete document.documentElement.dataset.homeTone;
+      document.documentElement.style.removeProperty('--home-now');
     };
   }, [chapters]);
 

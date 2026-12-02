@@ -324,12 +324,17 @@
 html[data-home-tone="dark"] .home-rail { --rail: #9a9ca1; --accent: #ff6a3d; }
 html[data-home-tone="oxide"] .home-rail { --rail: #3a2016; --accent: #f4ead9; }
 @media (max-width: 1099px) {
-  /* Phones and tablets: one small chip at the top right of the sheet names the current chapter */
-  .home-rail { top: auto; bottom: auto; top: calc(var(--header-h, 56px) + 10px); right: 12px; transform: none; }
-  .home-rail li { display: none; }
-  .home-rail li:has(a[aria-current="step"]) { display: block; }
-  .home-rail a { height: 26px; padding: 0 10px; background: color-mix(in srgb, var(--home-bgc, #ebe7de) 88%, transparent); border: 1px solid currentColor; flex-direction: row-reverse; }
-  .home-rail a::after { display: none; }
+  /* Phones and tablets: a solid strip under the header with one tick per chapter and the current
+     chapter named, so it never sits on top of a heading or body text */
+  .home-rail { top: var(--header-h, 56px); left: 0; right: 0; transform: none; padding: 0 16px; background: var(--home-now, #ebe7de); border-bottom: 1px solid color-mix(in srgb, var(--rail, #5c5f65) 30%, transparent); transition: background .5s; }
+  .home-rail ol { display: flex; align-items: center; gap: 6px; height: 28px; }
+  .home-rail li { flex: 1 1 0; min-width: 0; }
+  .home-rail li:has(a[aria-current="step"]) { flex: 0 0 auto; }
+  .home-rail a { height: 28px; justify-content: flex-start; gap: 8px; padding: 0; }
+  .home-rail li:not(:has(a[aria-current="step"])) .mono, .home-rail li:not(:has(a[aria-current="step"])) .home-rail-t { display: none; }
+  .home-rail a::after { flex: 1 1 auto; width: auto; min-width: 8px; height: 2px; opacity: .4; }
+  .home-rail a[aria-current="step"]::after { flex: 0 0 18px; opacity: 1; }
+  .chapter-inner { padding-top: 112px; }
 }
 .home-rail:has(~ .home.no-webgl) { display: none; }
 
