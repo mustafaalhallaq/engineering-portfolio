@@ -3,6 +3,7 @@
 //
 //   npm i --no-save playwright-core
 //   node scripts/perf-frames.mjs http://localhost:4322 msedge      (or chrome)
+//   GPU=high node scripts/perf-frames.mjs ...   asks a hybrid laptop for its discrete GPU
 //
 // Prints one line per page: mean and 95th-percentile frame time while scrolling (home)
 // or orbiting (environments), draw calls per frame, and draws while left idle.
@@ -28,10 +29,11 @@ const stats = (a) => {
   return `mean ${mean.toFixed(1)} ms (${(1000 / mean).toFixed(0)} fps), p95 ${q(0.95).toFixed(1)} ms`;
 };
 
-const b = await chromium.launch({ channel, headless: false, args: ['--disable-renderer-backgrounding', '--disable-background-timer-throttling'] });
+const b = await chromium.launch({ channel, headless: false, args: ['--disable-renderer-backgrounding', '--disable-background-timer-throttling', ...(process.env.GPU === 'high' ? ['--force_high_performance_gpu'] : [])] });
 const ctx = await b.newContext({ viewport: { width: +w, height: +h } });
 await ctx.addInitScript(init);
 const p = await ctx.newPage();
+const tier = async () => p.evaluate(() => document.documentElement.dataset.gfx || '?');
 const gpu = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl'); const e = g && g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
 console.log(`GPU: ${gpu}  viewport ${w}x${h}  browser ${channel}`);
 await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
@@ -39,7 +41,7 @@ await p.evaluate(() => { window.__frames = []; window.__draws = 0; });
 const H = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
 for (let y = 0; y < H; y += 40) { await p.mouse.wheel(0, 40); await p.waitForTimeout(16); }
 let r = await p.evaluate(() => ({ f: window.__frames, d: window.__draws }));
-console.log(`home scroll: ${stats(r.f)}, draw calls per frame ${(r.d / r.f.length).toFixed(0)}`);
+console.log(`home scroll: ${stats(r.f)}, draw calls per frame ${(r.d / r.f.length).toFixed(0)}, tier ${await tier()}`);
 await p.waitForTimeout(2500); await p.evaluate(() => { window.__draws = 0; }); await p.waitForTimeout(2000);
 console.log(`home idle: ${await p.evaluate(() => window.__draws)} draw calls in 2 s`);
 for (const u of ENVS) {
@@ -54,6 +56,6 @@ for (const u of ENVS) {
   const idle = await p.evaluate(() => window.__draws);
   await p.waitForTimeout(14000); await p.evaluate(() => { window.__draws = 0; }); await p.waitForTimeout(2000);
   const paused = await p.evaluate(() => window.__draws);
-  console.log(`${u} orbit: ${stats(r.f)}, draw calls per frame ${(r.d / r.n).toFixed(0)}, draws in 2 s idle ${idle}, after 16 s without input ${paused}`);
+  console.log(`${u} orbit: ${stats(r.f)}, draw calls per frame ${(r.d / r.n).toFixed(0)}, draws in 2 s idle ${idle}, after 16 s without input ${paused}, tier ${await tier()}`);
 }
 await b.close();

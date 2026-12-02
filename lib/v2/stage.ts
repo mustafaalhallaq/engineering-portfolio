@@ -74,6 +74,12 @@ export function integratedGpu(): boolean {
   return /intel|radeon\(tm\) graphics|radeon graphics|vega \d+ graphics|mali|adreno|powervr/i.test(n);
 }
 
+/** Discrete desktop and laptop cards (GeForce RTX and GTX 16 or newer, Radeon RX, Intel Arc). */
+export function discreteGpu(): boolean {
+  const n = rendererName();
+  return /rtx|gtx 16|radeon rx|\barc\b|quadro rtx|rtx a\d/i.test(n);
+}
+
 export function initialQuality(): Quality {
   if (typeof navigator === 'undefined') return 'medium';
   const stored = storedQuality(); if (stored) return stored;
@@ -85,6 +91,8 @@ export function initialQuality(): Quality {
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   if (conn?.saveData || cores <= 2 || mem <= 2) return 'low';
   if (coarse || cores <= 4) return 'medium';
+  // a discrete card gets the full look straight away; the frame monitor still steps down if needed
+  if (discreteGpu() && cores >= 6) return 'ultra';
   return 'high';
 }
 
@@ -113,6 +121,9 @@ export class Stage {
   private maxDpr: number;
   private samples: number[] = [];
   private slow = 0;
+  private fast = 0;
+  private lowered = false;
+  private raised = false;
   private ro: ResizeObserver;
   private io: IntersectionObserver;
   private disposed = false;
@@ -244,6 +255,7 @@ export class Stage {
       }
     });
     this.tierApplied = this.quality;
+    if (typeof document !== "undefined") document.documentElement.dataset.gfx = this.quality;
   }
   /** Quality was chosen by the visitor, so do not change it automatically. */
   private pinned = false;
@@ -430,15 +442,23 @@ export class Stage {
     let next = this.dpr;
     if (avg > 24 && this.dpr > 0.75) next = Math.max(0.75, this.dpr - 0.25);
     else if (avg < 14 && this.dpr < this.maxDpr) next = Math.min(this.maxDpr, this.dpr + 0.25);
-    // Below about 55 fps on high or ultra, drop post-processing first (it is the largest cost on
-    // integrated GPUs), then the pixel ratio. Never automatically raise to ultra.
+    // Below about 55 fps, step down one tier at a time: ultra, high, medium, low.
     // Still below about 45 fps on medium: drop shadows and go to low.
     const down = this.quality === 'ultra' || this.quality === 'high' ? 18 : this.quality === 'medium' ? 22 : Infinity;
     if (avg > down && !this.pinned) {
       this.slow++;
-      if (this.slow >= 2) { this.slow = 0; this.setQuality(this.quality === 'medium' ? 'low' : 'medium'); }
+      if (this.slow >= 2) {
+        this.slow = 0; this.lowered = true;
+        this.setQuality(this.quality === 'ultra' ? 'high' : this.quality === 'high' ? 'medium' : 'low');
+      }
       return;
     } else this.slow = 0;
+    // An integrated GPU starts at medium; if it has plenty of headroom there (under about 9 ms a
+    // frame, twice), it is raised to high once. Never after a step-down, never to ultra.
+    if (this.quality === 'medium' && !this.pinned && !this.lowered && !this.raised && avg < 9 && this.dpr >= Math.min(1, this.maxDpr)) {
+      this.fast++;
+      if (this.fast >= 2) { this.fast = 0; this.raised = true; this.setQuality('high'); return; }
+    } else this.fast = 0;
     if (next !== this.dpr) {
       this.dpr = next;
       this.renderer.setPixelRatio(next);
