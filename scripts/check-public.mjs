@@ -22,7 +22,7 @@ const modelExt = /\.(glb|gltf|stl|obj|fbx|3mf|ply|usdz|dae|bin|vtk|vtp|vtu)$/i;
 const archiveExt = /\.(zip|bundle|7z|rar|tar|gz|tgz)$/i;
 const allow = JSON.parse(readFileSync(new URL('./public-models.json', import.meta.url), 'utf8')).models ?? [];
 const textExt = /\.(html|js|txt|json|css|xml|map)$/i;
-// files that must never appear under any name: the third-party GrabCAD "Final Wing" download (removed 2 Dec 2026)
+// files that must never appear under any name: the third-party wing download excluded on 2 Dec 2026
 const blockedHashes = new Set(['8cc6cdf1c6eb924f55713719a559e30d3ef6ceeb4d8549e75d312a83309664ce']);
 
 const problems = [];
