@@ -64,7 +64,7 @@ export function dimension(a: THREE.Vector3, b: THREE.Vector3, id: string, text: 
   };
 }
 
-export type GroundKind = 'tunnel' | 'terrain' | 'track' | 'printbed' | 'bench' | 'site';
+export type GroundKind = 'tunnel' | 'terrain' | 'regolith' | 'track' | 'printbed' | 'bench' | 'site' | 'workshop';
 
 /**
  * The surface each environment stands on, one per discipline. Terrain and rocks are
@@ -79,6 +79,21 @@ export function ground(kind: GroundKind, ink: string, accent: string, y: number,
   if (kind === 'tunnel') {
     // test-section floor: a fine grid with stronger lines every metre
     g.add(grid(size, size * 4, 0.07), grid(size, size, 0.12));
+  } else if (kind === 'regolith') {
+    // the scene supplies a solid terrain; only the far ridges are drawn here for depth
+    [[-8.5, 0.7, 0.3], [-11, 1.1, 0.2], [-14, 1.6, 0.12]].forEach(([z, amp, o], k) => {
+      const rp: THREE.Vector3[] = [];
+      for (let i = 0; i <= 120; i++) { const x = -18 + i * (36 / 120); rp.push(new THREE.Vector3(x, Math.max(0, amp * (0.55 + 0.45 * Math.sin(x * 0.45 + k * 2) * Math.cos(x * 0.21 + k))), z)); }
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rp), lineMat(o)));
+    });
+  } else if (kind === 'workshop') {
+    // workshop floor: a coarse tile grid and a painted bay outline around the exhibit
+    g.add(grid(size * 1.4, 14, 0.06), grid(size * 1.4, 56, 0.025));
+    const w = 7.2, d = 3.6, pts: THREE.Vector3[] = [];
+    const c = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
+    for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; pts.push(new THREE.Vector3(a[0], 0, a[1]), new THREE.Vector3(b[0], 0, b[1])); }
+    for (let i = -8; i <= 8; i++) pts.push(new THREE.Vector3(i * 0.42, 0, d / 2 + 0.05), new THREE.Vector3(i * 0.42 + 0.2, 0, d / 2 + 0.25));
+    const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat(0.55, accent)); l.position.y = 0.003; g.add(l);
   } else if (kind === 'terrain') {
     // Regolith with shallow craters, drawn as contour-like grid lines that fade into the
     // distance, plus far ridges for depth. Lines only along x and z keep it light to draw.

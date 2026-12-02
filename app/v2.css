@@ -722,3 +722,26 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
   .env-intro { margin-top: 10px; font-size: .9rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
   .env-caption { margin-top: 10px; font-size: .84rem; }
 }
+
+/* ---- V4: live engineering plot and component list in the laboratory panel ---- */
+.env-plot { margin: 0; border: 1px solid var(--line); padding: 8px 10px 10px; background: color-mix(in srgb, var(--env-bg) 60%, transparent); }
+.env-plot figcaption { font-size: .64rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
+.env-plot svg { width: 100%; height: auto; display: block; overflow: visible; }
+.env-plot svg text { font: 9px/1 var(--font-mono, ui-monospace, monospace); fill: var(--muted); }
+.env-plot .env-plot-lab { fill: var(--ink-2, var(--ink)); }
+.env-plot .env-plot-grid { stroke: var(--line); stroke-width: .6; }
+.env-plot .env-plot-axis { stroke: var(--ink); stroke-width: .8; opacity: .7; }
+.env-plot .env-plot-cursor { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 2; }
+.env-plot .env-plot-band { fill: var(--ink); opacity: .07; }
+.env-plot .env-plot-bandt { fill: var(--muted); font-size: 8px; }
+.env-plot-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0; list-style: none; font-size: .64rem; color: var(--muted); }
+.env-plot-key i { display: inline-block; width: 10px; height: 2px; margin-right: 5px; vertical-align: middle; }
+.env-plot-note { margin: 6px 0 0; font-size: .74rem; color: var(--muted); }
+.env-parts { border: 0; margin: 0; padding: 0; }
+.env-parts legend { font-size: .64rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+.env-parts ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; max-height: 210px; overflow: auto; }
+.env-parts button { font: inherit; font-size: .76rem; text-align: left; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 5px 8px; min-height: 32px; cursor: pointer; }
+.env-parts button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.env-parts button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.env-swatches { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: .68rem; color: var(--ink); }
+.env-swatches i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: -2px; border: 1px solid var(--line); }

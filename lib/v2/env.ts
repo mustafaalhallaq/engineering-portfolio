@@ -46,6 +46,21 @@ export interface Legend {
   bands?: string[]; ticks?: string[];
   /** Short label for the on-canvas legend, such as "von Mises (MPa)" */
   short?: string;
+  /** Categorical legend (colour per class) instead of a scale */
+  swatches?: { colour: string; label: string }[];
+}
+
+/** A live engineering chart for the laboratory panel: one or more series on shared axes. */
+export interface Plot {
+  title: string;
+  x: { label: string; unit?: string; min: number; max: number; ticks?: number[] };
+  y: { label: string; unit?: string; min: number; max: number; ticks?: number[] };
+  series: { label: string; points: [number, number][]; dashed?: boolean }[];
+  /** A vertical cursor at this x, for the current state (crank angle, time) */
+  cursor?: number;
+  /** Shaded spans along x, such as valve-open periods */
+  bands?: { from: number; to: number; label: string }[];
+  note?: string;
 }
 
 /** What a scene tells the overlay. Text that visitors read comes from content JSON, not from here. */
@@ -58,6 +73,8 @@ export interface SceneController {
   goTo: (stationId: string) => void;
   /** Live values (e.g. crank angle, torque) shown in the readout panel */
   readout?: () => [string, string][];
+  /** Live chart shown in the laboratory panel */
+  plot?: () => Plot | null;
   /** Legend shown when a field view is active */
   legend?: () => Legend | null;
   /** Fired when a part is clicked or chosen from the keyboard list */

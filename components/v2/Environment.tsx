@@ -13,7 +13,8 @@
 import QualityPicker from './QualityPicker';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EnvironmentContent, Evidence } from '@/lib/types';
-import type { SceneController, Control, Legend, Insets } from '@/lib/v2/env';
+import type { SceneController, Control, Legend, Insets, Plot } from '@/lib/v2/env';
+import LivePlot from './LivePlot';
 import { Icon } from './Icons';
 
 const LOADERS: Record<EnvironmentContent['scene'], () => Promise<{ mount: (h: HTMLElement, ctx: { data?: Record<string, unknown> }) => Promise<SceneController> }>> = {
@@ -72,9 +73,12 @@ export default function Environment(p: EnvironmentProps) {
   const [stations, setStations] = useState<{ id: string; label: string }[]>([]);
   const [readout, setReadout] = useState<[string, string][]>([]);
   const [legend, setLegend] = useState<Legend | null>(null);
+  const [plot, setPlot] = useState<Plot | null>(null);
   const [hot, setHot] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ id: string; label: string } | null>(null);
   const [tech, setTech] = useState(false);
+  const techOpen = useRef(false);
+  techOpen.current = tech;
   const [full, setFull] = useState(false);
   const [moved, setMoved] = useState(false);
   const [figOpen, setFigOpen] = useState(false);
@@ -190,7 +194,7 @@ export default function Environment(p: EnvironmentProps) {
         });
         // the legend is a stored object, so this is cheap and React skips unchanged ones
         setLegend(c.legend?.() ?? null);
-        if (++frame % 12 === 0) setReadout(c.readout?.() ?? []);
+        if (++frame % 12 === 0) { setReadout(c.readout?.() ?? []); if (techOpen.current) setPlot(c.plot?.() ?? null); }
       });
       setReadout(c.readout?.() ?? []);
       setState('ready');
@@ -233,7 +237,7 @@ export default function Environment(p: EnvironmentProps) {
   const set = (id: string, v: number | string | boolean) => {
     setValues((s) => ({ ...s, [id]: v })); ctl.current?.set(id, v);
     // an idle scene draws no frames, so refresh the live values straight after a change
-    setTimeout(() => { setReadout(ctl.current?.readout?.() ?? []); setLegend(ctl.current?.legend?.() ?? null); }, 0);
+    setTimeout(() => { setReadout(ctl.current?.readout?.() ?? []); setLegend(ctl.current?.legend?.() ?? null); setPlot(ctl.current?.plot?.() ?? null); }, 0);
   };
   useEffect(() => { if (hot) setPendingId(null); }, [hot]);
   const go = (id: string) => { pendingHot.current = null; setPendingId(null); setStation(id); setFigOpen(false); ctl.current?.goTo(id); setHot(null); setTimeout(() => setReadout(ctl.current?.readout?.() ?? []), 0); };
@@ -343,6 +347,12 @@ export default function Environment(p: EnvironmentProps) {
                 <p className="env-note-foot">{hotInfo.evidence ? <span className="ev" data-ev={hotInfo.evidence as Evidence}>{hotInfo.evidence}</span> : <span />}<button type="button" className="mono" onClick={() => setHot(null)}>Close</button></p>
               </div>
             )}
+            {legend?.swatches && !tech && (
+              <div className="env-legend-float" aria-label={`Legend: ${legend.title}`}>
+                <p className="mono">{legend.short ?? legend.title}</p>
+                <Swatches legend={legend} />
+              </div>
+            )}
             {legend?.bands && legend.ticks && !tech && (
               <div className="env-legend-float" aria-label={`Legend: ${legend.title}`}>
                 <p className="mono">{legend.short ?? legend.title}</p>
@@ -368,13 +378,13 @@ export default function Environment(p: EnvironmentProps) {
                   )}
                   <button type="button" className="env-icon" data-tip="Reset view" aria-label="Reset view" disabled={!moved} onClick={() => { ctl.current?.reset?.(); }}><Icon name="reset" /></button>
                   <button type="button" className="env-icon" data-tip={full ? 'Exit full screen' : 'Full screen'} aria-label={full ? 'Exit full screen' : 'Full screen'} onClick={toggleFull}><Icon name={full ? 'shrink' : 'expand'} /></button>
-                  <button type="button" className="env-tech-btn mono" aria-expanded={tech} aria-controls="env-tech" onClick={() => setTech((t) => !t)}><Icon name="sliders" /><span>Technical</span></button>
+                  <button type="button" className="env-tech-btn mono" aria-expanded={tech} aria-controls="env-tech" onClick={() => setTech((t) => !t)}><Icon name="sliders" /><span>Laboratory</span></button>
                 </div>
               </div>
             </div>
 
-            <aside ref={techRef} id="env-tech" className="env-tech" hidden={!tech} aria-label="Technical controls and values">
-              <header><p className="mono m-0">Technical</p><button type="button" className="env-icon" aria-label="Close technical panel" onClick={() => setTech(false)}><Icon name="close" /></button></header>
+            <aside ref={techRef} id="env-tech" className="env-tech" hidden={!tech} aria-label="Engineering laboratory: controls, live values and components">
+              <header><p className="mono m-0">Engineering laboratory</p><button type="button" className="env-icon" aria-label="Close laboratory panel" onClick={() => setTech(false)}><Icon name="close" /></button></header>
               <div className="env-tech-body">
                 <QualityPicker current={qualityNow} />
                 {modes.map((c) => (
@@ -384,13 +394,14 @@ export default function Environment(p: EnvironmentProps) {
                   </fieldset>
                 ))}
                 {rest.map((c) => renderControl(c))}
+                {plot && <LivePlot plot={plot} />}
                 {(readout.length > 0 || legend) && (
                   <section className="env-readout" aria-label="Live values">
                     {readout.length > 0 && <dl>{readout.map(([k, v]) => <div key={k}><dt className="mono">{k}</dt><dd>{v}</dd></div>)}</dl>}
                     {legend && (
                       <div className="env-legend">
                         <p className="mono">{legend.title}</p>
-                        {legend.bands && legend.ticks ? <BandLegend legend={legend} /> : (
+                        {legend.swatches ? <Swatches legend={legend} /> : legend.bands && legend.ticks ? <BandLegend legend={legend} /> : (
                           <>
                             <div className="env-legend-bar" aria-hidden="true" />
                             <div className="mono env-legend-ends"><span>{legend.min}</span><span>{legend.max}</span></div>
@@ -402,13 +413,14 @@ export default function Environment(p: EnvironmentProps) {
                   </section>
                 )}
                 {ctl.current?.parts && (
-                  <label className="env-slider">
-                    <span className="mono"><span>Highlight a component</span></span>
-                    <select value={selected?.id ?? ''} onChange={(e) => { const id = e.target.value || null; const part = ctl.current?.parts?.().find((x) => x.id === id) ?? null; setSelected(part); ctl.current?.select?.(id); }}>
-                      <option value="">None</option>
-                      {ctl.current.parts().map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-                    </select>
-                  </label>
+                  <fieldset className="env-parts">
+                    <legend className="mono">Components</legend>
+                    <ul>
+                      {ctl.current.parts().map((x) => (
+                        <li key={x.id}><button type="button" aria-pressed={selected?.id === x.id} onClick={() => { const on = selected?.id === x.id; const part = on ? null : x; setSelected(part); ctl.current?.select?.(part?.id ?? null); }}>{x.label}</button></li>
+                      ))}
+                    </ul>
+                  </fieldset>
                 )}
               </div>
             </aside>
@@ -429,4 +441,9 @@ function BandLegend({ legend }: { legend: Legend }) {
       <ol className="mono env-bands-ticks">{[...ticks].reverse().map((t, i) => <li key={i}>{t}</li>)}</ol>
     </div>
   );
+}
+
+/** A categorical legend: one colour per class. */
+function Swatches({ legend }: { legend: Legend }) {
+  return <ul className="env-swatches mono">{legend.swatches!.map((s) => <li key={s.label}><i style={{ background: s.colour }} aria-hidden="true" />{s.label}</li>)}</ul>;
 }

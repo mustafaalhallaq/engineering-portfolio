@@ -334,19 +334,19 @@
   "environment": {
     "scene": "gripper",
     "kicker": "Environment 04 · Advanced manufacturing and robotics",
-    "intro": "Close the fingers, rotate the module, explode the assembly and watch the build rise layer by layer. The finger shading shows how a compliant finger wraps an object.",
+    "intro": "Close the fingers, rotate the module, open the enclosure, compare the mounting part before and after the topology study, then print the parts on the build plate. Finger bending and the print animation are illustrations.",
     "basis": [
       {
         "kind": "illustrative",
-        "text": "A simplified model that follows the report's description: two triangular TPU fingers with internal ribs, a synchronising spur-gear pair, a grip servo, a rotation servo and a PLA enclosure. It is not the team's CAD, and the gear size and tooth count are assumed."
+        "text": "A simplified model that follows the report's description: two triangular TPU fingers with internal ribs, a synchronising spur-gear pair, a grip servo, a rotation servo, a PLA enclosure holding an Arduino Nano, cells, two potentiometers and a switch, and the redrawn mounting part. It is not the team's CAD; the gear size, tooth count and internal layout are assumed."
       },
       {
         "kind": "illustrative",
-        "text": "Finger bending and the layer animation are illustrations. The preliminary ANSYS deformation and the topology study are shown as images."
+        "text": "Finger bending, the TPU and PLA comparison, the print orientation and the layer animation are illustrations, not tests. The preliminary ANSYS deformation and the topology study are shown as images."
       },
       {
         "kind": "actual",
-        "text": "The mass figures come from SolidWorks mass properties."
+        "text": "The mass figures (5.99 g and 4.55 g for the mounting part, 119.81 g for the printed plates) and the 5 h 54 min print time come from SolidWorks mass properties and Bambu Studio."
       }
     ],
     "hotspots": {
@@ -386,7 +386,17 @@
         "figureCaption": "Preliminary finger deformation, ANSYS Mechanical."
       },
       "mechanism": {
-        "caption": "The topology study suggested about 3.33 g was enough; the hand-redrawn part keeps extra material at the feet and screw holes.",
+        "caption": "A spur-gear pair keeps the two fingers moving together, so one grip servo closes both. The gear size and tooth count in the model are assumed.",
+        "figure": "adaptive-gripper/full-assembly",
+        "figureCaption": "The team's assembly in SolidWorks."
+      },
+      "inside": {
+        "caption": "The enclosure holds the Arduino Nano, the lithium cells, two potentiometers for manual control and the power electronics, closed with a snap-fit cover that relies on FDM tolerances.",
+        "figure": "adaptive-gripper/enclosure-internals",
+        "figureCaption": "Enclosure internals with batteries, button and Arduino Nano."
+      },
+      "topology": {
+        "caption": "A SolidWorks topology study suggested about 3.33 g was enough. The handle was redrawn by hand around that result, keeping extra material at the feet and screw holes: 5.99 g before, 4.55 g after, a 24 % reduction by volume.",
         "evidence": "calculated",
         "figure": "adaptive-gripper/topology-material",
         "figureCaption": "Topology study of the mounting part."
