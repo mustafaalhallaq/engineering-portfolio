@@ -24,6 +24,8 @@ export interface Control {
   hint?: string;
   /** 'explore' puts the control in the always-visible toolbar; others live in the Technical panel */
   tier?: 'explore';
+  /** Shown only while another control has one of these values */
+  when?: { id: string; is: (string | number | boolean)[] };
 }
 
 /**
@@ -38,7 +40,13 @@ export interface Insets { top: number; right: number; bottom: number; left: numb
 
 export interface Hotspot { id: string; at: () => THREE.Vector3 }
 
-export interface Legend { title: string; min: string; max: string; note: string }
+export interface Legend {
+  title: string; min: string; max: string; note: string;
+  /** Banded colours, low to high; with `ticks` (one more than bands) the legend is drawn the ANSYS way */
+  bands?: string[]; ticks?: string[];
+  /** Short label for the on-canvas legend, such as "von Mises (MPa)" */
+  short?: string;
+}
 
 /** What a scene tells the overlay. Text that visitors read comes from content JSON, not from here. */
 export interface SceneController {
@@ -166,7 +174,9 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   };
   const limits = () => {
     const whole = fit(bounds.radius);
-    controls.minDistance = Math.max(0.2, whole * 0.25);
+    // close-up stations must be reachable, so the zoom limit allows the nearest of them
+    const near = Math.min(whole * 0.25, ...o.stations.filter((x) => x.radius !== undefined).map((x) => fit(x.radius! * 1.2) * 0.9));
+    controls.minDistance = Math.max(0.2, near);
     controls.maxDistance = whole * 1.6;
   };
   const framing = (id: string) => {

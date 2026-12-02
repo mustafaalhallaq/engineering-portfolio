@@ -581,3 +581,17 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(3) { transition-d
 html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(4) { transition-delay: .28s; }
 html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(5) { transition-delay: .36s; }
 html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition-delay: .44s; }
+
+/* Banded result legends (ANSYS style), in the panel and floating over the model */
+.env-bands { display: flex; gap: 8px; align-items: stretch; margin: 6px 0 2px; }
+.env-bands-bar { display: flex; flex-direction: column; width: 14px; margin: 6px 0; border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); }
+.env-bands-bar i { flex: 1; display: block; min-height: 11px; }
+.env-bands-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-between; font-size: .66rem; line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.env-legend-float { position: absolute; z-index: 2; right: max(16px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); padding: 8px 10px 6px; background: var(--hud-solid); border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); pointer-events: none; max-width: 10.5rem; }
+.env-legend-float > p { margin: 0; font-size: .64rem; letter-spacing: .04em; color: var(--ink); }
+.env-legend-float .env-bands-bar i { min-height: 9px; }
+@media (max-width: 720px) {
+  .env-legend-float { top: auto; bottom: calc(var(--dock-h, 128px) + 12px); transform: none; right: 12px; padding: 6px 8px 4px; }
+  .env-legend-float .env-bands-bar i { min-height: 7px; }
+  .env-legend-float .env-bands-ticks { font-size: .6rem; }
+}

@@ -485,8 +485,8 @@
       "figureLayout": "grid",
       "details": [
         {
-          "title": "Material properties used",
-          "body": "Both materials were defined as isotropic. With E = 70 GPa, the \"carbon fibre composite\" behaves much like an aluminium alloy that is 40 % lighter. A layered orthotropic laminate would change the stiffness distribution and the mode shapes, so this is one of the first things I would refine.",
+          "title": "Materials: planned and solved",
+          "body": "The report lists the two materials below for the wing. When I reopened the ANSYS project in December 2026 to prepare the results on this page, I found that every structural analysis had been solved with Workbench's default Structural Steel (E = 200 GPa, ν = 0.3, ρ = 7850 kg/m³), the only material in the project's engineering data. The deformations, stresses, frequencies and buckling factors here are therefore correct for a steel wing of this shape. A lighter composite would deflect more and have different natural frequencies, so re-solving with the intended material, as a layered laminate, is the first thing I would do next.",
           "table": {
             "head": [
               "Property",
@@ -582,7 +582,7 @@
     "One operating point, and the angle of attack is not recorded in the report.",
     "No mesh-independence study or wall y+ check, and no comparison with experimental or published data.",
     "One-way coupling only. Wing deflection is not fed back into the flow, and no flutter or other aeroelastic stability analysis was carried out, despite the original proposal title.",
-    "Materials modelled as isotropic; the composite is not represented as a laminate.",
+    "The structural solves used Workbench's default Structural Steel; the composite listed in the report was not assigned, and it is not represented as a laminate.",
     "The mapped structural load appears to omit upper-surface suction, which would make the static stresses and margins optimistic.",
     "Harmonic stresses were saved at 50 Hz intervals only, and the sweep starts above the first natural frequency."
   ],
@@ -728,45 +728,49 @@
   "environment": {
     "scene": "aero",
     "kicker": "Environment 01 · Aerospace and computational engineering",
-    "intro": "Rotate the flying wing, cut through its root section, and switch between the solid, wireframe and mesh views. Each camera view pairs the model with the matching ANSYS result from the study.",
+    "intro": "The wing here is the mesh from my own ANSYS project, and the colours on it are the solver's results. Switch between pressure, stress, deformation, the ten mode shapes, the harmonic sweep and the buckling shapes, cut the root section, and compare each view with the result image from the report.",
     "basis": [
       {
-        "kind": "parametric",
-        "text": "Generated from the NACA 4412 equations, the 445.40 mm root chord, the 1500 mm tip plane and the 890.79 mm body chord in the report."
-      },
-      {
-        "kind": "illustrative",
-        "text": "Tip chord, sweep and winglets are approximated from the CAD views. Airflow lines, the pressure shading, the mode-shape playback and the morphing animation are drawing aids, not solver output."
+        "kind": "actual",
+        "text": "Geometry: the outer surface of the structural mesh in my report project (36,504 nodes, 20,386 quadratic tetrahedra), read from the ANSYS files without changing them. Body chord 890.8 mm and wing chord 445.4 mm match the report."
       },
       {
         "kind": "actual",
-        "text": "Images marked Actual result are my ANSYS Fluent and Mechanical results."
+        "text": "Results: imported Fluent pressure, static deformation and von Mises stress, ten mode shapes, six harmonic responses and five buckling shapes, all read from the solver result files. Maxima match the report: 0.12855 mm, 0.6648 MPa, first mode 12.855 Hz."
+      },
+      {
+        "kind": "illustrative",
+        "text": "Display only: displacements are magnified so they can be seen (the factor is in the readout), and oscillations play back slowly. Mode and buckling shapes are normalised, so they show a pattern, not a size."
+      },
+      {
+        "kind": "actual",
+        "text": "Images marked Actual result are the figures from the report itself."
       }
     ],
     "hotspots": {
       "root": {
         "title": "Root section",
-        "text": "NACA 4412 with a chord of about 445.40 mm. Using the same section family for the wing and the body keeps the junction smooth.",
+        "text": "Cut straight from the mesh, 450 mm from the centre line. It follows the NACA 4412 equation drawn beside it at the same 445.4 mm chord.",
         "evidence": "reported"
       },
       "tip": {
-        "title": "Tip plane, 1500 mm from the root",
-        "text": "A loft between the root and the tip planes gives a tapered wing with no control-surface breaks, which is the starting point for a morphing wing.",
+        "title": "Outer wing",
+        "text": "The wing keeps a constant 445.4 mm chord out to the tip plane, swept back about 16.6° at the leading edge, with no control-surface breaks. That clean, continuous surface is the starting point for a morphing wing.",
         "evidence": "reported"
       },
       "body": {
         "title": "Central body",
-        "text": "The same airfoil scaled to an 890.79 mm chord and 109.02 mm thickness, lofted over 100 mm.",
+        "text": "The same airfoil scaled to an 890.8 mm chord and 109.02 mm thickness, blended into the wing roots.",
         "evidence": "reported"
       },
       "le": {
         "title": "Leading edge",
-        "text": "The pathlines show stagnation along the leading edge and acceleration over the upper surface, with no large separated region at 50 m/s.",
+        "text": "The Fluent pathlines show stagnation along the leading edge and acceleration over the upper surface, with no large separated region at 50 m/s.",
         "evidence": "simulated"
       },
       "fin": {
-        "title": "Fin",
-        "text": "Part of the CAD configuration. The study analyses one fixed geometry; it does not model a morphing mechanism."
+        "title": "Winglet",
+        "text": "Upturned winglets, about 300 mm high, at each tip. The study analyses one fixed geometry; it does not model a morphing mechanism."
       }
     },
     "stations": {
@@ -777,18 +781,25 @@
         "figureCaption": "Pathlines coloured by velocity, ANSYS Fluent."
       },
       "section": {
-        "caption": "Root section drawing: NACA 4412 outline in vermilion, chord line and mean camber line dashed, root chord dimensioned.",
+        "caption": "The wing is cut 450 mm from the centre line. Light line: the section taken from the mesh. Dashed: the NACA 4412 equation at the same 445.4 mm chord, with its chord line. They agree to within 0.6 mm.",
         "evidence": "reported",
         "figure": "morphing-uav-wing/naca4412-root",
         "figureCaption": "The root section in my SolidWorks model."
       },
-      "flow": {
-        "caption": "The moving lines only suggest the flow direction. The real pressure field, imported into ANSYS Mechanical as the structural load, is shown beside it.",
-        "figure": "morphing-uav-wing/pressure-pathlines",
-        "figureCaption": "Pressure-coloured pathlines, ANSYS Fluent."
+      "pressure": {
+        "caption": "The surface pressure that ANSYS Mechanical imported from Fluent as the structural load, 106.7 to 937.5 Pa, on the same mesh. It matches the report figure. The imported values change mainly along the span and differ between the two halves, rather than following the chordwise pattern in the Fluent pathlines, so checking that mapping is the first thing I would revisit.",
+        "evidence": "simulated",
+        "figure": "morphing-uav-wing/imported-pressure",
+        "figureCaption": "Imported pressure, ANSYS Mechanical, from the report."
       },
       "structure": {
-        "caption": "Mode shapes play back slowly with exaggerated amplitude. The frequencies in the readout are the modal analysis results; the first is 12.855 Hz.",
+        "caption": "Von Mises stress under that load, with the wing deflected by the real static result. The peak is 0.6648 MPa and the largest deflection 0.12855 mm, magnified on screen so it can be seen.",
+        "evidence": "simulated",
+        "figure": "morphing-uav-wing/static-stress",
+        "figureCaption": "Equivalent stress, ANSYS Mechanical, from the report."
+      },
+      "modes": {
+        "caption": "The real mode shapes from the modal analysis, played slowly. Mode 1, the first bending mode, is at 12.855 Hz. Choose any of the ten in Technical, and set the playback speed and the magnification.",
         "evidence": "simulated",
         "figure": "morphing-uav-wing/mode-01",
         "figureCaption": "Mode 1, first wing bending, ANSYS Mechanical."

@@ -148,6 +148,19 @@ varying vec3 vObjP;
 
 vec3 fieldColour(float s) {
   s = clamp(s, 0.0, 1.0);
+#ifdef ANSYS_BANDS
+  // the nine-band legend ANSYS Mechanical uses by default, in linear colour
+  float bnd = min(8.0, floor(s * 9.0));
+  if (bnd < 0.5) return vec3(0.0, 0.0, 1.0);
+  if (bnd < 1.5) return vec3(0.0, 0.445, 1.0);
+  if (bnd < 2.5) return vec3(0.0, 1.0, 1.0);
+  if (bnd < 3.5) return vec3(0.0, 1.0, 0.445);
+  if (bnd < 4.5) return vec3(0.0, 1.0, 0.0);
+  if (bnd < 5.5) return vec3(0.445, 1.0, 0.0);
+  if (bnd < 6.5) return vec3(1.0, 1.0, 0.0);
+  if (bnd < 7.5) return vec3(1.0, 0.445, 0.0);
+  return vec3(1.0, 0.0, 0.0);
+#endif
   // Banded blue to red, the convention engineers read in ANSYS and SolidWorks plots.
   s = floor(s * 11.0) / 10.0;
   vec3 a = vec3(0.02, 0.06, 0.6);
@@ -249,7 +262,12 @@ export function exhibitMaterial(o: {
         diffuseColor.a *= uOpacity;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uAccent * uHighlight * 0.55;
-        if (uField > 0.5) totalEmissiveRadiance += fieldColour(vS) * 0.22;`)
+        #ifdef ANSYS_BANDS
+        // result colours stay readable against the legend in any light
+        if (uField > 0.5) totalEmissiveRadiance += fieldColour(vS) * 0.34;
+        #else
+        if (uField > 0.5) totalEmissiveRadiance += fieldColour(vS) * 0.22;
+        #endif`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         {
           // occlusion: contact with the floor and faces turned down or away from the sky

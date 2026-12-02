@@ -188,7 +188,9 @@ export default function Environment(p: EnvironmentProps) {
             } else n.style.transform = '';
           }
         });
-        if (++frame % 12 === 0) { setReadout(c.readout?.() ?? []); setLegend(c.legend?.() ?? null); }
+        // the legend is a stored object, so this is cheap and React skips unchanged ones
+        setLegend(c.legend?.() ?? null);
+        if (++frame % 12 === 0) setReadout(c.readout?.() ?? []);
       });
       setReadout(c.readout?.() ?? []);
       setState('ready');
@@ -234,7 +236,7 @@ export default function Environment(p: EnvironmentProps) {
     setTimeout(() => { setReadout(ctl.current?.readout?.() ?? []); setLegend(ctl.current?.legend?.() ?? null); }, 0);
   };
   useEffect(() => { if (hot) setPendingId(null); }, [hot]);
-  const go = (id: string) => { pendingHot.current = null; setPendingId(null); setStation(id); setFigOpen(false); ctl.current?.goTo(id); setHot(null); };
+  const go = (id: string) => { pendingHot.current = null; setPendingId(null); setStation(id); setFigOpen(false); ctl.current?.goTo(id); setHot(null); setTimeout(() => setReadout(ctl.current?.readout?.() ?? []), 0); };
   const toggleFull = () => {
     const el = wrap.current; if (!el) return;
     if (document.fullscreenElement) document.exitFullscreen();
@@ -248,7 +250,7 @@ export default function Environment(p: EnvironmentProps) {
   const viewMode = controls.find((c) => c.id === 'view');
   const explore = controls.filter((c) => c.tier === 'explore');
   const modes = controls.filter((c) => c.kind === 'mode');
-  const rest = controls.filter((c) => c.kind !== 'mode');
+  const rest = controls.filter((c) => c.kind !== 'mode' && (!c.when || c.when.is.includes(values[c.when.id] as string)));
 
   const renderControl = (c: Control, compact = false) => {
     if (c.kind === 'slider') return (
@@ -341,6 +343,12 @@ export default function Environment(p: EnvironmentProps) {
                 <p className="env-note-foot">{hotInfo.evidence ? <span className="ev" data-ev={hotInfo.evidence as Evidence}>{hotInfo.evidence}</span> : <span />}<button type="button" className="mono" onClick={() => setHot(null)}>Close</button></p>
               </div>
             )}
+            {legend?.bands && legend.ticks && !tech && (
+              <div className="env-legend-float" aria-label={`Legend: ${legend.title}`}>
+                <p className="mono">{legend.short ?? legend.title}</p>
+                <BandLegend legend={legend} />
+              </div>
+            )}
             {selected && !hotInfo && <p className="env-selected mono" role="status">{selected.label}<button type="button" aria-label="Clear selection" onClick={() => { setSelected(null); ctl.current?.select?.(null); }}>×</button></p>}
 
             <div ref={dockRef} className="env-dock">
@@ -369,19 +377,6 @@ export default function Environment(p: EnvironmentProps) {
               <header><p className="mono m-0">Technical</p><button type="button" className="env-icon" aria-label="Close technical panel" onClick={() => setTech(false)}><Icon name="close" /></button></header>
               <div className="env-tech-body">
                 <QualityPicker current={qualityNow} />
-                {(readout.length > 0 || legend) && (
-                  <section className="env-readout" aria-label="Live values">
-                    {readout.length > 0 && <dl>{readout.map(([k, v]) => <div key={k}><dt className="mono">{k}</dt><dd>{v}</dd></div>)}</dl>}
-                    {legend && (
-                      <div className="env-legend">
-                        <p className="mono">{legend.title}</p>
-                        <div className="env-legend-bar" aria-hidden="true" />
-                        <div className="mono env-legend-ends"><span>{legend.min}</span><span>{legend.max}</span></div>
-                        <p className="env-legend-note">{legend.note}</p>
-                      </div>
-                    )}
-                  </section>
-                )}
                 {modes.map((c) => (
                   <fieldset key={c.id} className="env-seg">
                     <legend className="mono">{c.label}</legend>
@@ -389,6 +384,23 @@ export default function Environment(p: EnvironmentProps) {
                   </fieldset>
                 ))}
                 {rest.map((c) => renderControl(c))}
+                {(readout.length > 0 || legend) && (
+                  <section className="env-readout" aria-label="Live values">
+                    {readout.length > 0 && <dl>{readout.map(([k, v]) => <div key={k}><dt className="mono">{k}</dt><dd>{v}</dd></div>)}</dl>}
+                    {legend && (
+                      <div className="env-legend">
+                        <p className="mono">{legend.title}</p>
+                        {legend.bands && legend.ticks ? <BandLegend legend={legend} /> : (
+                          <>
+                            <div className="env-legend-bar" aria-hidden="true" />
+                            <div className="mono env-legend-ends"><span>{legend.min}</span><span>{legend.max}</span></div>
+                          </>
+                        )}
+                        <p className="env-legend-note">{legend.note}</p>
+                      </div>
+                    )}
+                  </section>
+                )}
                 {ctl.current?.parts && (
                   <label className="env-slider">
                     <span className="mono"><span>Highlight a component</span></span>
@@ -405,5 +417,16 @@ export default function Environment(p: EnvironmentProps) {
         <a className="mono env-skip" href={`#${p.next}`}>Skip to the project details</a>
       </div>
     </section>
+  );
+}
+
+/** A banded result legend drawn the way ANSYS draws it: maximum at the top, one label per band boundary. */
+function BandLegend({ legend }: { legend: Legend }) {
+  const bands = legend.bands!, ticks = legend.ticks!;
+  return (
+    <div className="env-bands" role="img" aria-label={`${legend.title}, from ${ticks[0]} to ${ticks[ticks.length - 1]}`}>
+      <div className="env-bands-bar">{[...bands].reverse().map((c, i) => <i key={i} style={{ background: c }} />)}</div>
+      <ol className="mono env-bands-ticks">{[...ticks].reverse().map((t, i) => <li key={i}>{t}</li>)}</ol>
+    </div>
   );
 }

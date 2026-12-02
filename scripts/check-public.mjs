@@ -18,7 +18,7 @@ if (!existsSync(root)) { console.error(`check-public: ${root}/ not found`); proc
 
 const forbiddenPaths = [/^models\/private(\/|$)/, /^lab(\/|$)/, /\.(sldprt|sldasm|step|stp|x_t|igs|iges)$/i];
 const forbiddenText = [/models\/private/, /private\/aircraft/, /aircraft\.glb/, /rc-gearbox/, /gripper-assembly/, /Asset lab/, /grabcad/i, /third-party\//, /airbus-a320/i];
-const modelExt = /\.(glb|gltf|stl|obj|fbx|3mf|ply|usdz|dae)$/i;
+const modelExt = /\.(glb|gltf|stl|obj|fbx|3mf|ply|usdz|dae|bin|vtk|vtp|vtu)$/i;
 const archiveExt = /\.(zip|bundle|7z|rar|tar|gz|tgz)$/i;
 const allow = JSON.parse(readFileSync(new URL('./public-models.json', import.meta.url), 'utf8')).models ?? [];
 const textExt = /\.(html|js|txt|json|css|xml|map)$/i;
