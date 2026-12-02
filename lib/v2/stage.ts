@@ -437,6 +437,24 @@ export class Stage {
     } finally { this.rendering = false; }
   }
 
+  /** `?hud` in the address shows tier, pixel ratio and frame rate, for testing on a real phone. */
+  private hudEl: HTMLElement | null | undefined;
+  private hud(avgMs: number) {
+    if (this.hudEl === undefined) {
+      this.hudEl = null;
+      if (/[?&]hud\b/.test(location.search)) {
+        const el = document.createElement('div');
+        el.setAttribute('aria-hidden', 'true');
+        el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 8px;font:11px/1.4 ui-monospace,monospace;background:rgba(0,0,0,.72);color:#fff;border-radius:4px;pointer-events:none;white-space:pre';
+        document.body.appendChild(el); this.hudEl = el;
+      }
+    }
+    if (!this.hudEl) return;
+    const gl = this.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).slice(0, 48) : 'gpu hidden';
+    this.hudEl.textContent = `${this.quality} · dpr ${this.dpr.toFixed(2)} · ${Math.round(1000 / avgMs)} fps · ${avgMs.toFixed(1)} ms\n${gpu}`;
+  }
+
   /** Lowers the pixel ratio when frames are slow and raises it again when there is headroom. */
   private adapt(_cpuMs: number, dt: number) {
     if (dt <= 0) return;
@@ -444,6 +462,7 @@ export class Stage {
     if (this.samples.length < 45) return;
     const avg = this.samples.reduce((a, b) => a + b, 0) / this.samples.length;
     this.samples.length = 0;
+    this.hud(avg);
     let next = this.dpr;
     if (avg > 24 && this.dpr > 0.75) next = Math.max(0.75, this.dpr - 0.25);
     else if (avg < 14 && this.dpr < this.maxDpr) next = Math.min(this.maxDpr, this.dpr + 0.25);
