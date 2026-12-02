@@ -10,7 +10,7 @@ export interface ChartSpec {
   bands?: { from: number; to: number; label: string }[];
   /** Horizontal reference lines, e.g. a limit */
   refs?: { y: number; label: string }[];
-  evidence: 'measured' | 'calculated' | 'simulated' | 'design target' | 'reported';
+  evidence: 'measured' | 'calculated' | 'simulated' | 'design target' | 'reported' | 'from CAD';
   caption: string;
   source?: string;
 }

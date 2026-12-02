@@ -15,7 +15,7 @@ const drafts = new Set();
 const err = (f, m) => (drafts.has(f) ? warnings : errors).push(`${f}: ${drafts.has(f) ? '(draft) ' : ''}${m}`);
 const warn = (f, m) => warnings.push(`${f}: ${m}`);
 
-const EVIDENCE = ['measured', 'calculated', 'simulated', 'design target', 'reported'];
+const EVIDENCE = ['measured', 'calculated', 'simulated', 'design target', 'reported', 'from CAD'];
 const WIDGETS = ['modal-chart', 'harmonic-chart', 'gear-train', 'shaft-loading', 'before-after', 'timeline', 'pressure-torque', 'data-chart'];
 const LAYOUTS = ['flagship', 'drawing', 'split', 'compact', 'programme'];
 const STATUS = ['completed', 'in development', 'planned'];

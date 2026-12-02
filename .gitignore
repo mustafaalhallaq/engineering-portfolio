@@ -12,3 +12,6 @@ public/models/private/
 app/lab/
 public/models/private/
 out-private/
+
+# July 2026 wing revision GLB: kept out of git until Mustafa approves publication
+public/models/july-wing-2026.glb

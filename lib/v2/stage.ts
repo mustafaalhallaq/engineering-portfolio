@@ -165,7 +165,7 @@ export class Stage {
 
   /** Fits the key light's shadow camera around a model, so shadows stay sharp at any scale. */
   fitShadow(centre: THREE.Vector3, radius: number, groundY?: number) {
-    setGround(groundY ?? centre.y - radius * 0.8, radius * 0.9);
+    setGround(groundY ?? centre.y - radius * 0.8, radius * 0.5);
     const { key } = this.lights;
     const dir = key.position.clone().sub(key.target.position).normalize();
     key.target.position.copy(centre);

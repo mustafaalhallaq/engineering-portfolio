@@ -4,7 +4,8 @@ import { createEnv, wireSelection, SceneController } from '../env';
 import { buildWing } from '../models';
 import { naca4 } from '../geometry';
 import { airflow } from '../airflow';
-import type { ViewMode } from '../ink';
+import { Assembly, type ViewMode } from '../ink';
+import { loadModel, meshesOf } from '../assets';
 
 interface Mode { n: number; f: number; shape: string }
 
@@ -94,6 +95,31 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       wing.asm.setMode(mode);
     }
   });
+  // July 2026 design revision: Mustafa's own SolidWorks half wing with a curved winglet. It is a
+  // separate, larger design (757 mm root chord against the report's 445.40 mm), shown as
+  // geometry only. Its July Fluent run did not converge, so no results are attached to it.
+  const JULY = 'july-wing-2026.glb';
+  let july: Assembly | null = null, geometry: 'report' | 'july' = 'report';
+  const OFF = new THREE.Vector3(0, -1e5, 0);
+  const julyAvailable = process.env.NEXT_PUBLIC_JULY_WING === '1';
+  const showJuly = async (on: boolean) => {
+    geometry = on ? 'july' : 'report';
+    if (on && !july) {
+      const gltf = await loadModel(JULY);
+      july = new Assembly(palette);
+      meshesOf(gltf).forEach(({ geometry: g }) => {
+        if (!g.attributes.normal) g.computeVertexNormals();
+        july!.add('july-wing', 'July 2026 revision: half wing with winglet (original SolidWorks model)', g, { base: '#9aa1a8', finish: 'composite', edgeAngle: 30 });
+      });
+      july.setMode(mode === 'field' ? 'solid' : mode);
+      stage.scene.add(july.root);
+    }
+    if (on) { analysis = 'none'; flows.visible = false; section.visible = false; if (mode === 'field') mode = 'solid'; }
+    wing.asm.root.visible = !on;
+    if (july) { july.root.visible = on; july.setMode(mode); }
+    env.setBounds(on && july ? july.root : wing.asm.root);
+    stage.invalidate();
+  };
   env.busy(() => flows.visible || analysis === 'modal');
   env.setBounds(wing.asm.root);
   stage.start();
@@ -101,6 +127,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
   const ctl: SceneController = {
     stage,
     controls: [
+      ...(julyAvailable ? [{ id: 'geometry', label: 'Geometry', kind: 'mode' as const, value: 'report', options: [{ id: 'report', label: 'Report wing' }, { id: 'july', label: 'July 2026 revision' }] }] : []),
       { id: 'view', label: 'View', kind: 'mode', value: 'solid', options: [{ id: 'solid', label: 'Solid' }, { id: 'line', label: 'Wireframe' }, { id: 'mesh', label: 'Mesh' }, { id: 'field', label: 'Pressure (illustrative)' }] },
       { id: 'analysis', label: 'Analysis', kind: 'mode', value: 'none', options: [{ id: 'none', label: 'Static' }, { id: 'modal', label: 'Mode shapes' }, { id: 'morph', label: 'Morphing concept' }] },
       { id: 'mode', label: 'Mode number', kind: 'slider', min: 1, max: Math.max(1, modes.length), step: 1, value: 1 },
@@ -110,9 +137,12 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       { tier: 'explore', id: 'explode', label: 'Explode', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
     ],
     stations: env.stations,
-    hotspots: Object.entries(wing.anchors).map(([id, p]) => ({ id, at: () => p })),
+    // the report wing's annotations do not apply to the July revision, so they move out of view
+    hotspots: Object.entries(wing.anchors).map(([id, p]) => ({ id, at: () => (geometry === 'july' ? OFF : p) })),
     set: (id, v) => {
-      if (id === 'view') { mode = v as ViewMode; wing.asm.setMode(mode); }
+      if (id === 'geometry') { void showJuly(v === 'july'); return; }
+      if (geometry === 'july' && (id === 'analysis' || id === 'mode' || id === 'morph' || id === 'flow' || id === 'section' || (id === 'view' && v === 'field'))) return; // geometry only
+      if (id === 'view') { mode = v as ViewMode; wing.asm.setMode(mode); july?.setMode(mode); }
       if (id === 'analysis') { analysis = v as typeof analysis; if (analysis !== 'none') wing.asm.setMode(mode === 'mesh' ? 'solid' : mode); }
       if (id === 'mode') modeIndex = Math.max(0, Math.min(modes.length - 1, Number(v) - 1));
       if (id === 'morph') { morph = Number(v); if (analysis !== 'morph') analysis = 'morph'; }
@@ -130,6 +160,10 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     },
     readout: () => {
       const r: [string, string][] = [];
+      if (geometry === 'july') {
+        r.push(['Geometry', 'July 2026 revision, my SolidWorks model'], ['Root chord', '757 mm'], ['Tip chord', '303 mm at 1500 mm'], ['Leading-edge sweep', '13.9°'], ['Winglet', 'curved, about 311 mm high'], ['Results', 'none shown: its July CFD run did not converge']);
+        return r;
+      }
       if (analysis === 'modal' && modes[modeIndex]) {
         const m = modes[modeIndex];
         r.push(['Mode', `${m.n}`], ['Frequency', `${m.f.toFixed(3)} Hz`], ['Shape', m.shape], ['Playback', 'slowed, shape exaggerated']);

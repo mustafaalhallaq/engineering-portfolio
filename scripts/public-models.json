@@ -1,4 +1,11 @@
 {
   "note": "3D model files allowed in the public build. Add an entry only after Mustafa approves that model for publication. Path is relative to out/.",
-  "models": []
+  "models": [
+    {
+      "path": "models/july-wing-2026.glb",
+      "sha256": "80cc8a2d6b5e4f87117d535ea43c8a2c7fe881435ddd7b783d10afd1a3bb6cfd",
+      "what": "Mustafa's own July 2026 half wing with winglet (naca4412 wing with winglet.SLDPRT), tessellated from his STEP export. Shown as a separate design revision, geometry only.",
+      "approved": "2026-12-02, for presentation as the July revision. The file stays out of git until v3.1 is approved for publication."
+    }
+  ]
 }

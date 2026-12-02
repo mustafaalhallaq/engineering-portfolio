@@ -172,6 +172,7 @@ img { max-width: 100%; height: auto; }
 .ev[data-ev="simulated"]::before { background: var(--steel); border-color: var(--steel); }
 .ev[data-ev="calculated"]::before { background: transparent; border-color: var(--ink-2); }
 .ev[data-ev="design target"]::before { background: transparent; border-style: dashed; border-color: var(--accent); }
+.ev[data-ev="from CAD"]::before { background: transparent; border-color: var(--steel); border-radius: 50%; }
 
 /* Dark band (flagship hero, research) */
 .band { background: var(--band); color: var(--band-ink); --ink: var(--band-ink); --ink-2: #c9c7c1; --muted: var(--band-muted); --line: var(--band-line); --line-strong: #5b5e63; }

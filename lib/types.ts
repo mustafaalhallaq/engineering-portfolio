@@ -4,7 +4,7 @@
  */
 
 /** How a number was obtained. Shown next to every key figure. */
-export type Evidence = 'measured' | 'calculated' | 'simulated' | 'design target' | 'reported';
+export type Evidence = 'measured' | 'calculated' | 'simulated' | 'design target' | 'reported' | 'from CAD';
 
 export interface Figure {
   /** Path under /public/media without extension, e.g. "rc-car/cad-assembly" */
@@ -73,6 +73,8 @@ export interface ModelRef {
 export interface Section {
   id: string;
   heading: string;
+  /** Shown only when this build includes the named optional asset (e.g. "july-wing"). */
+  requires?: string;
   /** Optional short lead shown larger than the body */
   lead?: string;
   body?: string;
