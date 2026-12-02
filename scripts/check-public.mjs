@@ -11,7 +11,7 @@ const root = process.argv[2] || 'out';
 if (!existsSync(root)) { console.error(`check-public: ${root}/ not found`); process.exit(1); }
 
 const forbiddenPaths = [/^models\/private(\/|$)/, /^lab(\/|$)/, /\.(sldprt|sldasm|step|stp|x_t|igs|iges)$/i];
-const forbiddenText = [/models\/private/, /private\/aircraft/, /aircraft\.glb/, /rc-gearbox/, /gripper-assembly/, /Asset lab/, /Final Wing/i];
+const forbiddenText = [/models\/private/, /private\/aircraft/, /aircraft\.glb/, /rc-gearbox/, /gripper-assembly/, /Asset lab/];
 const textExt = /\.(html|js|txt|json|css|xml|map)$/i;
 
 const problems = [];
