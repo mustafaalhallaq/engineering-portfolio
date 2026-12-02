@@ -139,7 +139,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const bd = buildBuilding(base);
   bd.asm.root.scale.setScalar(0.55);
   bd.clash.marker.visible = false;
-  add('bim', 6, bd.asm, [0.75, 0.62, 1], -0.55, () => undefined);
+  add('bim', 6, bd.asm, [0.75, 0.42, 1], -0.55, () => undefined);
 
   // evidence plates: the project's own figures and solver exports, hung beside each object
   const PLATES: Record<string, Plate> = {

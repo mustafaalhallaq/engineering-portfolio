@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three';
 import { Assembly, Palette } from './ink';
-import { loftAirfoil, sectionPoint, type LoftSection, tyreGeometry, rimGeometry, gearGeometry, rod, roundedBox, lathe, pipe, duct, finger, mergeGeometries } from './geometry';
+import { loftAirfoil, sectionPoint, type LoftSection, tyreGeometry, rimGeometry, gearGeometry, rod, roundedBox, lathe, pipe, duct, finger, mergeGeometries, boltCircle, actuator, tubeEnd, cable } from './geometry';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -477,23 +477,29 @@ export function buildArm(palette: Palette): ArmModel {
   // ILLUSTRATIVE proportions in scene units (not the team's link lengths)
   const h = 0.32, L1 = 1.0, L2 = 0.82, L3 = 0.3;
   const titanium = '#b9bcc0', dark = '#3a3d42', accent = palette.accent;
-  const base = asm.add('base', 'Base turntable', lathe([[0, 0], [0.34, 0], [0.34, 0.08], [0.24, 0.12], [0.24, h - 0.06], [0, h - 0.06]], 40), { base: dark, explode: V(0, -0.4, 0) });
+  const base = asm.add('base', 'Base turntable', mergeGeometries([lathe([[0, 0], [0.34, 0], [0.34, 0.08], [0.24, 0.12], [0.24, h - 0.06], [0.26, h - 0.05], [0.26, h - 0.03], [0, h - 0.03]], 48), boltCircle(12, 0.29, 0.012, 0.022).translate(0, 0.08, 0)]), { base: dark, explode: V(0, -0.4, 0) });
   const j0 = new THREE.Group(); j0.position.y = h; base.group.add(j0);
-  const turret = asm.add('j1', 'Joint 1, base yaw', new THREE.CylinderGeometry(0.2, 0.22, 0.14, 32).translate(0, 0.07, 0), { parent: j0, base: titanium, explode: V(0, 0.25, 0) });
+  const turret = asm.add('j1', 'Joint 1, base yaw', mergeGeometries([new THREE.CylinderGeometry(0.2, 0.22, 0.14, 40).translate(0, 0.07, 0), boltCircle(10, 0.16, 0.01, 0.018).translate(0, 0.14, 0)]), { parent: j0, base: titanium, explode: V(0, 0.25, 0) });
   const j1 = new THREE.Group(); j1.position.y = 0.2; turret.group.add(j1);
-  const shoulderGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.26, 28).rotateX(Math.PI / 2);
+  const shoulderGeo = actuator(0.13, 0.26).rotateX(Math.PI / 2);
   asm.add('j2', 'Joint 2, shoulder', shoulderGeo, { parent: j1, base: accent, explode: V(0, 0, 0.4) });
   const upper = asm.add('link-1', 'Upper arm tube', rod(V(0, 0, 0), V(0, L1, 0), 0.055, 20), { parent: j1, base: titanium, explode: V(-0.3, 0.2, 0) });
   const j2 = new THREE.Group(); j2.position.y = L1; upper.group.add(j2);
-  asm.add('j3', 'Joint 3, elbow', new THREE.CylinderGeometry(0.1, 0.1, 0.22, 28).rotateX(Math.PI / 2), { parent: j2, base: accent, explode: V(0, 0, 0.35) });
+  asm.add('j3', 'Joint 3, elbow', actuator(0.1, 0.22).rotateX(Math.PI / 2), { parent: j2, base: accent, explode: V(0, 0, 0.35) });
   const fore = asm.add('link-2', 'Forearm tube', rod(V(0, 0, 0), V(0, L2, 0), 0.045, 20), { parent: j2, base: titanium, explode: V(0.3, 0.2, 0) });
   const j3 = new THREE.Group(); j3.position.y = L2; fore.group.add(j3);
-  asm.add('j4', 'Joint 4, wrist pitch', new THREE.CylinderGeometry(0.075, 0.075, 0.18, 24).rotateX(Math.PI / 2), { parent: j3, base: accent, explode: V(0, 0, 0.3) });
+  asm.add('j4', 'Joint 4, wrist pitch', actuator(0.075, 0.18, 10).rotateX(Math.PI / 2), { parent: j3, base: accent, explode: V(0, 0, 0.3) });
   const wrist = asm.add('j5', 'Joint 5, wrist roll', new THREE.CylinderGeometry(0.06, 0.06, 0.12, 24).translate(0, 0.08, 0), { parent: j3, base: dark, explode: V(0.2, 0.15, 0) });
   const j4 = new THREE.Group(); j4.position.y = 0.14; wrist.group.add(j4);
-  const palm = asm.add('palm', 'Gripper palm', new THREE.BoxGeometry(0.2, 0.05, 0.1).translate(0, 0.025, 0), { parent: j4, base: dark, explode: V(0, 0.2, 0) });
-  const jawGeo = new THREE.BoxGeometry(0.025, L3 - 0.08, 0.07).translate(0, (L3 - 0.08) / 2, 0);
-  const jawL = asm.add('jaw-l', 'Gripper jaw', jawGeo.clone(), { parent: palm.group, at: V(-0.07, 0.05, 0), base: titanium, explode: V(-0.15, 0.1, 0) });
+  const palm = asm.add('palm', 'Gripper palm', mergeGeometries([roundedBox(0.2, 0.1, 0.05, 0.015).rotateX(Math.PI / 2).translate(0, 0.025, 0), new THREE.BoxGeometry(0.16, 0.012, 0.012).translate(0, 0.056, 0.03), new THREE.BoxGeometry(0.16, 0.012, 0.012).translate(0, 0.056, -0.03)]), { parent: j4, base: dark, explode: V(0, 0.2, 0) });
+  // tapered jaws with a ribbed grip pad on the inner face
+  const jl = L3 - 0.08, js = new THREE.Shape();
+  js.moveTo(-0.0125, 0); js.lineTo(0.0125, 0); js.lineTo(0.0125, jl * 0.55); js.lineTo(0.004, jl); js.lineTo(-0.0125, jl); js.closePath();
+  const jawGeo = mergeGeometries([
+    new THREE.ExtrudeGeometry(js, { depth: 0.07, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2 }).translate(0, 0, -0.035),
+    ...[0.45, 0.6, 0.75, 0.9].map((k) => new THREE.BoxGeometry(0.006, 0.01, 0.064).translate(-0.0145, jl * k, 0)),
+  ]);
+  const jawL = asm.add('jaw-l', 'Gripper jaw', jawGeo.clone().scale(-1, 1, 1), { parent: palm.group, at: V(-0.07, 0.05, 0), base: titanium, explode: V(-0.15, 0.1, 0) });
   const jawR = asm.add('jaw-r', 'Gripper jaw', jawGeo, { parent: palm.group, at: V(0.07, 0.05, 0), base: titanium, explode: V(0.15, 0.1, 0) });
   // Drive housings beside each pitch joint, a base plate and bolts (all illustrative)
   const can = (r: number, len: number, z: number) => mergeGeometries([
@@ -508,9 +514,26 @@ export function buildArm(palette: Palette): ArmModel {
   ]);
   asm.add('plate', 'Mounting plate', plateGeo, { at: V(0, -0.04, 0), base: '#5a5d62', explode: V(0, -0.6, 0) });
   // collars at the tube ends
-  const collar = (rr: number) => new THREE.CylinderGeometry(rr * 1.35, rr * 1.35, 0.06, 20);
-  asm.add('collar-1', 'Tube clamp', collar(0.055).translate(0, 0.14, 0), { parent: j1, base: dark, explode: V(-0.3, 0.2, 0) });
-  asm.add('collar-2', 'Tube clamp', collar(0.045).translate(0, 0.12, 0), { parent: j2, base: dark, explode: V(0.3, 0.2, 0) });
+  // bonded tube end fittings with bolted flanges at both ends of each link
+  const ends = (rr: number, len: number, from: number) => mergeGeometries([
+    tubeEnd(rr, 0.08).translate(0, from, 0),
+    tubeEnd(rr, 0.08).rotateX(Math.PI).translate(0, len - 0.02, 0),
+  ]);
+  asm.add('collar-1', 'Tube end fittings', ends(0.055, L1 - 0.1, 0.12), { parent: j1, base: dark, explode: V(-0.3, 0.2, 0) });
+  asm.add('collar-2', 'Tube end fittings', ends(0.045, L2 - 0.08, 0.1), { parent: j2, base: dark, explode: V(0.3, 0.2, 0) });
+  // motor and encoder harness running down the back of each link, held by clips
+  const harness = (len: number, off: number) => mergeGeometries([
+    cable([V(-0.05, 0.1, -0.06), V(-off, 0.26, -0.02), V(-off, len * 0.5, -0.01), V(-off, len - 0.2, -0.02), V(-0.05, len - 0.06, -0.06)], 0.011),
+    ...[0.3, 0.55, 0.8].map((k) => new THREE.TorusGeometry(off * 0.32, 0.006, 6, 18).rotateX(Math.PI / 2).translate(-off * 0.72, len * k, -0.01)),
+  ]);
+  asm.add('cable-1', 'Harness (illustrative)', harness(L1, 0.09), { parent: j1, base: '#1d1f23', explode: V(-0.45, 0.2, 0) });
+  asm.add('cable-2', 'Harness (illustrative)', harness(L2, 0.075), { parent: j2, base: '#1d1f23', explode: V(0.45, 0.2, 0) });
+  // wrist camera beside the palm
+  asm.add('camera', 'Wrist camera (illustrative)', mergeGeometries([
+    roundedBox(0.07, 0.045, 0.05, 0.008).translate(0, 0, 0),
+    new THREE.CylinderGeometry(0.014, 0.016, 0.02, 20).rotateX(Math.PI / 2).translate(-0.015, 0, 0.033),
+    new THREE.CylinderGeometry(0.014, 0.016, 0.02, 20).rotateX(Math.PI / 2).translate(0.015, 0, 0.033),
+  ]), { parent: palm.group, at: V(0, 0.02, 0.085), base: '#1d1f23', explode: V(0, 0.1, 0.25) });
   const joints = [j0, j1, j2, j3, j4];
   const tmp = new THREE.Vector3();
   const setJoints = (q: number[]) => {
@@ -542,7 +565,7 @@ export function buildArm(palette: Palette): ArmModel {
     const q3 = -toolDown - (q1 + q2) - Math.PI / 2;
     return [yaw, q1, q2, q3, 0, 0.5];
   };
-  asm.finishes({ '*': ['anodised'], j: ['anodised', '#2e3238'], link: ['alloy', '#c9ccd1'], palm: ['anodised', '#2e3238'], jaw: ['alloy', '#d5d8dc'], base: ['anodised', '#25282d'], drive: ['steel'] });
+  asm.finishes({ '*': ['anodised'], j: ['anodised', '#2e3238'], link: ['carbon', '#2a2c30'], palm: ['anodised', '#2e3238'], jaw: ['alloy', '#d5d8dc'], base: ['anodised', '#25282d'], drive: ['steel'], collar: ['alloy', '#b8bcc2'], cable: ['polymer', '#18191c'], camera: ['polymer', '#1d1f23'] });
   return {
     asm, joints, setJoints, ik, tcp, L: [L1, L2, L3], h,
     anchors: {
@@ -576,18 +599,28 @@ export function buildGripper(palette: Palette): GripperModel {
     ...[-0.2, -0.1, 0, 0.1, 0.2].map((x) => new THREE.BoxGeometry(0.035, 0.008, 0.26).translate(x, 0.405, 0)),
   ]);
   asm.add('enclosure', 'Electronics enclosure', box, { base: pla, explode: V(0, 0.45, 0), at: V(0, 0.92, 0) });
-  asm.add('cover', 'Snap-fit cover', roundedBox(0.94, 0.62, 0.05, 0.06).rotateX(Math.PI / 2).translate(0, 0.425, 0), { base: '#cfcabe', explode: V(0, 0.9, 0), at: V(0, 0.92, 0) });
-  asm.add('servo-rot', 'Rotation servo', mergeGeometries([
-    new THREE.BoxGeometry(0.4, 0.2, 0.2),
-    new THREE.BoxGeometry(0.54, 0.02, 0.2).translate(0, 0.06, 0),
-    new THREE.CylinderGeometry(0.035, 0.035, 0.05, 16).translate(0.1, -0.12, 0),
-  ]), { at: V(0, 0.8, 0), base: dark, explode: V(0.7, 0.3, 0) });
+  asm.add('cover', 'Snap-fit cover', mergeGeometries([roundedBox(0.94, 0.62, 0.05, 0.06).rotateX(Math.PI / 2).translate(0, 0.425, 0), roundedBox(0.8, 0.48, 0.012, 0.04).rotateX(Math.PI / 2).translate(0, 0.456, 0), ...[-1, 1].map((sx) => new THREE.BoxGeometry(0.03, 0.05, 0.12).translate(sx * 0.475, 0.39, 0))]), { base: '#cfcabe', explode: V(0, 0.9, 0), at: V(0, 0.92, 0) });
+  // a generic hobby servo: case, mounting ears with screws, output spline and horn
+  const servo = (w: number, hh: number, d: number) => {
+    const ear = new THREE.Shape(); ear.moveTo(-w * 0.68, -d / 2); ear.lineTo(w * 0.68, -d / 2); ear.lineTo(w * 0.68, d / 2); ear.lineTo(-w * 0.68, d / 2); ear.closePath();
+    [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => { const hp = new THREE.Path(); hp.absarc(sx * w * 0.6, sz * d * 0.25, d * 0.06, 0, Math.PI * 2, true); ear.holes.push(hp); }));
+    return mergeGeometries([
+      roundedBox(w, hh, d, Math.min(w, hh) * 0.06),
+      new THREE.ExtrudeGeometry(ear, { depth: hh * 0.1, bevelEnabled: false, curveSegments: 10 }).rotateX(Math.PI / 2).translate(0, hh * 0.35, 0),
+      ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.CylinderGeometry(d * 0.07, d * 0.07, hh * 0.06, 6).translate(sx * w * 0.6, hh * 0.38, sz * d * 0.25))),
+      new THREE.CylinderGeometry(d * 0.2, d * 0.2, hh * 0.12, 24).translate(w * 0.25, hh * 0.56, 0),
+      new THREE.CylinderGeometry(d * 0.09, d * 0.09, hh * 0.2, 12).translate(w * 0.25, hh * 0.66, 0),
+      roundedBox(w * 0.55, d * 0.22, hh * 0.05, d * 0.1).rotateX(Math.PI / 2).translate(w * 0.25, hh * 0.76, 0),
+      new THREE.BoxGeometry(w * 0.08, hh * 0.18, d * 0.3).translate(-w * 0.53, -hh * 0.2, 0),
+    ]);
+  };
+  asm.add('servo-rot', 'Rotation servo', servo(0.4, 0.2, 0.2).rotateX(Math.PI), { at: V(0, 0.8, 0), base: dark, explode: V(0.7, 0.3, 0) });
   const head = new THREE.Group(); head.position.y = 0.66; rotor.add(head);
   // Mounting part with the lightening pockets suggested by the topology study (pattern illustrative)
   const plate = new THREE.Shape(); plate.moveTo(-0.45, -0.25); plate.lineTo(0.45, -0.25); plate.lineTo(0.45, 0.25); plate.lineTo(-0.45, 0.25); plate.closePath();
   [[-0.3, 0], [0.3, 0], [0, 0.13], [0, -0.13]].forEach(([x, y]) => { const h = new THREE.Path(); h.absellipse(x, y, x ? 0.08 : 0.12, x ? 0.14 : 0.06, 0, Math.PI * 2, true); plate.holes.push(h); });
   const mountGeo = new THREE.ExtrudeGeometry(plate, { depth: 0.07, bevelEnabled: false, curveSegments: 12 }).rotateX(Math.PI / 2).translate(0, 0.035, 0);
-  asm.add('mount', 'Mounting part (24 % lighter after topology study)', mountGeo, { parent: head, base: pla, explode: V(0, 0.25, 0) });
+  asm.add('mount', 'Mounting part (24 % lighter after topology study)', mergeGeometries([mountGeo, ...[[-0.39, -0.19], [0.39, -0.19], [-0.39, 0.19], [0.39, 0.19]].map(([x, z]) => new THREE.CylinderGeometry(0.022, 0.022, 0.018, 6).translate(x, 0.044, z))]), { parent: head, base: pla, explode: V(0, 0.25, 0) });
   // Synchronising spur gears: 16 teeth, module 0.022 here, so 0.352 apart; each is fixed to its finger
   const zT = 16, mod = 0.022, cd = zT * mod; // centre distance = m z for two equal gears
   const pivY = -0.14;
@@ -599,7 +632,7 @@ export function buildGripper(palette: Palette): GripperModel {
   gearL.mesh.rotation.z = 0; gearL.edges.rotation.z = 0;
   gearR.mesh.rotation.z = Math.PI + Math.PI / zT; gearR.edges.rotation.z = Math.PI + Math.PI / zT;
   [pivotL, pivotR].forEach((pv) => { const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.5, 12).rotateX(Math.PI / 2), asm.material('#9aa0a6')); pv.add(pin); });
-  asm.add('servo-grip', 'Grip servo', new THREE.BoxGeometry(0.3, 0.16, 0.2), { parent: head, at: V(0, -0.1, -0.16), base: dark, explode: V(0, 0, -0.6) });
+  asm.add('servo-grip', 'Grip servo', servo(0.3, 0.16, 0.2).rotateX(-Math.PI / 2), { parent: head, at: V(0, -0.1, -0.16), base: dark, explode: V(0, 0, -0.6) });
   const H = 0.9;
   const fGeo = (bend: number) => { const g = finger(H, 0.3, 0.28, 6, bend); g.rotateZ(Math.PI); return g; };
   const fL = asm.add('finger-l', 'TPU finger, fin-ray ribs', fGeo(0), { parent: pivotL, at: V(-0.02, -0.02, 0), base: tpu, explode: V(-0.4, -0.2, 0), edgeAngle: 20 });
@@ -658,8 +691,34 @@ export function buildBuilding(palette: Palette): BuildingModel {
     const p = asm.add(`col-${i}`, 'Column', new THREE.BoxGeometry(0.09, F * floors, 0.09).translate(0, F * floors / 2, 0), { at: V(x, 0, z), base: MEP_COLOURS.structure, hatch: 0.3 });
     disc.structure.push(p.group);
   });
+  // perimeter downstand beams under each floor
+  for (let i = 1; i <= floors; i++) {
+    const bh = 0.07, bw = 0.06, y = i * F - slab / 2 - bh / 2;
+    const beams = mergeGeometries([
+      new THREE.BoxGeometry(W, bh, bw).translate(0, y, -D / 2 + bw / 2), new THREE.BoxGeometry(W, bh, bw).translate(0, y, D / 2 - bw / 2),
+      new THREE.BoxGeometry(bw, bh, D).translate(-W / 2 + bw / 2, y, 0), new THREE.BoxGeometry(bw, bh, D).translate(W / 2 - bw / 2, y, 0),
+    ]); // no central beam: it would cross the supply duct, in a chapter about clashes
+    disc.structure.push(asm.add(`beam-${i}`, 'Perimeter beams', beams, { explode: V(0, i * 0.5, 0), base: MEP_COLOURS.structure, hatch: 0.3 }).group);
+  }
+  // curtain-wall mullions and transoms on the two far faces, so the services stay in view
+  {
+    const m: THREE.BufferGeometry[] = [], t = 0.018;
+    for (let k = 0; k <= 12; k++) m.push(new THREE.BoxGeometry(t, F * floors, t).translate(-W / 2 + (k / 12) * W, F * floors / 2, -D / 2 - 0.02));
+    for (let k = 0; k <= 7; k++) m.push(new THREE.BoxGeometry(t, F * floors, t).translate(-W / 2 - 0.02, F * floors / 2, -D / 2 + (k / 7) * D));
+    for (let i = 0; i <= floors; i++) { m.push(new THREE.BoxGeometry(W, t, t).translate(0, i * F + 0.02, -D / 2 - 0.02)); m.push(new THREE.BoxGeometry(t, t, D).translate(-W / 2 - 0.02, i * F + 0.02, 0)); }
+    disc.structure.push(asm.add('facade', 'Curtain-wall framing', mergeGeometries(m), { base: '#8d949b', explode: V(-0.3, 0, -0.5), edgeAngle: 60 }).group);
+    const glass = mergeGeometries([new THREE.PlaneGeometry(W, F * floors).translate(0, F * floors / 2, -D / 2 - 0.025), new THREE.PlaneGeometry(D, F * floors).rotateY(Math.PI / 2).translate(-W / 2 - 0.025, F * floors / 2, 0)]);
+    disc.structure.push(asm.add('glazing', 'Glazing', glass, { base: '#a9c3d4', opacity: 0.16, explode: V(-0.3, 0, -0.5), edgeAngle: 89 }).group);
+  }
   // roof plant
-  const ahu = asm.add('ahu', 'Air-handling unit', new THREE.BoxGeometry(0.9, 0.36, 0.5).translate(0, 0.18, 0), { at: V(-0.9, F * floors + slab / 2, -0.4), base: '#9fa6ad', explode: V(0, 0.8, 0) });
+  const ahuGeo = mergeGeometries([
+    roundedBox(0.9, 0.36, 0.5, 0.02).translate(0, 0.18, 0),
+    ...[-0.3, 0, 0.3].map((x) => new THREE.BoxGeometry(0.006, 0.34, 0.505).translate(x, 0.18, 0)),
+    new THREE.CylinderGeometry(0.11, 0.11, 0.03, 28).translate(0.2, 0.37, 0),
+    new THREE.CylinderGeometry(0.11, 0.11, 0.03, 28).translate(-0.2, 0.37, 0),
+    ...[-1, 1].map((sx) => new THREE.BoxGeometry(0.04, 0.05, 0.56).translate(sx * 0.4, 0.025, 0)),
+  ]);
+  const ahu = asm.add('ahu', 'Air-handling unit', ahuGeo, { at: V(-0.9, F * floors + slab / 2, -0.4), base: '#9fa6ad', explode: V(0, 0.8, 0) });
   disc.hvac.push(ahu.group);
   const tank = asm.add('tank', 'Water storage tank', new THREE.CylinderGeometry(0.2, 0.2, 0.42, 24).translate(0, 0.21, 0), { at: V(1.1, F * floors + slab / 2, -0.5), base: '#a8b1a6', explode: V(0, 0.8, 0) });
   disc.water.push(tank.group);
@@ -677,6 +736,13 @@ export function buildBuilding(palette: Palette): BuildingModel {
     const cw = asm.add(`cw-${i}`, 'Cold water distribution', pipe([V(1.1, F * floors, -0.5), V(1.1, y + 0.04, -0.5), V(1.1, y + 0.04, 0.7), V(-1.3, y + 0.04, 0.7)], 0.025), { base: MEP_COLOURS.water, explode: V(0.2, i * 0.5, 0.2) });
     const hw = asm.add(`hw-${i}`, 'Hot water distribution', pipe([V(1.0, F * floors, -0.55), V(1.0, y + 0.1, -0.55), V(1.0, y + 0.1, 0.62), V(-1.3, y + 0.1, 0.62)], 0.022), { base: MEP_COLOURS.hot, explode: V(0.2, i * 0.5, 0.25) });
     disc.water.push(cw.group); disc.hot.push(hw.group);
+    // drop-rod hangers from the slab above to the pipe runs
+    const ceil = (i + 1) * F - slab / 2;
+    const hang = mergeGeometries([0.4, -0.3, -1.0].flatMap((x) => [
+      new THREE.CylinderGeometry(0.006, 0.006, ceil - (y + 0.04), 6).translate(x, (ceil + y + 0.04) / 2, 0.7),
+      new THREE.BoxGeometry(0.05, 0.008, 0.16).translate(x, y + 0.012, 0.66),
+    ]));
+    disc.water.push(asm.add(`hanger-${i}`, 'Pipe hangers', hang, { base: '#7d8288', explode: V(0.2, i * 0.5, 0.2) }).group);
     // drainage falls towards the stack: 1:40 slope exaggerated for legibility
     const dr = asm.add(`dr-${i}`, 'Drainage branch, laid to fall', pipe([V(-1.3, i * F + 0.12, 0.85), V(1.5, i * F + 0.06, 0.85), V(1.5, i * F - 0.0, 0.85)], 0.04), { base: MEP_COLOURS.drainage, explode: V(0, i * 0.5, 0.5) });
     disc.drainage.push(dr.group);
@@ -701,7 +767,7 @@ export function buildBuilding(palette: Palette): BuildingModel {
   asm.root.add(marker);
   const pipeStart = clashPipe.rest.clone();
   const resolve = (k: number) => { clashPipe.rest.copy(pipeStart).add(V(0, 0, 0.42 * k)); clashPipe.group.position.copy(clashPipe.rest); (marker.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k); marker.visible = k < 0.99; };
-  asm.finishes({ '*': ['satin'], slab: ['concrete', '#c9c6bf'], col: ['concrete', '#bdbab2'], duct: ['steel', '#c4ccd3'], diff: ['steel', '#d9dee2'], branch: ['steel', '#c4ccd3'], ahu: ['paint', '#a9b0b6'], tank: ['paint', '#9fb0a2'], pump: ['paint', '#b5484d'], cw: ['paint'], hw: ['paint'], dr: ['satin'], fp: ['paint'], spr: ['brass'], sensor: ['polymer'] });
+  asm.finishes({ '*': ['satin'], slab: ['concrete', '#c9c6bf'], col: ['concrete', '#bdbab2'], duct: ['steel', '#c4ccd3'], diff: ['steel', '#d9dee2'], branch: ['steel', '#c4ccd3'], ahu: ['paint', '#a9b0b6'], tank: ['paint', '#9fb0a2'], pump: ['paint', '#b5484d'], cw: ['paint'], hw: ['paint'], dr: ['satin'], fp: ['paint'], spr: ['brass'], sensor: ['polymer'], beam: ['concrete', '#c2bfb7'], facade: ['anodised', '#6f767d'], glazing: ['glass', '#a9c3d4'], hanger: ['steel'] });
   return {
     asm, disciplines: disc,
     clash: { a: disc.hvac[0], b: clashPipe.group, marker, resolve },

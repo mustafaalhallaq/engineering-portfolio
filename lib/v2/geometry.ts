@@ -317,3 +317,44 @@ export function rimGeometry(R: number, w: number, n = 5, hub = 0.22): THREE.Buff
   const nut = new THREE.CylinderGeometry(R * hub * 0.45, R * hub * 0.45, w * 0.16, 6); nut.rotateX(Math.PI / 2); nut.translate(0, 0, w * 0.55);
   return mergeGeometries([face, barrel, lip, lip2, boss, nut].map((g) => g.index ? g.toNonIndexed() : g))!;
 }
+
+/** Hex bolt heads with washers on a circle in the xz plane, heads pointing +y. */
+export function boltCircle(n: number, R: number, r: number, h: number, phase = 0): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = phase + (i / n) * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R;
+    parts.push(new THREE.CylinderGeometry(r * 1.45, r * 1.45, h * 0.25, 16).translate(x, h * 0.125, z));
+    parts.push(new THREE.CylinderGeometry(r, r, h, 6).rotateY(a).translate(x, h * 0.75, z));
+  }
+  return mergeGeometries(parts);
+}
+
+/**
+ * A rotary actuator housing about the y axis: stepped body, a ring of cooling ribs and
+ * an output flange with a bolt circle. Generic, for illustrative robot joints.
+ */
+export function actuator(r: number, len: number, ribs = 14): THREE.BufferGeometry {
+  const h = len / 2;
+  const body = lathe([[0, -h], [r * 0.86, -h], [r * 0.9, -h + len * 0.04], [r * 0.9, -h + len * 0.18], [r, -h + len * 0.22], [r, h - len * 0.2],
+    [r * 1.06, h - len * 0.18], [r * 1.06, h - len * 0.06], [r * 0.8, h - len * 0.02], [r * 0.8, h], [0, h]], 40);
+  const parts = [body];
+  for (let i = 0; i < ribs; i++) {
+    const a = (i / ribs) * Math.PI * 2;
+    parts.push(new THREE.BoxGeometry(r * 0.12, len * 0.36, r * 0.05).translate(r * 1.02, -h + len * 0.42, 0).rotateY(a));
+  }
+  parts.push(boltCircle(8, r * 0.62, r * 0.06, r * 0.1).translate(0, h, 0));
+  return mergeGeometries(parts);
+}
+
+/** Tube end fitting (ferrule with a flange), along +y from y = 0. */
+export function tubeEnd(r: number, len: number): THREE.BufferGeometry {
+  return mergeGeometries([
+    lathe([[0, 0], [r * 1.6, 0], [r * 1.6, len * 0.18], [r * 1.25, len * 0.3], [r * 1.25, len], [0, len]], 28),
+    boltCircle(6, r * 1.35, r * 0.12, r * 0.2).rotateX(Math.PI).translate(0, 0.0, 0),
+  ]);
+}
+
+/** A cable or harness following a smooth curve through the points. */
+export function cable(points: THREE.Vector3[], r: number, seg = 8): THREE.BufferGeometry {
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), Math.max(16, points.length * 10), r, seg, false);
+}
