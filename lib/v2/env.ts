@@ -325,7 +325,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
    */
   const PAUSE_AFTER = 15000;
   const debug = /[?&]debug\b/.test(location.search);
-  if (debug) (window as unknown as { __scene?: THREE.Scene; __pool?: unknown; __catcher?: unknown }).__scene = scene;
+  if (debug) Object.assign(window as unknown as object, { __scene: scene, __stage: stage });
   let lastActive = performance.now();
   const wake = () => { const was = performance.now() - lastActive >= PAUSE_AFTER; lastActive = performance.now(); if (was) stage.invalidate(); };
   const wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'] as const;
