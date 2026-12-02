@@ -261,11 +261,13 @@ export function triad(len: number, w: number): { x: THREE.BufferGeometry; y: THR
 export function terrain(size: number, n: number, craters: [number, number, number, number][], amp: number, seed = 3): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(size, size, n, n); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position as THREE.BufferAttribute;
+  // Broad relief is kept off the pad under the exhibit; the fine ripple comes back much closer
+  // so the pad shades like the surrounding regolith instead of reading as a flat, darker patch.
+  const fine = (x: number, z: number) => Math.sin(x * 5.1 - z * 4.3) * 0.08 + Math.cos(x * 9.7 + z * 8.1) * 0.035 + Math.sin(x * 17.3 + z * 13.1 + seed) * 0.012;
   const h = (x: number, z: number) => {
     let y = 0;
     y += Math.sin(x * 0.9 + seed) * Math.cos(z * 0.7 - seed) * 0.5;
     y += Math.sin(x * 2.3 + z * 1.7 + seed * 2) * 0.22;
-    y += Math.sin(x * 5.1 - z * 4.3) * 0.08 + Math.cos(x * 9.7 + z * 8.1) * 0.035;
     for (const [cx, cz, cr, cd] of craters) {
       const d = Math.hypot(x - cx, z - cz) / cr;
       if (d < 1.6) y += d < 1 ? -cd * (1 - d * d) + cd * 0.35 * d ** 6 : cd * 0.35 * Math.exp(-((d - 1) ** 2) * 12);
@@ -276,7 +278,8 @@ export function terrain(size: number, n: number, craters: [number, number, numbe
     const x = p.getX(i), z = p.getZ(i);
     const r = Math.hypot(x, z) / (size / 2);
     const keepFlat = THREE.MathUtils.smoothstep(r, 0.12, 0.3); // flat pad under the exhibit
-    p.setY(i, h(x, z) * amp * keepFlat);
+    const keepFine = THREE.MathUtils.smoothstep(r, 0.07, 0.14);
+    p.setY(i, h(x, z) * amp * keepFlat + fine(x, z) * amp * keepFine);
   }
   g.computeVertexNormals();
   return g;

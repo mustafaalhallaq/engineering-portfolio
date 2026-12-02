@@ -108,7 +108,8 @@ export interface EnvOptions {
   fov?: number;
   grid?: { size: number; divisions: number; y: number; opacity?: number } | false;
   /** The surface this environment stands on, drawn instead of the plain grid */
-  ground?: { kind: GroundKind; y: number; size?: number; shadow?: { r: number; stretch?: number; x?: number; z?: number } };
+  /** solid: the scene supplies its own floor mesh that receives shadows, so no catcher or light pool is laid over it. */
+  ground?: { kind: GroundKind; y: number; size?: number; solid?: boolean; shadow?: { r: number; stretch?: number; x?: number; z?: number } };
   /** Lowest the camera may go; below the horizon is not allowed by default */
   maxPolar?: number;
   minDistance?: number;
@@ -294,8 +295,9 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   if (o.ground) {
     const gr = ground(o.ground.kind, palette.ink, palette.accent, o.ground.y, o.ground.size ?? 10, palette.paper);
     scene.add(gr);
-    catcher = shadowCatcher(40, mood.shadow); catcher.position.y = o.ground.y + 0.003; scene.add(catcher);
-    pool = lightPool(4, palette.paper, mood.pool); pool.position.y = o.ground.y + 0.001; scene.add(pool);
+    // a flat catcher or pool over an uneven floor shows up as patches wherever the floor dips below it
+    if (!o.ground.solid) { catcher = shadowCatcher(40, mood.shadow); catcher.position.y = o.ground.y + 0.003; scene.add(catcher); }
+    pool = lightPool(4, palette.paper, mood.pool); pool.position.y = o.ground.y + 0.001; if (!o.ground.solid) scene.add(pool);
     // High and ultra blend in linear light before tone mapping, where the same pool reads far
     // brighter than on medium (it washed the floor out to white on Ultra). Scale it to match.
     const poolU = (pool.material as THREE.ShaderMaterial).uniforms.uStrength;

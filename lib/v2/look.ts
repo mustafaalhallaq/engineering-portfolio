@@ -97,6 +97,8 @@ export interface ExhibitUniforms {
   uGrain: THREE.IUniform<number>;
   /** 1 lets the global section plane cut this part, 0 keeps it whole */
   uSecOn: THREE.IUniform<number>;
+  /** 1 darkens the surface near the floor height (contact shading); 0 for the floor itself. */
+  uGroundAo: THREE.IUniform<number>;
 }
 
 export type ExhibitMaterial = THREE.MeshPhysicalMaterial & { uniforms: ExhibitUniforms; finish: Finish };
@@ -140,6 +142,7 @@ uniform float uCutW;
 uniform vec3 uCutColour;
 uniform float uSection;
 uniform float uSecOn;
+uniform float uGroundAo;
 uniform vec3 uSecN;
 uniform float uSecD;
 varying float vS;
@@ -225,6 +228,7 @@ export function exhibitMaterial(o: {
     uHighlight: { value: 0 },
     uDrawLocal: { value: 0 },
     uSecOn: { value: 1 },
+    uGroundAo: { value: 1 },
     uGrain: { value: o.grain ?? (finish === 'concrete' || finish === 'regolith' ? 0.18 : finish === 'pla' || finish === 'tpu' ? 0.05 : 0.025) },
   };
   m.onBeforeCompile = (shader) => {
@@ -271,7 +275,7 @@ export function exhibitMaterial(o: {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         {
           // occlusion: contact with the floor and faces turned down or away from the sky
-          float hk = smoothstep(0.0, uAoH, vWorldP.y - uAoGround);
+          float hk = mix(1.0, smoothstep(0.0, uAoH, vWorldP.y - uAoGround), uGroundAo);
           vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
           float sky = 0.72 + 0.28 * clamp(nW.y * 0.5 + 0.5, 0.0, 1.0);
           float ao = mix(1.0, mix(0.5, 1.0, hk) * sky, uAoK);

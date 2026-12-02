@@ -17,7 +17,7 @@ const DEG = 180 / Math.PI;
 export async function mount(host: HTMLElement): Promise<SceneController> {
   const env = createEnv(host, {
     palette: 'oxide',
-    ground: { kind: 'regolith', y: -0.004, size: 9, shadow: { r: 0.55 } },
+    ground: { kind: 'regolith', y: -0.004, size: 9, solid: true, shadow: { r: 0.55 } },
     stations: [
       { id: 'overview', label: 'Overview', pos: [4.4, 2.5, 5.2], target: [0.55, 0.7, 0] },
       { id: 'side', label: 'Side elevation', pos: [0.8, 1.0, 4.6], target: [0.8, 0.8, 0] },
@@ -37,6 +37,8 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
   /* ---- terrain: regolith with craters, scattered stones and atmospheric depth ---- */
   const ter = new THREE.Mesh(terrain(16, 160, [[2.9, -2.1, 0.9, 0.22], [-2.7, 2.2, 1.3, 0.26], [3.9, 2.9, 0.7, 0.16], [-3.6, -2.9, 1.1, 0.24], [0.2, -4.2, 1.6, 0.3]], 0.32), arm.asm.material('#9c4b2c', { finish: 'regolith', hatch: 0.25 }));
   ter.receiveShadow = true; ter.position.y = -0.006; scene.add(ter);
+  // the terrain is the floor: no contact darkening on itself, or the flat pad reads darker than the slopes
+  (ter.material as unknown as { uniforms: { uGroundAo: { value: number } } }).uniforms.uGroundAo.value = 0;
   const stones: THREE.BufferGeometry[] = [];
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let i = 0; i < 70; i++) {
