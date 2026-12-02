@@ -22,7 +22,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       { id: 'fingers', label: 'Fingers', pos: [0.2, -0.2, 2.4], target: [0, -0.25, 0], radius: 0.62 },
       { id: 'mechanism', label: 'Mechanism', pos: [1.6, 0.9, 1.6], target: [0, 0.55, 0], radius: 0.5 },
       { id: 'inside', label: 'Electronics', pos: [1.2, 2.6, 1.6], target: [0, 1.12, 0], radius: 0.62 },
-      { id: 'topology', label: 'Topology study', pos: [-2.2, 1.6, 1.4], target: [-0.62, 1.12, 0], radius: 0.4 },
+      { id: 'topology', label: 'Topology study', pos: [-2.4, 1.9, 2.3], target: [-0.6, 1.1, 0], radius: 0.6 },
       { id: 'print', label: 'Print bed', pos: [2.6, 2.2, 2.6], target: [0, bedY + 0.2, 0], radius: 1.35 },
     ],
     minDistance: 1.0, maxDistance: 8,
@@ -68,12 +68,12 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
 
   // print head: a carriage on an X gantry, heater block and nozzle (generic, illustrative)
   const head = new THREE.Group();
-  const hm = g.asm.material('#2a2c30', { finish: 'anodised' }), hb = g.asm.material('#c9a86a', { finish: 'brass' });
-  const carriage = new THREE.Mesh(mergeGeometries([roundedBox(0.22, 0.26, 0.16, 0.02).translate(0, 0.25, 0), new THREE.BoxGeometry(0.14, 0.06, 0.12).translate(0, 0.09, 0)]), hm);
-  const nozzle = new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(0.08, 0.05, 0.08).translate(0, 0.045, 0), new THREE.ConeGeometry(0.025, 0.04, 12).rotateX(Math.PI).translate(0, 0.0, 0)]), hb);
+  const hm = g.asm.material('#3a3d42', { finish: 'anodised' }), ha = g.asm.material('#b9bcc0', { finish: 'alloy' }), hb = g.asm.material('#c9a86a', { finish: 'brass' });
+  const carriage = new THREE.Mesh(mergeGeometries([roundedBox(0.13, 0.16, 0.1, 0.015).translate(0, 0.17, 0), new THREE.BoxGeometry(0.08, 0.04, 0.07).translate(0, 0.075, 0)]), hm);
+  const nozzle = new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(0.05, 0.035, 0.05).translate(0, 0.035, 0), new THREE.ConeGeometry(0.016, 0.03, 12).rotateX(Math.PI).translate(0, 0.0, 0)]), hb);
   head.add(carriage, nozzle);
-  const gantry = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.06, 0.08), hm);
-  const gantryG = new THREE.Group(); gantryG.add(gantry); gantry.position.y = 0.36;
+  const gantry = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.035, 0.05), ha);
+  const gantryG = new THREE.Group(); gantryG.add(gantry); gantry.position.y = 0.2;
   plate.add(head, gantryG);
   [carriage, nozzle, gantry].forEach((m) => { m.castShadow = true; });
 
@@ -123,7 +123,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
       // the nozzle rasters across the plate at the current layer height
       const sweep = clock * 2.2;
       head.position.set(Math.sin(sweep * 3.1) * 1.0, y + 0.02, Math.sin(sweep * 0.37) * 0.8);
-      gantryG.position.set(0, y - 0.34 + 0.02, head.position.z);
+      gantryG.position.set(0, y + 0.02, head.position.z);
       head.visible = gantryG.visible = printT < 1;
     }
   });

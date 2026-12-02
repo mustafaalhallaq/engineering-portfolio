@@ -196,8 +196,9 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     controls.minDistance = Math.max(0.2, near);
     controls.maxDistance = whole * 1.6;
   };
+  let extra: Station[] = [], viewId: string | null = null;
   const framing = (id: string) => {
-    const s = o.stations.find((x) => x.id === id) ?? first;
+    const s = o.stations.find((x) => x.id === id) ?? extra.find((x) => x.id === id) ?? first;
     const centre = modelBox.getCenter(new THREE.Vector3());
     const target = new THREE.Vector3(...s.target);
     const dir = new THREE.Vector3(...s.pos).sub(target).normalize();
@@ -338,10 +339,17 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     const boost = Math.max(0, clear - Math.min(s0.radius, s1.radius)) * Math.min(1, dTheta / 1.2 + Math.abs(s1.phi - s0.phi));
     flight = { s0, s1, tFrom: controls.target.clone(), tTo: tTo.clone(), t: 0, dur, boost };
   };
+  /** A view within the current station (such as one clash of several): it frames like a station but leaves the station unchanged */
+  const view = (s: Station) => {
+    extra = [s]; viewId = s.id; setMoved(false);
+    const f = framing(s.id);
+    if (stage.reduced) { camera.position.copy(f.pos); controls.target.copy(f.target); stage.invalidate(); return; }
+    fly(f.pos, f.target);
+  };
   let stationFns: ((id: string) => void)[] = [];
   const goTo = (id: string) => {
     const s = o.stations.find((x) => x.id === id); if (!s) return;
-    current = id;
+    current = id; viewId = null;
     stationFns.forEach((f) => f(id));
     setMoved(false);
     const f = framing(id);
@@ -352,7 +360,8 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     insets = i;
     applyShift(); limits();
     if (moved) return;
-    if (animate && !stage.reduced) { const f = framing(current); fly(f.pos, f.target, 0.8); } else snap(current);
+    const at = viewId ?? current;
+    if (animate && !stage.reduced) { const f = framing(at); fly(f.pos, f.target, 0.8); } else snap(at);
   };
   const reset = () => goTo(current);
   const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -439,7 +448,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
 
   let valueFns: ((id: string, v: number | string | boolean) => void)[] = [];
   const base = {
-    stage, palette, controls, goTo, captureTouch, setInsets, reset, setBounds, setSpread, bounds,
+    stage, palette, controls, goTo, view, captureTouch, setInsets, reset, setBounds, setSpread, bounds,
     onMoved: (fn: (m: boolean) => void) => { movedFns.push(fn); },
     stations: o.stations,
     flying: () => !!flight,

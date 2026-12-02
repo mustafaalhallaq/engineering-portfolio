@@ -84,15 +84,19 @@
   "environment": {
     "scene": "bim",
     "kicker": "Environment 06 · Building engineering and BIM",
-    "intro": "Switch building services on and off, separate the floors, then run a clash check and reroute the pipe. It is the workflow I follow in Revit MEP and Navisworks, on a building made up for this page.",
+    "intro": "Isolate a level or a discipline, cut a section, open the basement plant room, then run a clash check and work through the register. It is the workflow I follow in Revit MEP and Navisworks, on a building made up for this page.",
     "basis": [
       {
         "kind": "illustrative",
-        "text": "A generic three-storey building created for this site. It is not based on any Epsilon project, client, drawing or model."
+        "text": "A generic building with a basement and three storeys, created for this site. It is not based on any Epsilon project, client, drawing or model, and the plant, sizes and routes are invented for illustration."
       },
       {
         "kind": "illustrative",
         "text": "Colours follow common services conventions: blue for ductwork, green and orange for cold and hot water, brown for drainage, red for fire protection."
+      },
+      {
+        "kind": "illustrative",
+        "text": "The three clashes are planted in the model so the coordination workflow can be shown. They are not results from a real clash run."
       }
     ],
     "hotspots": {
@@ -123,11 +127,27 @@
       "clash": {
         "title": "Clash",
         "text": "A drainage pipe passing through a supply duct. In Navisworks Manage this shows up as a hard clash, which is then resolved with the other disciplines."
+      },
+      "plantroom": {
+        "title": "Basement plant room",
+        "text": "Boiler, break tank, booster pump set, fire pump set and main switchboard, each with space kept clear for maintenance. Generic equipment, not selected from datasheets."
+      },
+      "power": {
+        "title": "Electrical containment",
+        "text": "Cable tray risers and floor runs share the ceiling void with ductwork and pipework, so their levels have to be coordinated too."
       }
     },
     "stations": {
       "overview": {
         "caption": "HVAC, plumbing, drainage and fire protection modelled in one coordinated model."
+      },
+      "basement": {
+        "caption": "Plant rooms need access as well as space. A clearance clash is a service that does not touch anything but still sits inside the zone kept free for maintenance.",
+        "hotspots": [
+          "plantroom",
+          "power",
+          "fire"
+        ]
       },
       "plant": {
         "caption": "Equipment checks: flow rate, pressure, capacity and power against manufacturers' datasheets, then technical comparisons of options."
@@ -136,7 +156,14 @@
         "caption": "Ceiling voids are where services compete for space, so this is where most coordination happens."
       },
       "clash": {
-        "caption": "Run clash detection, then reroute the pipe to resolve it."
+        "caption": "Run clash detection, then step through the register. Each clash gets an ID, a type and a level, and is closed once a reroute has been agreed with the other disciplines.",
+        "hotspots": [
+          "clash"
+        ]
+      },
+      "docs": {
+        "caption": "A plan view cut just below the level 2 slab, the kind of coordinated view that drawings are issued from. Here it is generated from this illustrative model.",
+        "hotspots": []
       }
     }
   }

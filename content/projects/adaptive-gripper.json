@@ -393,19 +393,26 @@
       "inside": {
         "caption": "The enclosure holds the Arduino Nano, the lithium cells, two potentiometers for manual control and the power electronics, closed with a snap-fit cover that relies on FDM tolerances.",
         "figure": "adaptive-gripper/enclosure-internals",
-        "figureCaption": "Enclosure internals with batteries, button and Arduino Nano."
+        "figureCaption": "Enclosure internals with batteries, button and Arduino Nano.",
+        "hotspots": [
+          "enclosure"
+        ]
       },
       "topology": {
         "caption": "A SolidWorks topology study suggested about 3.33 g was enough. The handle was redrawn by hand around that result, keeping extra material at the feet and screw holes: 5.99 g before, 4.55 g after, a 24 % reduction by volume.",
         "evidence": "calculated",
         "figure": "adaptive-gripper/topology-material",
-        "figureCaption": "Topology study of the mounting part."
+        "figureCaption": "Topology study of the mounting part.",
+        "hotspots": [
+          "mount"
+        ]
       },
       "print": {
         "caption": "PLA parts sliced at 0.16 mm layers with 50 % gyroid infill; the two plates came to 119.81 g and 5 h 54 min. Layer lines in the animation are exaggerated.",
         "evidence": "calculated",
         "figure": "adaptive-gripper/slicer-plate",
-        "figureCaption": "Sliced plate in Bambu Studio."
+        "figureCaption": "Sliced plate in Bambu Studio.",
+        "hotspots": []
       }
     },
     "fallback": "adaptive-gripper/cad-assembly"
