@@ -79,6 +79,8 @@ export default function Environment(p: EnvironmentProps) {
   const [tech, setTech] = useState(false);
   const techOpen = useRef(false);
   techOpen.current = tech;
+  // opening the laboratory shows current values at once, even while the scene is idle
+  useEffect(() => { if (tech && ctl.current) { setReadout(ctl.current.readout?.() ?? []); setPlot(ctl.current.plot?.() ?? null); } }, [tech]);
   const [full, setFull] = useState(false);
   const [moved, setMoved] = useState(false);
   const [figOpen, setFigOpen] = useState(false);
@@ -138,7 +140,7 @@ export default function Environment(p: EnvironmentProps) {
       c.onMoved?.((m) => setMoved(m));
       c.onValue?.((id, v) => setValues((s) => ({ ...s, [id]: v })));
       c.onStation?.((id) => setStation(id));
-      let frame = 0;
+      let frame = 0, lastRead = "", lastPlot = "";
       const pts: { id: string; ax: number; ay: number; x: number; y: number; vis: boolean }[] = [];
       c.onFrame(() => {
         // a hotspot pressed mid-flight opens once the camera has landed, so the note never chases a moving marker
@@ -194,7 +196,13 @@ export default function Environment(p: EnvironmentProps) {
         });
         // the legend is a stored object, so this is cheap and React skips unchanged ones
         setLegend(c.legend?.() ?? null);
-        if (++frame % 12 === 0) { setReadout(c.readout?.() ?? []); if (techOpen.current) setPlot(c.plot?.() ?? null); }
+        // live values only matter while the laboratory panel is open; unchanged values do not re-render
+        if (++frame % 12 === 0 && techOpen.current) {
+          const r = c.readout?.() ?? []; const rk = JSON.stringify(r);
+          if (rk !== lastRead) { lastRead = rk; setReadout(r); }
+          const pl = c.plot?.() ?? null; const pk = JSON.stringify(pl);
+          if (pk !== lastPlot) { lastPlot = pk; setPlot(pl); }
+        }
       });
       setReadout(c.readout?.() ?? []);
       setState('ready');

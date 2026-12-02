@@ -47,7 +47,8 @@ const sheets: SheetEntry[] = [
     const [no, kind] = (p.environment!.kicker ?? `Environment ${p.number}`).split(' · ');
     return { path: `/projects/${p.slug}/`, no, kind: kind ?? p.categories[0] ?? '', title: p.shortTitle };
   }),
-  { path: '/khutwa/', no: 'Venture', kind: 'Co-founder and CFO', title: 'Khutwa' },
+  { path: '/experience/epsilon/', no: 'Environment 06', kind: 'Building engineering and BIM', title: 'Epsilon Engineers & Architects' },
+  { path: '/khutwa/', no: 'Environment 07', kind: 'Entrepreneurship and technology', title: 'Khutwa' },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

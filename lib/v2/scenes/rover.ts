@@ -43,6 +43,8 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     const a = rnd() * Math.PI * 2, r = 1.2 + rnd() * 5.5, s = 0.015 + rnd() * rnd() * 0.09;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (x > 0.3 && x < 2.4 && Math.abs(z) < 0.9) continue; // keep the work area clear
+    // and keep the screen-right side clear in the authored views, where the page text sits
+    if (x * 0.8 - z * 0.6 > 1.4) continue;
     stones.push(rock(s, i, 1).translate(x, s * 0.3, z));
   }
   const scatter = new THREE.Mesh(merge(stones), arm.asm.material('#7e3a22', { finish: 'regolith' }));

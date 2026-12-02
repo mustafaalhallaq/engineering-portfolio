@@ -8,6 +8,7 @@ import { media, withBase } from '@/lib/media';
 import ProjectHero, { Meta } from '@/components/ProjectHero';
 import Facts from '@/components/Facts';
 import Environment from '@/components/v2/Environment';
+import EnvTour from '@/components/v2/EnvTour';
 import { envFigures } from '@/lib/v2/content';
 import SectionBlock from '@/components/SectionBlock';
 import PrintButton from '@/components/PrintButton';
@@ -133,6 +134,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         </div>
       </section>
 
+      {p.environment && <EnvTour current={`/projects/${p.slug}/`} />}
       {all.length > 1 && (
         <nav aria-label="Previous and next project" className="no-print border-t border-line">
           <div className="wrap grid sm:grid-cols-2">

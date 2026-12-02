@@ -8,6 +8,8 @@ import KhutwaEnvironment from './v2/KhutwaEnvironment';
 import { envFigures } from '@/lib/v2/content';
 
 /** Renders a role page from content/experience/<slug>.json. Used for Epsilon, Khutwa and future roles. */
+import EnvTour from './v2/EnvTour';
+
 export default function ExperienceView({ e, eyebrow }: { e: ExperiencePage; eyebrow: string }) {
   const items: GalleryItem[] = (e.figures ?? []).map((f, i) => {
     const m = media(f.src);
@@ -96,6 +98,7 @@ export default function ExperienceView({ e, eyebrow }: { e: ExperiencePage; eyeb
           <Link href="/projects/" className="link-arrow">Engineering projects</Link>
         </div>
       </section>
+      {(e.slug === 'epsilon' || e.slug === 'khutwa') && <EnvTour current={e.slug === 'khutwa' ? '/khutwa/' : `/experience/${e.slug}/`} />}
     </>
   );
 }

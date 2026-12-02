@@ -783,3 +783,24 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 .k-method .k-m-off { opacity: .28; transition: opacity .4s var(--ease-io); }
 .k-method .k-m-on { opacity: 1; transition: opacity .4s var(--ease-io); }
 @media (prefers-reduced-motion: reduce) { .k-method .k-m-off, .k-method .k-m-on { transition: none; } }
+
+/* The route: all seven environments as one connected sequence, at the end of each page */
+.env-tour { border-top: 1px solid var(--line); padding: 36px 0 40px; }
+.env-tour-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; color: var(--muted); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.env-tour-next { font-family: var(--font-sans, inherit); text-transform: none; letter-spacing: 0; font-size: 1.05rem; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px; }
+.env-tour-next:hover { color: var(--accent); }
+.env-tour ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); }
+.env-tour li + li { border-left: 1px solid var(--line); }
+.env-tour a { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 12px 12px 14px; text-decoration: none; color: var(--ink); transition: background-color .25s var(--ease-io); }
+.env-tour a:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.env-tour .mono { font-size: .68rem; color: var(--muted); }
+.env-tour-t { font-size: .92rem; font-weight: 560; line-height: 1.2; }
+.env-tour-k { font-size: .74rem; color: var(--muted); line-height: 1.3; }
+.env-tour li[aria-current] a { box-shadow: inset 0 3px 0 var(--accent); }
+.env-tour li[aria-current] .mono { color: var(--accent); }
+@media (max-width: 899px) {
+  .env-tour ol { grid-template-columns: 1fr; }
+  .env-tour li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .env-tour a { flex-direction: row; align-items: baseline; gap: 10px; padding: 10px 12px; }
+  .env-tour-k { display: none; }
+}

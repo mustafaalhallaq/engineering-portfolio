@@ -305,7 +305,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     ]);
     const rackP = asm.add('rack', 'Steering rack and tie rods', rackG, { at: V(X(-240), yA + 0.1, 0), explode: V(-0.35, 0.25, 0), base: '#c9ccd0' });
     const pin = gearGeometry(12, 0.019, 0.05, 0.01); pin.rotateY(Math.PI / 2);
-    asm.add('steer-pinion', 'Steering pinion on the servo', pin, { at: V(X(-240), yA + 0.1 + 0.034 + 0.12, 0), explode: V(-0.35, 0.45, 0), base: '#8f969e' });
+    asm.add('steer-pinion', 'Steering pinion on the servo', pin, { at: V(X(-240), yA + 0.1 + 0.034 + 12 * 0.019 / 2, 0), explode: V(-0.35, 0.45, 0), base: '#8f969e' });
     // electronics, packed on the chassis plate: ESP32 controller, 30 A ESC and the 7.4 V pack (positions illustrative)
     const yTop = yG + 0.155;
     asm.add('esp32', 'ESP32 controller board', pcb(0.52, 0.28, 3), { at: V(X(-150), yTop, -0.42), explode: V(0, 0.6, -0.4), base: '#1f5f3a', finish: 'pcb' });
@@ -546,7 +546,7 @@ export function buildEngine(palette: Palette): EngineModel {
   const portEnd = V(0, (deck + 30) * mm, -14 * 3.4 * mm);
   const regAt = V(-0.62, (deck + 10) * mm, -0.75);
   const supply = mergeP([
-    hose([portEnd, portEnd.clone().add(V(0, 0, -0.1)), V(-0.12, (portEnd.y + regAt.y) / 2, -0.62), regAt.clone().add(V(0.24, 0, 0)), regAt.clone().add(V(0.08, 0, 0))], 0.022),
+    hose([portEnd, portEnd.clone().add(V(-0.02, -0.03, -0.18)), V(-0.12, (portEnd.y + regAt.y) / 2, -0.62), regAt.clone().add(V(0.24, 0, 0)), regAt.clone().add(V(0.08, 0, 0))], 0.022),
     new THREE.CylinderGeometry(0.03, 0.03, 0.04, 14).rotateZ(Math.PI / 2).translate(regAt.x + 0.1, regAt.y, regAt.z),
     new THREE.BoxGeometry(0.16, 0.2, 0.14).translate(regAt.x, regAt.y, regAt.z),
     new THREE.CylinderGeometry(0.05, 0.06, 0.08, 20).translate(regAt.x, regAt.y + 0.14, regAt.z),
@@ -804,20 +804,26 @@ export function buildGripper(palette: Palette): GripperModel {
   object.position.set(0, -0.2, 0);
   const objEdges = new THREE.LineSegments(new THREE.EdgesGeometry(object.geometry, 30), new THREE.LineBasicMaterial({ color: palette.ink }));
   object.add(objEdges);
-  // Bend is recomputed on the CPU for the illustrative deformation view.
-  let lastBend = -1;
+  // The illustrative bend is drawn from a small cache of pre-bent shapes, built once each and
+  // shared by both fingers, so closing the gripper never rebuilds geometry mid-animation
+  // (rebuilding it every frame caused visible hitches on integrated graphics).
+  const BEND_STEPS = 12;
+  const bendCache: { mesh: THREE.BufferGeometry; edges: THREE.BufferGeometry }[] = [];
+  const bent = (i: number) => {
+    if (!bendCache[i]) { const g = fGeo(-(i / BEND_STEPS) * 0.55); bendCache[i] = { mesh: g, edges: new THREE.EdgesGeometry(g, 20) }; }
+    return bendCache[i];
+  };
+  for (let i = 0; i <= BEND_STEPS; i++) bent(i);
+  let lastStep = -1;
   const setGrip = (k: number) => {
     const a = 0.28 - 0.42 * Math.min(1, k * 1.4);
     // the fingers turn with their gears, equal and opposite: the gear pair keeps them symmetric
     pivotL.rotation.z = -a; pivotR.rotation.z = a;
-    const bend = Math.max(0, (k - 0.55) / 0.45) * 0.55;
-    if (Math.abs(bend - lastBend) > 0.01) {
-      lastBend = bend;
-      [fL, fR].forEach((f) => {
-        const ng = fGeo(-bend);
-        const old = f.mesh.geometry; f.mesh.geometry = ng; old.dispose();
-        const oe = f.edges.geometry; f.edges.geometry = new THREE.EdgesGeometry(ng, 20); oe.dispose();
-      });
+    const step = Math.round(Math.max(0, (k - 0.55) / 0.45) * BEND_STEPS);
+    if (step !== lastStep) {
+      lastStep = step;
+      const b = bent(step);
+      [fL, fR].forEach((f) => { f.mesh.geometry = b.mesh; f.edges.geometry = b.edges; });
     }
   };
   const setRotation = (a: number) => { rotor.rotation.y = a; };
@@ -999,7 +1005,7 @@ export function buildBuilding(palette: Palette, opts: { basement?: boolean } = {
   if (basement) {
     const t1 = trays[1], ty0 = t1.rest.clone(), y1 = F + F - 0.16;
     const m2 = ring(V(-0.75, y1 + 0.04, 0.7));
-    clashes.splice(1, 0, { id: 'C-02', type: 'Hard', level: 'Level 1', title: 'Cable tray through the cold water main', fix: 'Tray dropped below the pipework', part: 'tray-1', at: V(-0.75, y1 + 0.12, 0.7), view: { pos: [1.4, 2.5, 3.2], target: [-0.75, y1 - 0.05, 0.6], radius: 1.0 }, marker: m2,
+    clashes.splice(1, 0, { id: 'C-02', type: 'Hard', level: 'Level 1', title: 'Cable tray through the cold water main', fix: 'Tray dropped below the pipework', part: 'tray-1', at: V(-0.75, y1 + 0.12, 0.7), view: { pos: [2.4, 3.1, 3.9], target: [-0.6, y1 - 0.05, 0.5], radius: 1.35 }, marker: m2,
       resolve: (k) => { t1.rest.copy(ty0).add(V(0, -0.11 * k, 0)); t1.group.position.copy(t1.rest); (m2.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k); m2.visible = !!m2.userData.on && k < 0.99; } });
   }
   asm.finishes({ '*': ['satin'], 'walls-b': ['concrete', '#bdbab2'], boiler: ['paint', '#cfc9be'], booster: ['paint', '#5f8f70'], 'break-tank': ['paint', '#9fb0a2'], switchboard: ['paint', '#9a90ae'], tray: ['steel', '#9a8fb0'], 'zone-b': ['glass'], 'hw-primary': ['paint'], 'hw-riser': ['paint'], 'fp-riser': ['paint'], 'cw-b': ['paint'], slab: ['concrete', '#c9c6bf'], col: ['concrete', '#bdbab2'], duct: ['steel', '#c4ccd3'], diff: ['steel', '#d9dee2'], branch: ['steel', '#c4ccd3'], ahu: ['paint', '#a9b0b6'], tank: ['paint', '#9fb0a2'], pump: ['paint', '#b5484d'], cw: ['paint'], hw: ['paint'], dr: ['satin'], fp: ['paint'], spr: ['brass'], sensor: ['polymer'], beam: ['concrete', '#c2bfb7'], facade: ['anodised', '#6f767d'], glazing: ['glass', '#a9c3d4'], hanger: ['steel'] });
