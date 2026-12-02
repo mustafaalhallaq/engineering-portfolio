@@ -13,6 +13,7 @@ import { Stage } from '../stage';
 import { PALETTES, Assembly } from '../ink';
 import { buildWing, buildArm, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
 import { LOOK, LITE, setCut, clearCut } from '../look';
+import { loadFea, ReportWing } from '../fea';
 import { airflow } from '../airflow';
 import { plate, type Plate } from '../plates';
 import { bakeWhenIdle } from '../bake-ao';
@@ -93,16 +94,30 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, catcher, pool, radius, dims, baseRot });
   };
 
-  // 1 wing: the hero and the aerospace chapter share it, built from the report's published values.
-  const wing = buildWing(base, '#80868e');
-  // illustrative airflow sketch around the hero wing (labelled on the page; not CFD)
+  // 1 wing: the hero and the aerospace chapter share it. It is the surface of the structural
+  // mesh from the report's ANSYS project; if that file cannot be fetched in time, the
+  // parametric wing drawn from the report's published values stands in.
+  const report = await Promise.race([
+    loadFea('uav-report-geom.bin').then((f) => new ReportWing(f)),
+    new Promise<null>((r) => setTimeout(() => r(null), 8000)),
+  ]).catch(() => null);
+  let wingAsm: Assembly;
+  if (report) {
+    wingAsm = new Assembly(base);
+    wingAsm.add('wing', 'UAV wing and body, report mesh (ANSYS)', report.geometry, { base: '#80868e', finish: 'satin', edgeAngle: 30 });
+  } else wingAsm = buildWing(base, '#80868e').asm;
+  const y0 = report ? -0.012 : -0.06;
+  // illustrative airflow streaks around the hero wing (labelled on the page; not CFD)
   const air = airflow({ count: stage.quality === 'low' ? 1200 : 2600 });
   const flows = new THREE.Group(); flows.add(air.object);
-  wing.asm.root.add(flows);
-  add('aero', 1, wing.asm, [-0.32, 0.36, 1], -0.35, (t, f) => {
+  wingAsm.root.add(flows);
+  add('aero', 1, wingAsm, [-0.32, 0.36, 1], -0.35, (t, f) => {
     air.setOpacity(f <= 1 ? 1 : Math.max(0, 1 - (f - 1) * 1.4)); air.setTime(stage.reduced ? 0 : t);
-    wing.asm.root.rotation.y = -0.35 + Math.sin(t * 0.25) * 0.05;
-  }, [
+    wingAsm.root.rotation.y = -0.35 + Math.sin(t * 0.25) * 0.05;
+  }, report ? [
+    dimension(new THREE.Vector3(0.1062, 0.0, 0.45), new THREE.Vector3(0.5516, 0.0, 0.45), 'root', 'Wing chord 445.40 mm', new THREE.Vector3(0, -1, 0)),
+    dimension(new THREE.Vector3(-0.2204, y0 - 0.05, 0), new THREE.Vector3(0.6704, y0 - 0.05, 0), 'body', 'Body chord 890.79 mm', new THREE.Vector3(0, -1, 0)),
+  ] : [
     dimension(new THREE.Vector3(0, -0.06, 0.07), new THREE.Vector3(0.4454, -0.06, 0.07), 'root', 'Root chord 445.40 mm', new THREE.Vector3(0, -1, 0)),
     dimension(new THREE.Vector3(-0.22, -0.09, 0), new THREE.Vector3(0.6708, -0.09, 0), 'body', 'Body chord 890.79 mm', new THREE.Vector3(0, -1, 0)),
   ]);

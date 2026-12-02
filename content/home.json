@@ -28,7 +28,7 @@
       "kicker": "Aerospace and computational engineering",
       "project": "morphing-uav-wing",
       "title": "A wing taken from CAD to CFD to structure",
-      "body": "A tailless flying wing lofted from the NACA 4412 section. I built the geometry, solved the flow in ANSYS Fluent at 50 m/s, and carried the pressure field into static, modal, buckling and harmonic analyses.",
+      "body": "A tailless flying wing lofted from the NACA 4412 section. I built the geometry, solved the flow in ANSYS Fluent at 50 m/s, and carried the pressure field into static, modal, buckling and harmonic analyses. The model here is the mesh from that study.",
       "facts": [
         "Lift coefficient",
         "Drag coefficient",
@@ -36,7 +36,7 @@
       ],
       "cta": "Enter the aerospace environment",
       "palette": "night",
-      "sceneNote": "Moving streaks: an illustrative airflow sketch, not the CFD solution"
+      "sceneNote": "The wing is the mesh from my ANSYS project. The moving streaks are an illustrative sketch, not the CFD solution"
     },
     {
       "id": "rover",
