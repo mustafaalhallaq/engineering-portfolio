@@ -7,3 +7,8 @@ next-env.d.ts
 private/
 private-assets/
 public/models/private/
+
+# private development package (never committed, never in the public build)
+app/lab/
+public/models/private/
+out-private/

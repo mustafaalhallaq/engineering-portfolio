@@ -13,7 +13,10 @@
     "media": "node scripts/optimise-media.mjs",
     "check": "node scripts/check-content.mjs",
     "release": "node scripts/check-content.mjs --release && npm run build",
-    "prebuild": "node scripts/og-images.mjs"
+    "prebuild": "node scripts/og-images.mjs",
+    "postbuild": "node scripts/check-public.mjs out",
+    "build:private": "node scripts/build-private.mjs",
+    "check:public": "node scripts/check-public.mjs out"
   },
   "dependencies": {
     "gsap": "3.15.1",

@@ -655,8 +655,10 @@ export function buildBuilding(palette: Palette): BuildingModel {
  * public site always uses the parametric wing above. The asset is git-ignored.
  */
 export async function loadAircraft(palette: Palette, base = '#b8bcc2'): Promise<WingModel> {
+  // the private path only exists in a private build; the public build has no reference to it
+  if (process.env.NEXT_PUBLIC_PRIVATE_PREVIEW !== '1') throw new Error('private preview only');
   const { loadModel, meshesOf } = await import('./assets');
-  const gltf = await loadModel('private/aircraft.glb');
+  const gltf = await loadModel(process.env.NEXT_PUBLIC_PRIVATE_PREVIEW === '1' ? 'private/aircraft.glb' : '');
   const asm = new Assembly(palette);
   const labels: Record<string, string> = { body: 'Central body and fin', 'wing-r': 'Right wing and winglet', 'wing-l': 'Left wing and winglet' };
   const explode: Record<string, THREE.Vector3> = { body: V(0, 0.22, 0), 'wing-r': V(0.12, 0, 0.5), 'wing-l': V(0.12, 0, -0.5) };

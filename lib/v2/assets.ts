@@ -9,7 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 /**
  * True only on a private local build (NEXT_PUBLIC_PRIVATE_PREVIEW=1) that has the
- * git-ignored public/models/private/ folder. Public builds never request those files.
+ * private assets copied in by scripts/build-private.mjs. Public builds never contain or request them.
  */
 export const PRIVATE_PREVIEW = process.env.NEXT_PUBLIC_PRIVATE_PREVIEW === '1';
 
