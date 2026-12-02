@@ -110,8 +110,34 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   // 2 robotic arm (illustrative proportions)
   const arm = buildArm(base);
   arm.setJoints([0.5, -0.5, -1.2, -0.5, 0, 0.5]);
+  // a sample pick-and-place loop solved with the arm's own inverse kinematics (illustrative)
+  const rockGeo = new THREE.DodecahedronGeometry(0.075, 1);
+  { const pa = rockGeo.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) { const k = 1 + 0.18 * Math.sin(pa.getX(i) * 41 + pa.getY(i) * 23) * Math.cos(pa.getZ(i) * 37); pa.setXYZ(i, pa.getX(i) * k, pa.getY(i) * k * 0.8, pa.getZ(i) * k); } rockGeo.computeVertexNormals(); }
+  const rock = new THREE.Mesh(rockGeo, arm.asm.material('#8a5a44', { finish: 'regolith' }));
+  rock.castShadow = true; arm.asm.root.add(rock);
+  const spots = [new THREE.Vector3(0.78, 0, 0.32), new THREE.Vector3(0.42, 0, -0.72)];
+  const solve = (p: THREE.Vector3, y: number) => arm.ik(p.clone().setY(y)) ?? arm.ik(p.clone().setY(y), Math.PI / 3);
+  const poses = spots.map((p) => ({ above: solve(p, 0.48), grab: solve(p, 0.115) }));
+  const stow = [0.1, -0.35, -1.5, -0.7, 0, 0.6];
+  const qa = [0, 0, 0, 0, 0, 0];
+  const lerpQ = (a: number[], b: number[], k: number) => { const e = k * k * (3 - 2 * k); for (let i = 0; i < 6; i++) qa[i] = a[i] + (b[i] - a[i]) * e; return qa; };
+  const withGrip = (q: number[] | null, g: number) => { const c = (q ?? stow).slice(); c[5] = g; return c; };
+  const rockLocal = new THREE.Vector3();
   add('rover', 2, arm.asm, [0.35, 0.3, 1], 0.4, (t) => {
-    arm.setJoints([0.4 + Math.sin(t * 0.5) * 0.45, -0.5 + Math.sin(t * 0.7) * 0.16, -1.2 + Math.sin(t * 0.6 + 1) * 0.22, -0.5, t * 0.3, 0.5 + 0.4 * Math.sin(t)]);
+    const T = 10, cyc = Math.floor(t / T), u = t - cyc * T;
+    const from = poses[cyc % 2], to = poses[(cyc + 1) % 2], src = spots[cyc % 2], dst = spots[(cyc + 1) % 2];
+    const O = 0.9, C = 0.1;
+    const keys: [number, number[]][] = [
+      [0, withGrip(stow, O)], [1.4, withGrip(from.above, O)], [2.4, withGrip(from.grab, O)], [2.9, withGrip(from.grab, C)],
+      [3.9, withGrip(from.above, C)], [5.6, withGrip(to.above, C)], [6.6, withGrip(to.grab, C)], [7.1, withGrip(to.grab, O)],
+      [8.1, withGrip(to.above, O)], [T, withGrip(stow, O)],
+    ];
+    let i = 0; while (i < keys.length - 2 && u > keys[i + 1][0]) i++;
+    const [ta, qa0] = keys[i], [tb, qb] = keys[i + 1];
+    arm.setJoints(lerpQ(qa0, qb, THREE.MathUtils.clamp((u - ta) / (tb - ta), 0, 1)).slice());
+    // the sample rides in the jaws between grab and release, otherwise it rests on the ground
+    if (u > 2.9 && u < 7.1) { arm.asm.root.updateWorldMatrix(true, true); rockLocal.copy(arm.tcp()); arm.asm.root.worldToLocal(rockLocal); rock.position.copy(rockLocal).add(new THREE.Vector3(0, -0.06, 0)); }
+    else rock.position.copy(u <= 2.9 ? src : dst).setY(0.06);
   });
 
   // 3 gear train, the report's tooth counts and centre distances
