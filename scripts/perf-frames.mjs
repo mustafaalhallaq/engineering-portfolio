@@ -29,9 +29,13 @@ const stats = (a) => {
   return `mean ${mean.toFixed(1)} ms (${(1000 / mean).toFixed(0)} fps), p95 ${q(0.95).toFixed(1)} ms`;
 };
 
-const b = await chromium.launch({ channel, headless: false, args: ['--disable-renderer-backgrounding', '--disable-background-timer-throttling', ...(process.env.GPU === 'high' ? ['--force_high_performance_gpu'] : [])] });
+// channel "swiftshader" runs the bundled headless Chromium on the software renderer: frame
+// times then mean nothing, but draw calls and idle behaviour are still exact.
+const soft = channel === 'swiftshader';
+const b = await chromium.launch({ channel: soft ? undefined : channel, headless: soft, args: [...(soft ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),'--disable-renderer-backgrounding', '--disable-background-timer-throttling', ...(process.env.GPU === 'high' ? ['--force_high_performance_gpu'] : [])] });
 const ctx = await b.newContext({ viewport: { width: +w, height: +h } });
 await ctx.addInitScript(init);
+if (process.env.Q) await ctx.addInitScript((q) => { try { localStorage.setItem('gfx-quality', q); } catch {} }, process.env.Q);
 const p = await ctx.newPage();
 const tier = async () => p.evaluate(() => document.documentElement.dataset.gfx || '?');
 const gpu = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl'); const e = g && g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; });

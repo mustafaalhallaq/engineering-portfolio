@@ -546,7 +546,8 @@ export function buildEngine(palette: Palette): EngineModel {
   const portEnd = V(0, (deck + 30) * mm, -14 * 3.4 * mm);
   const regAt = V(-0.62, (deck + 10) * mm, -0.75);
   const supply = mergeP([
-    hose([portEnd, portEnd.clone().add(V(0, 0.14, -0.06)), V(-0.25, (deck + 52) * mm, -0.8), regAt.clone().add(V(0.12, 0.08, 0))], 0.022),
+    hose([portEnd, portEnd.clone().add(V(0, 0, -0.1)), V(-0.12, (portEnd.y + regAt.y) / 2, -0.62), regAt.clone().add(V(0.24, 0, 0)), regAt.clone().add(V(0.08, 0, 0))], 0.022),
+    new THREE.CylinderGeometry(0.03, 0.03, 0.04, 14).rotateZ(Math.PI / 2).translate(regAt.x + 0.1, regAt.y, regAt.z),
     new THREE.BoxGeometry(0.16, 0.2, 0.14).translate(regAt.x, regAt.y, regAt.z),
     new THREE.CylinderGeometry(0.05, 0.06, 0.08, 20).translate(regAt.x, regAt.y + 0.14, regAt.z),
     gauge(0.065).translate(regAt.x, regAt.y + 0.04, regAt.z + 0.13),
