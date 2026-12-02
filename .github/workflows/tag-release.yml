@@ -5,23 +5,30 @@ name: Tag release
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: [Deploy to GitHub Pages]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   tag:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
       - name: Tag the version and the v1.0 rollback point
         run: |
           git fetch --tags
           v="v$(node -p "require('./package.json').version")"
           if ! git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
-            git tag "$v" "$GITHUB_SHA" && git push origin "refs/tags/$v"
+            git tag "$v" "$(git rev-parse HEAD)" && git push origin "refs/tags/$v"
           fi
           if ! git rev-parse -q --verify "refs/tags/v1.0-live" >/dev/null; then
             git tag v1.0-live 077e90adf241ddc7e890cf5b48d283111bd57f88 && git push origin refs/tags/v1.0-live
