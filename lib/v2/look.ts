@@ -166,7 +166,7 @@ export function exhibitMaterial(o: {
   const f = FINISH[finish];
   const { metal, rough, ...full } = f;
   // the low tier keeps colour, metalness and roughness but drops the costly layers
-  const rest = LITE.on ? { transparent: full.transparent } : full;
+  const rest: Partial<typeof full> = LITE.on ? (full.transparent !== undefined ? { transparent: full.transparent } : {}) : full;
   const opacity = o.opacity ?? 1;
   const m = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,

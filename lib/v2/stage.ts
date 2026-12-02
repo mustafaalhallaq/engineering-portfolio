@@ -264,7 +264,9 @@ export class Stage {
     this.host = host;
     LITE.on = this.quality === 'low';
     if (softwareRenderer()) { this.frameCap = 30; opts = { ...opts, maxDpr: Math.min(opts.maxDpr ?? 2, 0.75) }; }
-    else if (integratedGpu()) opts = { ...opts, maxDpr: Math.min(opts.maxDpr ?? 2, 1) };
+    // laptop integrated GPUs drive large screens, so they stay at 1; phones have small, dense
+    // screens where 1 looks soft, so they start at 1.5 and the frame monitor lowers it if needed
+    else if (integratedGpu()) opts = { ...opts, maxDpr: Math.min(opts.maxDpr ?? 2, window.matchMedia('(pointer: coarse)').matches ? 1.5 : 1) };
     this.maxDpr = Math.min(opts.maxDpr ?? 2, window.devicePixelRatio || 1);
     this.dpr = this.quality === 'low' ? Math.min(1, this.maxDpr) : this.quality === 'medium' ? Math.min(1.5, this.maxDpr) : this.maxDpr;
     this.renderer = new THREE.WebGLRenderer({
