@@ -157,10 +157,17 @@ export function lightPool(radius: number, paper: string | THREE.Color, strength 
   const lift = hsl.l < 0.5 ? new THREE.Color(paper).offsetHSL(0, -0.02, 0.09) : new THREE.Color(paper).offsetHSL(0, 0, 0.05);
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uCol: { value: lift }, uStrength: { value: strength } },
+    // The colour is chosen as a display (sRGB) value. Converting it to linear and letting the
+    // renderer encode it gives the same result whether the frame goes straight to the screen
+    // (medium, low) or through the linear post-processing chain (high, ultra), where an
+    // unconverted value came out far too bright and washed out the floor.
+    uniforms: { uCol: { value: lift.clone().convertSRGBToLinear() }, uStrength: { value: strength } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `uniform vec3 uCol; uniform float uStrength; varying vec2 vUv;
-      void main(){ float d = length(vUv - 0.5) * 2.0; float a = pow(1.0 - smoothstep(0.0, 1.0, d), 1.6) * uStrength; gl_FragColor = vec4(uCol, a); }`,
+      void main(){ float d = length(vUv - 0.5) * 2.0; float a = pow(1.0 - smoothstep(0.0, 1.0, d), 1.6) * uStrength; gl_FragColor = vec4(uCol, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), m);
   mesh.rotation.x = -Math.PI / 2;

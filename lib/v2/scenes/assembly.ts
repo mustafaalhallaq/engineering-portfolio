@@ -91,6 +91,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
     const catcher = shadowCatcher(radius * 8, 0.4); catcher.position.set(centre.x, box.min.y - 0.002, centre.z); scene.add(catcher);
     const pool = lightPool(radius * 2.2, base.paper, 0.3); pool.position.set(centre.x, box.min.y - 0.003, centre.z); scene.add(pool);
+    { const u = (pool.material as THREE.ShaderMaterial).uniforms.uStrength; stage.onFrame(() => { u.value = 0.3 * (stage.quality === 'high' || stage.quality === 'ultra' ? 0.3 : 1); }); }
     exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, catcher, pool, radius, dims, baseRot });
   };
 

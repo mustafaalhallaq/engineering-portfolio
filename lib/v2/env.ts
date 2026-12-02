@@ -278,6 +278,10 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     scene.add(gr);
     catcher = shadowCatcher(40, mood.shadow); catcher.position.y = o.ground.y + 0.003; scene.add(catcher);
     pool = lightPool(4, palette.paper, mood.pool); pool.position.y = o.ground.y + 0.001; scene.add(pool);
+    // High and ultra blend in linear light before tone mapping, where the same pool reads far
+    // brighter than on medium (it washed the floor out to white on Ultra). Scale it to match.
+    const poolU = (pool.material as THREE.ShaderMaterial).uniforms.uStrength;
+    stage.onFrame(() => { poolU.value = mood.pool * (stage.quality === 'high' || stage.quality === 'ultra' ? 0.3 : 1); });
     const sh = o.ground.shadow;
     if (sh) { const c = contactShadow(sh.r, palette.ink, 0.22, sh.stretch ?? 1); c.position.set(sh.x ?? 0, o.ground.y + 0.004, sh.z ?? 0); scene.add(c); }
   } else if (o.grid !== false) {
@@ -301,6 +305,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
    */
   const PAUSE_AFTER = 15000;
   const debug = /[?&]debug\b/.test(location.search);
+  if (debug) (window as unknown as { __scene?: THREE.Scene; __pool?: unknown; __catcher?: unknown }).__scene = scene;
   let lastActive = performance.now();
   const wake = () => { const was = performance.now() - lastActive >= PAUSE_AFTER; lastActive = performance.now(); if (was) stage.invalidate(); };
   const wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'] as const;
