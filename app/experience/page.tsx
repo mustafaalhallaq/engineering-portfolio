@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getExperiencePages, profile } from '@/lib/content';
+import VisitKhutwa from '@/components/v2/VisitKhutwa';
 
 export const metadata: Metadata = {
   title: 'Experience',
@@ -40,6 +41,7 @@ export default function Experience() {
                 </div>
                 <p className="m-0 text-[0.95rem] text-ink-2 md:col-span-3">{r.summary}</p>
               </Link>
+              {r.kind === 'venture' && <p className="m-0 pb-8 md:pl-[25%]"><VisitKhutwa variant="inline" /></p>}
             </li>
           ))}
         </ol>

@@ -231,5 +231,79 @@
     "stroke": 0.03,
     "minBar": 1,
     "maxBar": 5
+  },
+  "environment": {
+    "scene": "engine",
+    "kicker": "Environment 05 · Mechanical systems and energy conversion",
+    "intro": "Run the engine, stop it at any crank angle, change the supply pressure and open the cutaway. The torque readout follows the report's ideal model for this exact geometry.",
+    "basis": [
+      {
+        "kind": "parametric",
+        "text": "Slider-crank from the September design: 50.33 mm bore, 50 mm piston, 15 mm crank radius (30 mm stroke) and a 66.67 mm connecting rod. Piston travel is exact for these values."
+      },
+      {
+        "kind": "illustrative",
+        "text": "Head, valves, camshaft, timing belt, flywheel, generator and its indicator LED, frame and base plate are simplified shapes, and the air path is an illustration. The LED brightens with the calculated torque only to show where the energy goes; the electrical output was not measured."
+      },
+      {
+        "kind": "actual",
+        "text": "Torque is calculated live with the report's assumptions: full supply pressure for the whole stroke, no losses. It is an upper bound, not a measurement."
+      }
+    ],
+    "hotspots": {
+      "piston": {
+        "title": "Piston",
+        "text": "At 1 bar the air pushes on it with about 199 N.",
+        "evidence": "calculated"
+      },
+      "rod": {
+        "title": "Connecting rod, 66.67 mm",
+        "text": "A rod-to-crank ratio of 4.44. Its angle makes the torque curve lean towards the start of the stroke.",
+        "evidence": "reported"
+      },
+      "crank": {
+        "title": "Crank, 15 mm radius",
+        "text": "Converts the piston force into torque. The ideal mean torque is 0.95 N·m per bar.",
+        "evidence": "calculated"
+      },
+      "flywheel": {
+        "title": "Flywheel",
+        "text": "Carries the crank through the dead centres, where the piston force produces no torque."
+      },
+      "valves": {
+        "title": "Valve train",
+        "text": "A belt drives an overhead camshaft that opens vertical inlet and exhaust valves in step with the crank."
+      },
+      "generator": {
+        "title": "Generator",
+        "text": "Designed to drive a small DC generator and LED. The electrical output was predicted, not measured.",
+        "evidence": "calculated"
+      }
+    },
+    "stations": {
+      "overview": {
+        "caption": "Printed in PLA at an estimated 177 g against a 250 g limit.",
+        "evidence": "calculated",
+        "figure": "compressed-air-engine/assembly-transparent",
+        "figureCaption": "The SolidWorks assembly."
+      },
+      "cutaway": {
+        "caption": "Move the crank-angle slider: piston travel follows x = r cos θ + √(l² − r² sin² θ) for the published r and l.",
+        "figure": "compressed-air-engine/subassembly",
+        "figureCaption": "Piston, rod, crank and flywheel."
+      },
+      "valves": {
+        "caption": "Inlet open on the downstroke, exhaust on the upstroke: one working stroke per revolution, as in the report's model.",
+        "figure": "compressed-air-engine/camshaft",
+        "figureCaption": "Camshaft part."
+      },
+      "crank": {
+        "caption": "The report's simplified torque curves, at 2, 4 and 6 bar. Compare them with the live readout as you change the pressure.",
+        "evidence": "calculated",
+        "figure": "compressed-air-engine/torque-angle-chart",
+        "figureCaption": "Instantaneous crank torque against crank angle, from the report."
+      }
+    },
+    "fallback": "compressed-air-engine/assembly-transparent"
   }
 }

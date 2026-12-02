@@ -1,9 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+import './v2.css';
+import Cursor from '@/components/v2/Cursor';
+import SmoothScroll from '@/components/v2/SmoothScroll';
+import SheetTransition, { type SheetEntry } from '@/components/v2/SheetTransition';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import { site } from '@/lib/content';
+import { site, getProjects } from '@/lib/content';
 import { IS_PUBLIC, METADATA_BASE } from '@/lib/site-url';
 
 export const metadata: Metadata = {
@@ -29,13 +33,22 @@ const plex = localFont({
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f2f1ec' },
+    { media: '(prefers-color-scheme: light)', color: '#ebe7de' },
     { media: '(prefers-color-scheme: dark)', color: '#111214' },
   ],
 };
 
 // Applies a saved theme before paint so there is no flash.
 const themeScript = `try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
+
+// Environment pages get the sheet transition; the title block shows their own kicker and name.
+const sheets: SheetEntry[] = [
+  ...getProjects().filter((p) => p.environment).map((p) => {
+    const [no, kind] = (p.environment!.kicker ?? `Environment ${p.number}`).split(' · ');
+    return { path: `/projects/${p.slug}/`, no, kind: kind ?? p.categories[0] ?? '', title: p.shortTitle };
+  }),
+  { path: '/khutwa/', no: 'Venture', kind: 'Co-founder and CFO', title: 'Khutwa' },
+];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -48,6 +61,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        <Cursor />
+        <SmoothScroll />
+        <SheetTransition entries={sheets} />
       </body>
     </html>
   );

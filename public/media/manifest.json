@@ -1,467 +1,477 @@
 {
-  "adaptive-gripper/cad-assembly": {
-    "w": 1140,
-    "h": 783,
-    "source": "grip/i-014-006.png"
-  },
-  "adaptive-gripper/electronics-enclosure": {
-    "w": 759,
-    "h": 648,
-    "source": "grip/i-020-010.png"
-  },
-  "adaptive-gripper/enclosure-internals": {
-    "w": 532,
-    "h": 706,
-    "source": "grip/i-035-032.png"
-  },
-  "adaptive-gripper/equations": {
-    "w": 562,
-    "h": 508,
-    "source": "grip/i-022-012.png"
-  },
-  "adaptive-gripper/finger-deformation": {
-    "w": 526,
-    "h": 213,
-    "source": "grip/i-065-061.png"
-  },
-  "adaptive-gripper/finger-directional": {
-    "w": 526,
-    "h": 213,
-    "source": "grip/i-066-063.png"
-  },
-  "adaptive-gripper/finger-mesh": {
-    "w": 526,
-    "h": 213,
-    "source": "grip/i-065-060.png"
-  },
-  "adaptive-gripper/finger-strain": {
-    "w": 1196,
-    "h": 484,
-    "source": "grip/i-066-062.png"
-  },
-  "adaptive-gripper/fingers-mechanism": {
-    "w": 567,
-    "h": 639,
-    "source": "grip/i-016-007.png"
-  },
-  "adaptive-gripper/full-assembly": {
-    "w": 1161,
-    "h": 807,
-    "source": "grip/i-031-028.png"
-  },
-  "adaptive-gripper/handle-after": {
-    "w": 576,
-    "h": 405,
-    "source": "grip/i-024-020.png"
-  },
-  "adaptive-gripper/handle-before": {
-    "w": 576,
-    "h": 405,
-    "source": "grip/i-024-019.png"
-  },
-  "adaptive-gripper/linkage-gears": {
-    "w": 745,
-    "h": 618,
-    "source": "grip/i-033-030.png"
-  },
-  "adaptive-gripper/rotation-servo": {
-    "w": 943,
-    "h": 658,
-    "source": "grip/i-034-031.png"
-  },
-  "adaptive-gripper/slicer-plate": {
-    "w": 697,
-    "h": 392,
-    "source": "grip/i-025-021.png"
-  },
-  "adaptive-gripper/snap-fit": {
-    "w": 1275,
-    "h": 519,
-    "source": "grip/i-036-033.png"
-  },
-  "adaptive-gripper/three-finger-concept": {
-    "w": 380,
-    "h": 708,
-    "source": "grip/i-028-027.png"
-  },
-  "adaptive-gripper/topology-fos": {
-    "w": 306,
-    "h": 192,
-    "source": "grip/i-042-051.png"
-  },
-  "adaptive-gripper/topology-material": {
-    "w": 306,
-    "h": 192,
-    "source": "grip/i-042-048.png"
-  },
-  "adaptive-gripper/topology-stress": {
-    "w": 306,
-    "h": 192,
-    "source": "grip/i-042-052.png"
-  },
-  "adaptive-gripper/tpu-finger": {
-    "w": 397,
-    "h": 689,
-    "source": "grip/i-032-029.png"
-  },
-  "compressed-air-engine/assembly-dimensions": {
-    "w": 332,
-    "h": 684,
-    "source": "eng/i-035-104.png"
-  },
-  "compressed-air-engine/assembly-transparent": {
-    "w": 356,
-    "h": 682,
-    "source": "eng/i-035-103.png"
-  },
-  "compressed-air-engine/cad-animation": {
-    "w": 640,
-    "h": 588,
-    "source": "engine-animation-poster.png"
-  },
-  "compressed-air-engine/camshaft": {
-    "w": 672,
-    "h": 292,
-    "source": "eng/i-033-092.png"
-  },
-  "compressed-air-engine/crank": {
-    "w": 500,
-    "h": 509,
-    "source": "eng/i-032-089.png"
-  },
-  "compressed-air-engine/flywheel": {
-    "w": 602,
-    "h": 547,
-    "source": "eng/i-033-096.png"
-  },
-  "compressed-air-engine/generator": {
-    "w": 356,
-    "h": 475,
-    "source": "eng/i-025-071.png"
-  },
-  "compressed-air-engine/piston": {
-    "w": 474,
-    "h": 518,
-    "source": "eng/i-031-085.png"
-  },
-  "compressed-air-engine/printed-cylinder": {
-    "w": 325,
-    "h": 516,
-    "source": "eng/i-039-120.png"
-  },
-  "compressed-air-engine/printed-flywheel": {
-    "w": 451,
-    "h": 358,
-    "source": "eng/i-039-121.png"
-  },
-  "compressed-air-engine/printed-head": {
-    "w": 261,
-    "h": 322,
-    "source": "eng/i-039-123.png"
-  },
-  "compressed-air-engine/printed-piston": {
-    "w": 335,
-    "h": 320,
-    "source": "eng/i-039-125.png"
-  },
-  "compressed-air-engine/printed-rod": {
-    "w": 414,
-    "h": 158,
-    "source": "eng/i-039-124.png"
-  },
-  "compressed-air-engine/subassembly": {
-    "w": 316,
-    "h": 622,
-    "source": "eng/i-035-102.png"
-  },
-  "compressed-air-engine/torque-angle-chart": {
-    "w": 1372,
-    "h": 682,
-    "source": "eng/i-017-053.png"
-  },
-  "morphing-uav-wing/body-airfoil": {
-    "w": 1313,
-    "h": 759,
-    "source": "uav/i-025-014.png"
-  },
-  "morphing-uav-wing/buckling": {
-    "w": 1028,
-    "h": 397,
-    "source": "uav/i-049-070.png"
-  },
-  "morphing-uav-wing/cd-history": {
-    "w": 1067,
-    "h": 623,
-    "source": "uav/i-034-032.png"
-  },
-  "morphing-uav-wing/cl-history": {
-    "w": 1062,
-    "h": 634,
-    "source": "uav/i-035-036.png"
-  },
-  "morphing-uav-wing/enclosure": {
-    "w": 1919,
-    "h": 1019,
-    "source": "uav/i-028-022.png"
-  },
-  "morphing-uav-wing/fd-history": {
-    "w": 1070,
-    "h": 628,
-    "source": "uav/i-034-034.png"
-  },
-  "morphing-uav-wing/fl-history": {
-    "w": 1065,
-    "h": 628,
-    "source": "uav/i-035-038.png"
-  },
-  "morphing-uav-wing/harmonic-050": {
-    "w": 1028,
-    "h": 397,
-    "source": "uav/i-050-072.png"
-  },
-  "morphing-uav-wing/harmonic-100": {
-    "w": 1432,
-    "h": 565,
-    "source": "uav/i-050-074.png"
-  },
-  "morphing-uav-wing/harmonic-150": {
-    "w": 1432,
-    "h": 565,
-    "source": "uav/i-050-076.png"
-  },
-  "morphing-uav-wing/harmonic-200": {
-    "w": 1030,
-    "h": 404,
-    "source": "uav/i-051-078.png"
-  },
-  "morphing-uav-wing/harmonic-250": {
-    "w": 1432,
-    "h": 552,
-    "source": "uav/i-051-080.png"
-  },
-  "morphing-uav-wing/harmonic-300": {
-    "w": 1028,
-    "h": 406,
-    "source": "uav/i-052-082.png"
-  },
-  "morphing-uav-wing/harmonic-300-deformation": {
-    "w": 1427,
-    "h": 562,
-    "source": "uav/i-052-084.png"
-  },
-  "morphing-uav-wing/harmonic-300-strain": {
-    "w": 1028,
-    "h": 386,
-    "source": "uav/i-053-086.png"
-  },
-  "morphing-uav-wing/imported-pressure": {
-    "w": 1178,
-    "h": 459,
-    "source": "uav/i-042-056.png"
-  },
-  "morphing-uav-wing/lofted-body": {
-    "w": 1133,
-    "h": 530,
-    "source": "uav/i-026-018.png"
-  },
-  "morphing-uav-wing/lofted-wing": {
-    "w": 1134,
-    "h": 535,
-    "source": "uav/i-023-010.png"
-  },
-  "morphing-uav-wing/mesh-global": {
-    "w": 1434,
-    "h": 536,
-    "source": "uav/i-030-024.png"
-  },
-  "morphing-uav-wing/mesh-section": {
-    "w": 1430,
-    "h": 533,
-    "source": "uav/i-030-026.png"
-  },
-  "morphing-uav-wing/methodology": {
-    "w": 984,
-    "h": 666,
-    "source": "uav/i-022-006.png"
-  },
-  "morphing-uav-wing/mode-01": {
-    "w": 1425,
-    "h": 554,
-    "source": "uav/i-044-058.png"
-  },
-  "morphing-uav-wing/mode-02": {
-    "w": 1430,
-    "h": 565,
-    "source": "uav/i-045-060.png"
-  },
-  "morphing-uav-wing/mode-03": {
-    "w": 1028,
-    "h": 402,
-    "source": "uav/i-045-062.png"
-  },
-  "morphing-uav-wing/mode-04": {
-    "w": 1028,
-    "h": 403,
-    "source": "uav/i-046-064.png"
-  },
-  "morphing-uav-wing/mode-05": {
-    "w": 1028,
-    "h": 402,
-    "source": "uav/i-046-066.png"
-  },
-  "morphing-uav-wing/mode-06": {
-    "w": 1028,
-    "h": 406,
-    "source": "uav/i-047-068.png"
-  },
-  "morphing-uav-wing/mode-07": {
-    "w": 1030,
-    "h": 400,
-    "source": "uav/i-061-090.png"
-  },
-  "morphing-uav-wing/mode-08": {
-    "w": 1432,
-    "h": 544,
-    "source": "uav/i-062-092.png"
-  },
-  "morphing-uav-wing/mode-09": {
-    "w": 1432,
-    "h": 560,
-    "source": "uav/i-062-094.png"
-  },
-  "morphing-uav-wing/mode-10": {
-    "w": 1427,
-    "h": 560,
-    "source": "uav/i-063-096.png"
-  },
-  "morphing-uav-wing/naca4412-root": {
-    "w": 985,
-    "h": 569,
-    "source": "uav/i-023-008.png"
-  },
-  "morphing-uav-wing/pressure-pathlines": {
-    "w": 960,
-    "h": 591,
-    "source": "uav/i-036-040.png"
-  },
-  "morphing-uav-wing/residuals": {
-    "w": 776,
-    "h": 417,
-    "source": "uav/i-033-030.png"
-  },
-  "morphing-uav-wing/safety-factor": {
-    "w": 1427,
-    "h": 552,
-    "source": "uav/i-041-054.png"
-  },
-  "morphing-uav-wing/sst-dialog": {
-    "w": 565,
-    "h": 706,
-    "source": "uav/i-031-028.png"
-  },
-  "morphing-uav-wing/static-deformation": {
-    "w": 1020,
-    "h": 406,
-    "source": "uav/i-039-046.png"
-  },
-  "morphing-uav-wing/static-strain": {
-    "w": 1430,
-    "h": 560,
-    "source": "uav/i-040-050.png"
-  },
-  "morphing-uav-wing/static-stress": {
-    "w": 1284,
-    "h": 505,
-    "source": "uav/i-039-048.png"
-  },
-  "morphing-uav-wing/structural-error": {
-    "w": 1430,
-    "h": 560,
-    "source": "uav/i-041-052.png"
-  },
-  "morphing-uav-wing/surface-pressure-plot": {
-    "w": 1062,
-    "h": 628,
-    "source": "uav/i-037-044.png"
-  },
-  "morphing-uav-wing/tip-plane": {
-    "w": 1133,
-    "h": 546,
-    "source": "uav/i-024-012.png"
-  },
-  "morphing-uav-wing/uav-views": {
-    "w": 771,
-    "h": 533,
-    "source": "uav/i-026-020.png"
-  },
-  "morphing-uav-wing/velocity-pathlines": {
-    "w": 958,
-    "h": 581,
-    "source": "uav/i-036-042.png"
-  },
-  "rc-car/cad-assembly": {
-    "w": 1178,
-    "h": 704,
-    "source": "rc/i-012-024.png"
-  },
-  "rc-car/drawing-compound-gear": {
-    "w": 858,
-    "h": 630,
-    "source": "rc/i-059-140.png"
-  },
-  "rc-car/drawing-dimensions": {
-    "w": 1019,
-    "h": 734,
-    "source": "rc/i-057-132.png"
-  },
-  "rc-car/drawing-gear-2": {
-    "w": 833,
-    "h": 609,
-    "source": "rc/i-060-143.png"
-  },
-  "rc-car/drawing-gearbox": {
-    "w": 945,
-    "h": 689,
-    "source": "rc/i-058-135.png"
-  },
-  "rc-car/drawing-pinion-1": {
-    "w": 1066,
-    "h": 762,
-    "source": "rc/i-059-139.png"
-  },
-  "rc-car/drawing-shafts": {
-    "w": 824,
-    "h": 607,
-    "source": "rc/i-058-136.png"
-  },
-  "rc-car/drawing-views": {
-    "w": 837,
-    "h": 613,
-    "source": "rc/i-057-131.png"
-  },
-  "rc-car/free-body-stages": {
-    "w": 1024,
-    "h": 581,
-    "source": "rc/i-028-057.png"
-  },
-  "rc-car/mohr-circle": {
-    "w": 1261,
-    "h": 764,
-    "source": "rc/i-044-102.png"
-  },
-  "rc-car/prototype-on-scale": {
-    "w": 898,
-    "h": 761,
-    "source": "rc/i-060-144.png"
-  },
-  "rc-car/shaft-b-layout": {
-    "w": 417,
-    "h": 742,
-    "source": "rc/i-032-066.png"
-  },
-  "rc-car/stress-elements": {
-    "w": 1533,
-    "h": 719,
-    "source": "rc/i-045-105.png"
-  }
+ "adaptive-gripper/cad-assembly": {
+  "w": 1140,
+  "h": 783,
+  "source": "grip/i-014-006.png"
+ },
+ "adaptive-gripper/electronics-enclosure": {
+  "w": 759,
+  "h": 648,
+  "source": "grip/i-020-010.png"
+ },
+ "adaptive-gripper/enclosure-internals": {
+  "w": 532,
+  "h": 706,
+  "source": "grip/i-035-032.png"
+ },
+ "adaptive-gripper/equations": {
+  "w": 562,
+  "h": 508,
+  "source": "grip/i-022-012.png"
+ },
+ "adaptive-gripper/finger-deformation": {
+  "w": 526,
+  "h": 213,
+  "source": "grip/i-065-061.png"
+ },
+ "adaptive-gripper/finger-directional": {
+  "w": 526,
+  "h": 213,
+  "source": "grip/i-066-063.png"
+ },
+ "adaptive-gripper/finger-mesh": {
+  "w": 526,
+  "h": 213,
+  "source": "grip/i-065-060.png"
+ },
+ "adaptive-gripper/finger-strain": {
+  "w": 1196,
+  "h": 484,
+  "source": "grip/i-066-062.png"
+ },
+ "adaptive-gripper/fingers-mechanism": {
+  "w": 567,
+  "h": 639,
+  "source": "grip/i-016-007.png"
+ },
+ "adaptive-gripper/full-assembly": {
+  "w": 1161,
+  "h": 807,
+  "source": "grip/i-031-028.png"
+ },
+ "adaptive-gripper/handle-after": {
+  "w": 576,
+  "h": 405,
+  "source": "grip/i-024-020.png"
+ },
+ "adaptive-gripper/handle-before": {
+  "w": 576,
+  "h": 405,
+  "source": "grip/i-024-019.png"
+ },
+ "adaptive-gripper/linkage-gears": {
+  "w": 745,
+  "h": 618,
+  "source": "grip/i-033-030.png"
+ },
+ "adaptive-gripper/rotation-servo": {
+  "w": 943,
+  "h": 658,
+  "source": "grip/i-034-031.png"
+ },
+ "adaptive-gripper/slicer-plate": {
+  "w": 697,
+  "h": 392,
+  "source": "grip/i-025-021.png"
+ },
+ "adaptive-gripper/snap-fit": {
+  "w": 1275,
+  "h": 519,
+  "source": "grip/i-036-033.png"
+ },
+ "adaptive-gripper/three-finger-concept": {
+  "w": 380,
+  "h": 708,
+  "source": "grip/i-028-027.png"
+ },
+ "adaptive-gripper/topology-fos": {
+  "w": 306,
+  "h": 192,
+  "source": "grip/i-042-051.png"
+ },
+ "adaptive-gripper/topology-material": {
+  "w": 306,
+  "h": 192,
+  "source": "grip/i-042-048.png"
+ },
+ "adaptive-gripper/topology-stress": {
+  "w": 306,
+  "h": 192,
+  "source": "grip/i-042-052.png"
+ },
+ "adaptive-gripper/tpu-finger": {
+  "w": 397,
+  "h": 689,
+  "source": "grip/i-032-029.png"
+ },
+ "compressed-air-engine/assembly-dimensions": {
+  "w": 332,
+  "h": 684,
+  "source": "eng/i-035-104.png"
+ },
+ "compressed-air-engine/assembly-transparent": {
+  "w": 356,
+  "h": 682,
+  "source": "eng/i-035-103.png"
+ },
+ "compressed-air-engine/cad-animation": {
+  "w": 640,
+  "h": 588,
+  "source": "engine-animation-poster.png"
+ },
+ "compressed-air-engine/camshaft": {
+  "w": 672,
+  "h": 292,
+  "source": "eng/i-033-092.png"
+ },
+ "compressed-air-engine/crank": {
+  "w": 500,
+  "h": 509,
+  "source": "eng/i-032-089.png"
+ },
+ "compressed-air-engine/flywheel": {
+  "w": 602,
+  "h": 547,
+  "source": "eng/i-033-096.png"
+ },
+ "compressed-air-engine/generator": {
+  "w": 356,
+  "h": 475,
+  "source": "eng/i-025-071.png"
+ },
+ "compressed-air-engine/piston": {
+  "w": 474,
+  "h": 518,
+  "source": "eng/i-031-085.png"
+ },
+ "compressed-air-engine/printed-cylinder": {
+  "w": 325,
+  "h": 516,
+  "source": "eng/i-039-120.png"
+ },
+ "compressed-air-engine/printed-flywheel": {
+  "w": 451,
+  "h": 358,
+  "source": "eng/i-039-121.png"
+ },
+ "compressed-air-engine/printed-head": {
+  "w": 261,
+  "h": 322,
+  "source": "eng/i-039-123.png"
+ },
+ "compressed-air-engine/printed-piston": {
+  "w": 335,
+  "h": 320,
+  "source": "eng/i-039-125.png"
+ },
+ "compressed-air-engine/printed-rod": {
+  "w": 414,
+  "h": 158,
+  "source": "eng/i-039-124.png"
+ },
+ "compressed-air-engine/subassembly": {
+  "w": 316,
+  "h": 622,
+  "source": "eng/i-035-102.png"
+ },
+ "compressed-air-engine/torque-angle-chart": {
+  "w": 1372,
+  "h": 682,
+  "source": "eng/i-017-053.png"
+ },
+ "morphing-uav-wing/body-airfoil": {
+  "w": 1313,
+  "h": 759,
+  "source": "uav/i-025-014.png"
+ },
+ "morphing-uav-wing/buckling": {
+  "w": 1028,
+  "h": 397,
+  "source": "uav/i-049-070.png"
+ },
+ "morphing-uav-wing/cd-history": {
+  "w": 1067,
+  "h": 623,
+  "source": "uav/i-034-032.png"
+ },
+ "morphing-uav-wing/cl-history": {
+  "w": 1062,
+  "h": 634,
+  "source": "uav/i-035-036.png"
+ },
+ "morphing-uav-wing/enclosure": {
+  "w": 1919,
+  "h": 1019,
+  "source": "uav/i-028-022.png"
+ },
+ "morphing-uav-wing/fd-history": {
+  "w": 1070,
+  "h": 628,
+  "source": "uav/i-034-034.png"
+ },
+ "morphing-uav-wing/fl-history": {
+  "w": 1065,
+  "h": 628,
+  "source": "uav/i-035-038.png"
+ },
+ "morphing-uav-wing/fluent-pressure-pathlines": {
+  "w": 960,
+  "h": 584,
+  "source": "p-pressure.png"
+ },
+ "morphing-uav-wing/fluent-velocity-pathlines": {
+  "w": 960,
+  "h": 584,
+  "source": "p-velocity.png"
+ },
+ "morphing-uav-wing/harmonic-050": {
+  "w": 1028,
+  "h": 397,
+  "source": "uav/i-050-072.png"
+ },
+ "morphing-uav-wing/harmonic-100": {
+  "w": 1432,
+  "h": 565,
+  "source": "uav/i-050-074.png"
+ },
+ "morphing-uav-wing/harmonic-150": {
+  "w": 1432,
+  "h": 565,
+  "source": "uav/i-050-076.png"
+ },
+ "morphing-uav-wing/harmonic-200": {
+  "w": 1030,
+  "h": 404,
+  "source": "uav/i-051-078.png"
+ },
+ "morphing-uav-wing/harmonic-250": {
+  "w": 1432,
+  "h": 552,
+  "source": "uav/i-051-080.png"
+ },
+ "morphing-uav-wing/harmonic-300": {
+  "w": 1028,
+  "h": 406,
+  "source": "uav/i-052-082.png"
+ },
+ "morphing-uav-wing/harmonic-300-deformation": {
+  "w": 1427,
+  "h": 562,
+  "source": "uav/i-052-084.png"
+ },
+ "morphing-uav-wing/harmonic-300-strain": {
+  "w": 1028,
+  "h": 386,
+  "source": "uav/i-053-086.png"
+ },
+ "morphing-uav-wing/imported-pressure": {
+  "w": 1178,
+  "h": 459,
+  "source": "uav/i-042-056.png"
+ },
+ "morphing-uav-wing/lofted-body": {
+  "w": 1133,
+  "h": 530,
+  "source": "uav/i-026-018.png"
+ },
+ "morphing-uav-wing/lofted-wing": {
+  "w": 1134,
+  "h": 535,
+  "source": "uav/i-023-010.png"
+ },
+ "morphing-uav-wing/mesh-global": {
+  "w": 1434,
+  "h": 536,
+  "source": "uav/i-030-024.png"
+ },
+ "morphing-uav-wing/mesh-section": {
+  "w": 1430,
+  "h": 533,
+  "source": "uav/i-030-026.png"
+ },
+ "morphing-uav-wing/methodology": {
+  "w": 984,
+  "h": 666,
+  "source": "uav/i-022-006.png"
+ },
+ "morphing-uav-wing/mode-01": {
+  "w": 1425,
+  "h": 554,
+  "source": "uav/i-044-058.png"
+ },
+ "morphing-uav-wing/mode-02": {
+  "w": 1430,
+  "h": 565,
+  "source": "uav/i-045-060.png"
+ },
+ "morphing-uav-wing/mode-03": {
+  "w": 1028,
+  "h": 402,
+  "source": "uav/i-045-062.png"
+ },
+ "morphing-uav-wing/mode-04": {
+  "w": 1028,
+  "h": 403,
+  "source": "uav/i-046-064.png"
+ },
+ "morphing-uav-wing/mode-05": {
+  "w": 1028,
+  "h": 402,
+  "source": "uav/i-046-066.png"
+ },
+ "morphing-uav-wing/mode-06": {
+  "w": 1028,
+  "h": 406,
+  "source": "uav/i-047-068.png"
+ },
+ "morphing-uav-wing/mode-07": {
+  "w": 1030,
+  "h": 400,
+  "source": "uav/i-061-090.png"
+ },
+ "morphing-uav-wing/mode-08": {
+  "w": 1432,
+  "h": 544,
+  "source": "uav/i-062-092.png"
+ },
+ "morphing-uav-wing/mode-09": {
+  "w": 1432,
+  "h": 560,
+  "source": "uav/i-062-094.png"
+ },
+ "morphing-uav-wing/mode-10": {
+  "w": 1427,
+  "h": 560,
+  "source": "uav/i-063-096.png"
+ },
+ "morphing-uav-wing/naca4412-root": {
+  "w": 985,
+  "h": 569,
+  "source": "uav/i-023-008.png"
+ },
+ "morphing-uav-wing/pressure-pathlines": {
+  "w": 960,
+  "h": 591,
+  "source": "uav/i-036-040.png"
+ },
+ "morphing-uav-wing/residuals": {
+  "w": 776,
+  "h": 417,
+  "source": "uav/i-033-030.png"
+ },
+ "morphing-uav-wing/safety-factor": {
+  "w": 1427,
+  "h": 552,
+  "source": "uav/i-041-054.png"
+ },
+ "morphing-uav-wing/sst-dialog": {
+  "w": 565,
+  "h": 706,
+  "source": "uav/i-031-028.png"
+ },
+ "morphing-uav-wing/static-deformation": {
+  "w": 1020,
+  "h": 406,
+  "source": "uav/i-039-046.png"
+ },
+ "morphing-uav-wing/static-strain": {
+  "w": 1430,
+  "h": 560,
+  "source": "uav/i-040-050.png"
+ },
+ "morphing-uav-wing/static-stress": {
+  "w": 1284,
+  "h": 505,
+  "source": "uav/i-039-048.png"
+ },
+ "morphing-uav-wing/structural-error": {
+  "w": 1430,
+  "h": 560,
+  "source": "uav/i-041-052.png"
+ },
+ "morphing-uav-wing/surface-pressure-plot": {
+  "w": 1062,
+  "h": 628,
+  "source": "uav/i-037-044.png"
+ },
+ "morphing-uav-wing/tip-plane": {
+  "w": 1133,
+  "h": 546,
+  "source": "uav/i-024-012.png"
+ },
+ "morphing-uav-wing/uav-views": {
+  "w": 771,
+  "h": 533,
+  "source": "uav/i-026-020.png"
+ },
+ "morphing-uav-wing/velocity-pathlines": {
+  "w": 958,
+  "h": 581,
+  "source": "uav/i-036-042.png"
+ },
+ "rc-car/cad-assembly": {
+  "w": 1178,
+  "h": 704,
+  "source": "rc/i-012-024.png"
+ },
+ "rc-car/drawing-compound-gear": {
+  "w": 858,
+  "h": 630,
+  "source": "rc/i-059-140.png"
+ },
+ "rc-car/drawing-dimensions": {
+  "w": 1019,
+  "h": 734,
+  "source": "rc/i-057-132.png"
+ },
+ "rc-car/drawing-gear-2": {
+  "w": 833,
+  "h": 609,
+  "source": "rc/i-060-143.png"
+ },
+ "rc-car/drawing-gearbox": {
+  "w": 945,
+  "h": 689,
+  "source": "rc/i-058-135.png"
+ },
+ "rc-car/drawing-pinion-1": {
+  "w": 1066,
+  "h": 762,
+  "source": "rc/i-059-139.png"
+ },
+ "rc-car/drawing-shafts": {
+  "w": 824,
+  "h": 607,
+  "source": "rc/i-058-136.png"
+ },
+ "rc-car/drawing-views": {
+  "w": 837,
+  "h": 613,
+  "source": "rc/i-057-131.png"
+ },
+ "rc-car/free-body-stages": {
+  "w": 1024,
+  "h": 581,
+  "source": "rc/i-028-057.png"
+ },
+ "rc-car/mohr-circle": {
+  "w": 1261,
+  "h": 764,
+  "source": "rc/i-044-102.png"
+ },
+ "rc-car/prototype-on-scale": {
+  "w": 898,
+  "h": 761,
+  "source": "rc/i-060-144.png"
+ },
+ "rc-car/shaft-b-layout": {
+  "w": 417,
+  "h": 742,
+  "source": "rc/i-032-066.png"
+ },
+ "rc-car/stress-elements": {
+  "w": 1533,
+  "h": 719,
+  "source": "rc/i-045-105.png"
+ }
 }

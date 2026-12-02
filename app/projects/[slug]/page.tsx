@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProject, getProjects } from '@/lib/content';
 import { media, withBase } from '@/lib/media';
-import ProjectHero from '@/components/ProjectHero';
+import ProjectHero, { Meta } from '@/components/ProjectHero';
+import Facts from '@/components/Facts';
+import Environment from '@/components/v2/Environment';
+import { envFigures } from '@/lib/v2/content';
 import SectionBlock from '@/components/SectionBlock';
 import PrintButton from '@/components/PrintButton';
 import SectionNav from '@/components/SectionNav';
@@ -43,7 +46,29 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 
   return (
     <article>
-      <ProjectHero p={p} />
+      {p.environment ? (
+        <>
+          <Environment env={p.environment} title={p.shortTitle} subtitle={p.title !== p.shortTitle ? p.title : undefined} number={p.number} data={p.data} next="brief" {...envFigures(p.environment, p.cover?.alt)} />
+          <header id="brief" className="brief scroll-mt-20">
+            <div className="wrap grid gap-10 py-12 sm:py-16 lg:grid-cols-12">
+              <div className="lg:col-span-6">
+                <div className="mono flex flex-wrap gap-x-4 text-muted"><span>Project {p.number}</span><span>{p.categories.join(' · ')}</span></div>
+                <p className="lead mt-4 max-w-[52ch]">{p.summary}</p>
+                <div className="mt-8"><Meta p={p} /></div>
+              </div>
+              <div className="lg:col-span-6">
+                {p.cover && (() => { const m = media(p.cover.src); return (
+                  <figure className="m-0">
+                    <div className="frame border border-line bg-white p-2"><img src={m.src} srcSet={m.srcSet} sizes="(min-width: 1024px) 50vw, 100vw" width={m.width} height={m.height} alt={p.cover.alt} loading="lazy" className="block w-full" /></div>
+                    <figcaption className="figure-num mt-2"><span className="ev mr-2" data-ev="measured">original</span>{p.cover.caption}{p.cover.source ? ` ${p.cover.source}.` : ''}</figcaption>
+                  </figure>
+                ); })()}
+              </div>
+            </div>
+            {p.keyFacts.length > 0 && <div className="wrap pb-12"><Facts facts={p.keyFacts} /></div>}
+          </header>
+        </>
+      ) : <ProjectHero p={p} />}
 
       {p.sections.length > 3 && (
         <SectionNav items={[

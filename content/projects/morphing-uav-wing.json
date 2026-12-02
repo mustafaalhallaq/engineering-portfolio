@@ -159,6 +159,38 @@
       "figureLayout": "grid"
     },
     {
+      "id": "july-revision",
+      "requires": "july-wing",
+      "heading": "July 2026 design revision",
+      "body": "After the study I modelled a second, larger half wing in SolidWorks (July 2026). The root section is a NACA 4412 profile traced over a reference image, with a chord of 757 mm, lofted to a 303 mm tip section 1500 mm out, with a curved winglet about 311 mm high. It has no centre body. It is a separate design revision, not the geometry behind the results on this page.\n\nYou can rotate it in the aerospace environment: open Technical and choose July 2026 revision under Geometry. It is shown as geometry only. A first CFD run on it stopped after 52 iterations before converging, so no aerodynamic or structural results are given for it.",
+      "facts": [
+        {
+          "label": "Root chord",
+          "value": "757",
+          "unit": "mm",
+          "evidence": "from CAD"
+        },
+        {
+          "label": "Tip chord",
+          "value": "303",
+          "unit": "mm",
+          "evidence": "from CAD"
+        },
+        {
+          "label": "Leading-edge sweep",
+          "value": "13.9",
+          "unit": "°",
+          "evidence": "from CAD"
+        },
+        {
+          "label": "Winglet height",
+          "value": "≈ 311",
+          "unit": "mm",
+          "evidence": "from CAD"
+        }
+      ]
+    },
+    {
       "id": "domain",
       "heading": "Domain, boundary conditions and mesh",
       "tone": "inset",
@@ -283,7 +315,7 @@
           "value": "144",
           "unit": "m/s",
           "evidence": "simulated",
-          "note": "Legend maximum in the pathline plot"
+          "note": "Legend maximum of the exported pathline plot, kept as Fluent wrote it. About 2.9 times the 50 m/s freestream and roughly Mach 0.42 at 288 K. Simulated only, not measured."
         }
       ],
       "figures": [
@@ -361,6 +393,28 @@
       ]
     },
     {
+      "id": "pathlines-motion",
+      "heading": "The same pathlines, in motion",
+      "body": "Two animations exported from the Fluent solution behind the results above: pathlines traced through the solved flow field, once coloured by static pressure and once by velocity magnitude. They are the solver's own output, not a re-creation, so the colour scales and legends are Fluent's.\n\nThe legend limits are the extremes found along the traced paths, so they describe local peaks rather than typical surface values. The velocity legend tops out at 144 m/s, about 2.9 times the 50 m/s freestream. Peaks of this size typically come from a few cells at a sharp feature, such as a winglet tip or a trailing-edge corner, where the flow accelerates hard and the mesh is coarse relative to the gradient. The export does not say exactly where this one sits, so read it as a local solver value, not a flight speed.\n\nTwo cautions go with it. At 288 K, 144 m/s is roughly Mach 0.42, above the Mach 0.3 at which air is usually treated as incompressible, so the local value is more sensitive to the density model than the overall forces are. And nothing here has been checked against a wind tunnel or a mesh-independence study: it is a simulated result, shown exactly as ANSYS exported it.",
+      "figures": [
+        {
+          "src": "morphing-uav-wing/fluent-pressure-pathlines",
+          "video": "morphing-uav-wing/fluent-pressure-pathlines.mp4",
+          "alt": "ANSYS Fluent animation of pathlines coloured by static pressure flowing over the flying wing",
+          "caption": "Pathlines coloured by static pressure, animated.",
+          "source": "ANSYS Fluent export from the project simulation, March 2026"
+        },
+        {
+          "src": "morphing-uav-wing/fluent-velocity-pathlines",
+          "video": "morphing-uav-wing/fluent-velocity-pathlines.mp4",
+          "alt": "ANSYS Fluent animation of pathlines coloured by velocity magnitude flowing over the flying wing",
+          "caption": "Pathlines coloured by velocity magnitude, animated.",
+          "source": "ANSYS Fluent export from the project simulation, March 2026"
+        }
+      ],
+      "figureLayout": "pair"
+    },
+    {
       "id": "static",
       "heading": "One-way coupling and static structure",
       "tone": "inset",
@@ -431,8 +485,8 @@
       "figureLayout": "grid",
       "details": [
         {
-          "title": "Material properties used",
-          "body": "Both materials were defined as isotropic. With E = 70 GPa, the \"carbon fibre composite\" behaves much like an aluminium alloy that is 40 % lighter. A layered orthotropic laminate would change the stiffness distribution and the mode shapes, so this is one of the first things I would refine.",
+          "title": "Materials: planned and solved",
+          "body": "The report lists the two materials below for the wing. When I reopened the ANSYS project in December 2026 to prepare the results on this page, I found that every structural analysis had been solved with Workbench's default Structural Steel (E = 200 GPa, ν = 0.3, ρ = 7850 kg/m³), the only material in the project's engineering data. The deformations, stresses, frequencies and buckling factors here are therefore correct for a steel wing of this shape. A lighter composite would deflect more and have different natural frequencies, so re-solving with the intended material, as a layered laminate, is the first thing I would do next.",
           "table": {
             "head": [
               "Property",
@@ -528,7 +582,7 @@
     "One operating point, and the angle of attack is not recorded in the report.",
     "No mesh-independence study or wall y+ check, and no comparison with experimental or published data.",
     "One-way coupling only. Wing deflection is not fed back into the flow, and no flutter or other aeroelastic stability analysis was carried out, despite the original proposal title.",
-    "Materials modelled as isotropic; the composite is not represented as a laminate.",
+    "The structural solves used Workbench's default Structural Steel; the composite listed in the report was not assigned, and it is not represented as a laminate.",
     "The mapped structural load appears to omit upper-surface suction, which would make the static stresses and margins optimistic.",
     "Harmonic stresses were saved at 50 Hz intervals only, and the sweep starts above the first natural frequency."
   ],
@@ -670,5 +724,87 @@
       "caption": "Von Mises stress under the pressure load mapped from Fluent.",
       "source": "Research report, p. 39"
     }
+  },
+  "environment": {
+    "scene": "aero",
+    "kicker": "Environment 01 · Aerospace and computational engineering",
+    "intro": "The wing here is the mesh from my own ANSYS project, and the colours on it are the solver's results. Switch between pressure, stress, deformation, the ten mode shapes, the harmonic sweep and the buckling shapes, cut the root section, and compare each view with the result image from the report.",
+    "basis": [
+      {
+        "kind": "actual",
+        "text": "Geometry: the outer surface of the structural mesh in my report project (36,504 nodes, 20,386 quadratic tetrahedra), read from the ANSYS files without changing them. Body chord 890.8 mm and wing chord 445.4 mm match the report."
+      },
+      {
+        "kind": "actual",
+        "text": "Results: imported Fluent pressure, static deformation and von Mises stress, ten mode shapes, six harmonic responses and five buckling shapes, all read from the solver result files. Maxima match the report: 0.12855 mm, 0.6648 MPa, first mode 12.855 Hz."
+      },
+      {
+        "kind": "illustrative",
+        "text": "Display only: displacements are magnified so they can be seen (the factor is in the readout), and oscillations play back slowly. Mode and buckling shapes are normalised, so they show a pattern, not a size."
+      },
+      {
+        "kind": "actual",
+        "text": "Images marked Actual result are the figures from the report itself."
+      }
+    ],
+    "hotspots": {
+      "root": {
+        "title": "Root section",
+        "text": "Cut straight from the mesh, 450 mm from the centre line. It follows the NACA 4412 equation drawn beside it at the same 445.4 mm chord.",
+        "evidence": "reported"
+      },
+      "tip": {
+        "title": "Outer wing",
+        "text": "The wing keeps a constant 445.4 mm chord out to the tip plane, swept back about 16.6° at the leading edge, with no control-surface breaks. That clean, continuous surface is the starting point for a morphing wing.",
+        "evidence": "reported"
+      },
+      "body": {
+        "title": "Central body",
+        "text": "The same airfoil scaled to an 890.8 mm chord and 109.02 mm thickness, blended into the wing roots.",
+        "evidence": "reported"
+      },
+      "le": {
+        "title": "Leading edge",
+        "text": "The Fluent pathlines show stagnation along the leading edge and acceleration over the upper surface, with no large separated region at 50 m/s.",
+        "evidence": "simulated"
+      },
+      "fin": {
+        "title": "Winglet",
+        "text": "Upturned winglets, about 300 mm high, at each tip. The study analyses one fixed geometry; it does not model a morphing mechanism."
+      }
+    },
+    "stations": {
+      "overview": {
+        "caption": "At 50 m/s the configuration produced a lift coefficient of 0.934 and a drag coefficient of 0.0276, a lift-to-drag ratio of about 33.8.",
+        "evidence": "simulated",
+        "figure": "morphing-uav-wing/velocity-pathlines",
+        "figureCaption": "Pathlines coloured by velocity, ANSYS Fluent."
+      },
+      "section": {
+        "caption": "The wing is cut 450 mm from the centre line. Light line: the section taken from the mesh. Dashed: the NACA 4412 equation at the same 445.4 mm chord, with its chord line. They agree to within 0.6 mm.",
+        "evidence": "reported",
+        "figure": "morphing-uav-wing/naca4412-root",
+        "figureCaption": "The root section in my SolidWorks model."
+      },
+      "pressure": {
+        "caption": "The surface pressure that ANSYS Mechanical imported from Fluent as the structural load, 106.7 to 937.5 Pa, on the same mesh. It matches the report figure. The imported values change mainly along the span and differ between the two halves, rather than following the chordwise pattern in the Fluent pathlines, so checking that mapping is the first thing I would revisit.",
+        "evidence": "simulated",
+        "figure": "morphing-uav-wing/imported-pressure",
+        "figureCaption": "Imported pressure, ANSYS Mechanical, from the report."
+      },
+      "structure": {
+        "caption": "Von Mises stress under that load, with the wing deflected by the real static result. The peak is 0.6648 MPa and the largest deflection 0.12855 mm, magnified on screen so it can be seen.",
+        "evidence": "simulated",
+        "figure": "morphing-uav-wing/static-stress",
+        "figureCaption": "Equivalent stress, ANSYS Mechanical, from the report."
+      },
+      "modes": {
+        "caption": "The real mode shapes from the modal analysis, played slowly. Mode 1, the first bending mode, is at 12.855 Hz. Choose any of the ten in Technical, and set the playback speed and the magnification.",
+        "evidence": "simulated",
+        "figure": "morphing-uav-wing/mode-01",
+        "figureCaption": "Mode 1, first wing bending, ANSYS Mechanical."
+      }
+    },
+    "fallback": "morphing-uav-wing/velocity-pathlines"
   }
 }

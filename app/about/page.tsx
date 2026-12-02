@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { profile, site } from '@/lib/content';
+import VisitKhutwa from '@/components/v2/VisitKhutwa';
 import { withBase } from '@/lib/media';
 
 export const metadata: Metadata = {
@@ -75,7 +76,7 @@ export default function About() {
               <p className="mono m-0 text-muted">2026 to present</p>
               <h3 className="h-sub m-0 mt-2">Khutwa</h3>
               <p className="m-0 text-ink-2">Co-Founder &amp; Chief Financial Officer</p>
-              <Link href="/khutwa/" className="link-arrow mt-3 inline-block text-sm">Entrepreneurship</Link>
+              <span className="mt-3 flex flex-wrap gap-x-6 gap-y-2"><Link href="/khutwa/" className="link-arrow inline-block text-sm">Entrepreneurship</Link><VisitKhutwa variant="inline" /></span>
             </div>
           </div>
         </div>

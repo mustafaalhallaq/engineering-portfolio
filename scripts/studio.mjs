@@ -15,7 +15,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn, execFile } from 'node:child_process';
+import { spawn, spawnSync, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { optimise } from './optimise-media.mjs';
 
@@ -51,6 +51,8 @@ function state() {
     projects,
     site: readJson(rel('content/site.json')),
     profile: readJson(rel('content/profile.json')),
+    home: readJson(rel('content/home.json')),
+    experience: fs.readdirSync(rel('content/experience')).filter((f) => f.endsWith('.json') && !f.startsWith('_')).map((file) => ({ file, json: readJson(rel('content/experience', file)) })),
     media: Object.keys(readJson(rel('public/media/manifest.json'))),
     preview: preview ? `http://localhost:${PREVIEW_PORT}` : null,
   };
@@ -73,6 +75,12 @@ function runCheck() {
 function projectPath(file) {
   if (!/^[a-z0-9-]+\.json$/.test(file)) throw new Error('Bad project file name');
   return path.join(PROJECTS, file);
+}
+
+let ffmpegOk = null;
+function hasFfmpeg() {
+  if (ffmpegOk === null) ffmpegOk = spawnSync('ffmpeg', ['-version']).status === 0;
+  return ffmpegOk;
 }
 
 async function api(req, res, url) {
@@ -108,7 +116,14 @@ async function api(req, res, url) {
     });
     return send(res, 200, { ordered: files.length });
   }
-  if (m === 'PUT' && (p === '/api/site' || p === '/api/profile')) {
+  if (m === 'PUT' && p.startsWith('/api/experience/')) {
+    const file = decodeURIComponent(p.slice('/api/experience/'.length));
+    if (!/^[a-z0-9-]+\.json$/.test(file)) return send(res, 400, { error: 'Bad file name' });
+    const data = JSON.parse((await body(req)).toString('utf8'));
+    writeJson(rel('content/experience', file), data);
+    return send(res, 200, { saved: file });
+  }
+  if (m === 'PUT' && (p === '/api/site' || p === '/api/profile' || p === '/api/home')) {
     const data = JSON.parse((await body(req)).toString('utf8'));
     writeJson(rel(`content/${p.slice(5)}.json`), data);
     return send(res, 200, { saved: p.slice(5) });
@@ -126,6 +141,20 @@ async function api(req, res, url) {
       if (kind === 'media') {
         const slug = url.searchParams.get('slug') || '';
         if (!SAFE_NAME.test(slug) || !SAFE_NAME.test(name)) throw new Error('Choose a project and a figure name (lowercase, hyphens).');
+        if (['.mp4', '.webm', '.mov'].includes(ext) && hasFfmpeg()) {
+          // videos: re-encoded for the web (H.264, no audio, fast start) with a poster frame,
+          // so a figure entry can be pasted as it is
+          const dest = rel('public/media', slug, `${name}.mp4`);
+          fs.mkdirSync(path.dirname(dest), { recursive: true });
+          const enc = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', tmp, '-an', '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-vf', 'scale=min(1600\\,iw):-2', '-movflags', '+faststart', dest]);
+          if (enc.status !== 0) throw new Error(`Video could not be converted: ${String(enc.stderr).slice(0, 300)}`);
+          const still = path.join(ROOT, 'private', `poster-${Date.now()}.png`);
+          spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', '1', '-i', tmp, '-frames:v', '1', still]);
+          let poster = '';
+          if (fs.existsSync(still)) { const r = await optimise(still, `${slug}/${name}`, original); poster = r.key; fs.rmSync(still, { force: true }); }
+          const kb = Math.round(fs.statSync(dest).size / 1024);
+          return send(res, 200, { message: `Video saved (${kb} KB). Add to a section's figures: { "src": "${poster || `${slug}/<poster image>`}", "video": "${slug}/${name}.mp4", "alt": "...", "caption": "...", "source": "..." }` });
+        }
         if (['.mp4', '.webm', '.stl', '.glb'].includes(ext)) {
           const dest = rel('public/media', slug, `${name}${ext}`);
           fs.mkdirSync(path.dirname(dest), { recursive: true });

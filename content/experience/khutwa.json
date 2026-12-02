@@ -5,11 +5,11 @@
   "period": "2026 to present",
   "order": 3,
   "kind": "venture",
-  "lead": "A career-development start-up. The platform is designed to connect students, graduates, universities and employers in one place.",
+  "lead": "A platform for verified internships, apprenticeships and exchange programmes for university students and graduates in Jordan, connecting them with employers and universities. I co-founded it and serve as its Chief Financial Officer.",
   "facts": [
     [
       "Venture",
-      "Khutwa, career-development platform"
+      "Khutwa, careers platform for students and graduates in Jordan"
     ],
     [
       "My role",
@@ -22,13 +22,17 @@
     [
       "Programme",
       "Queen Rania Center for Entrepreneurship (QRCE)"
+    ],
+    [
+      "Website",
+      "khutwajo.com"
     ]
   ],
   "sections": [
     {
       "id": "role",
       "heading": "My role as CFO",
-      "body": "- I lead the venture's financial planning and forecasting, which runs from 2026 to 2029.\n- I model the platform's costs, including its AI and IT services and the cost of serving each user, and use them to shape the pricing plans and the break-even point.\n- I set the marketing budget and review the tax position.\n- I prepare the investor and pitch materials, and look for funding and grant opportunities."
+      "body": "- I lead the venture's financial planning and forecasting, which runs from 2026 to 2029.\n- I model the platform's costs, including its AI and IT services and the cost of serving each user, and use them to shape the pricing plans and the break-even point.\n- I set the marketing budget and review the tax position.\n- On business development, I prepare the investor and pitch materials, and look for funding and grant opportunities."
     },
     {
       "id": "qrce",
@@ -48,6 +52,10 @@
     ]
   },
   "links": [
+    {
+      "label": "Visit Khutwa",
+      "href": "https://khutwajo.com/"
+    },
     {
       "label": "Back to engineering work",
       "href": "/"

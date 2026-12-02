@@ -4,7 +4,7 @@
  */
 
 /** How a number was obtained. Shown next to every key figure. */
-export type Evidence = 'measured' | 'calculated' | 'simulated' | 'design target' | 'reported';
+export type Evidence = 'measured' | 'calculated' | 'simulated' | 'design target' | 'reported' | 'from CAD';
 
 export interface Figure {
   /** Path under /public/media without extension, e.g. "rc-car/cad-assembly" */
@@ -73,6 +73,8 @@ export interface ModelRef {
 export interface Section {
   id: string;
   heading: string;
+  /** Shown only when this build includes the named optional asset (e.g. "july-wing"). */
+  requires?: string;
   /** Optional short lead shown larger than the body */
   lead?: string;
   body?: string;
@@ -88,6 +90,26 @@ export interface Section {
   details?: DetailBlock[];
   /** Visual tone for the section: default paper, 'inset' slightly darker band */
   tone?: 'default' | 'inset';
+}
+
+/** Interactive environment shown at the top of a project or role page (v2). */
+export type SceneName = 'aero' | 'rover' | 'motorsport' | 'gripper' | 'engine' | 'bim';
+
+export interface EnvironmentContent {
+  scene: SceneName;
+  /** e.g. "Environment 01 · Aerospace and computational engineering" */
+  kicker: string;
+  /** One or two sentences under the title */
+  intro: string;
+  /** What the 3D model is, shown as labelled notes. kind decides the mark. */
+  basis: { kind: 'parametric' | 'illustrative' | 'actual'; text: string }[];
+  /** Text for the numbered markers on the model, keyed by the scene's anchor ids */
+  hotspots?: Record<string, { title: string; text: string; evidence?: Evidence }>;
+  /** Caption and optional real result image for each camera station, keyed by station id */
+  stations?: Record<string, { caption: string; figure?: string; figureCaption?: string; evidence?: Evidence; /** Markers shown at this view; all when omitted */ hotspots?: string[] }>;
+  /** Media key of the still image used when 3D is unavailable */
+  fallback?: string;
+  fallbackAlt?: string;
 }
 
 export interface Person {
@@ -126,6 +148,8 @@ export interface Project {
   data?: Record<string, unknown>;
   /** How the flagship project is presented on the home page. Falls back to summary, key facts and cover. */
   feature?: { kicker?: string; text?: string; stats?: [string, string][]; evidence?: Evidence; evidenceNote?: string; figure?: Figure };
+  /** v2 interactive environment */
+  environment?: EnvironmentContent;
   /** Draft projects are excluded from the build */
   draft?: boolean;
 }
@@ -158,6 +182,7 @@ export interface ExperiencePage {
   figures?: Figure[];
   confidentiality?: { heading: string; body: string; items: string[] };
   links?: { label: string; href: string }[];
+  environment?: EnvironmentContent;
   draft?: boolean;
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "mustafa-alhallaq-portfolio",
-  "version": "1.0.0",
+  "version": "3.3.0",
   "private": true,
   "description": "Engineering portfolio of Mustafa Alhallaq",
   "scripts": {
@@ -13,10 +13,15 @@
     "media": "node scripts/optimise-media.mjs",
     "check": "node scripts/check-content.mjs",
     "release": "node scripts/check-content.mjs --release && npm run build",
-    "prebuild": "node scripts/og-images.mjs"
+    "prebuild": "node scripts/og-images.mjs",
+    "postbuild": "node scripts/check-public.mjs out",
+    "build:private": "node scripts/build-private.mjs",
+    "check:public": "node scripts/check-public.mjs out"
   },
   "dependencies": {
+    "gsap": "3.15.1",
     "katex": "0.19.1",
+    "lenis": "1.3.29",
     "next": "15.5.29",
     "react": "19.1.1",
     "react-dom": "19.1.1",

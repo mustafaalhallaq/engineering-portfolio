@@ -66,3 +66,24 @@ The repository is **public**, so everything in it can be read by anyone.
 - Drafts (`"draft": true`) and files whose names start with `_` are not built, but they are still
   visible in the public repository. Keep anything confidential in `private/`.
 - Anything in `public/` is downloadable from the live site.
+
+## Releases and rollback
+
+Each published version has a tag. `v1.0-live` is the first site; `v3.3` is the immersive release
+of 2 December 2026. To go back to any tagged version without losing anything:
+
+```bash
+git checkout main
+git revert --no-edit <first-commit-to-undo>^..HEAD   # or: git revert -m 1 <merge-commit>
+git push
+```
+
+GitHub Pages then rebuilds the older content at the same address, so the CV link never changes.
+For an emergency, **Actions → Deploy to GitHub Pages → Run workflow** on a tag rebuilds that tag.
+
+## 3D models and solver results
+
+Only files listed with their SHA-256 in `scripts/public-models.json` may be published, and every
+file on that list must be present: the build fails if one is missing or changed, so the
+aerospace page can never fall back to the parametric wing without you noticing. To add a model,
+put it under `public/models/`, add its path and hash to the list, and commit both.

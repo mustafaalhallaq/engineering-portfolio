@@ -1,5 +1,10 @@
 # Mustafa Alhallaq: engineering portfolio
 
+## Version 2.0
+
+Version 2.0 turns each project into an interactive engineering environment (three.js, GSAP, Lenis) while keeping every word in `content/`. See [docs/V2-ENVIRONMENTS.md](docs/V2-ENVIRONMENTS.md) for the environment format, the home chapters, adding projects and the rules for real and illustrative geometry. The header's **Quick view** and `/recruiter/` give the same verified content without any 3D.
+
+
 A static portfolio site built with Next.js, TypeScript, Tailwind CSS and KaTeX. All the content
 lives in `/content` as JSON, so adding or editing a project never means touching a component.
 The build produces plain HTML, CSS, JavaScript and images in `/out`. It needs no server,

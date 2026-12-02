@@ -80,5 +80,64 @@
       "label": "Skills and other experience",
       "href": "/about/#exp"
     }
-  ]
+  ],
+  "environment": {
+    "scene": "bim",
+    "kicker": "Environment 06 · Building engineering and BIM",
+    "intro": "Switch building services on and off, separate the floors, then run a clash check and reroute the pipe. It is the workflow I follow in Revit MEP and Navisworks, on a building made up for this page.",
+    "basis": [
+      {
+        "kind": "illustrative",
+        "text": "A generic three-storey building created for this site. It is not based on any Epsilon project, client, drawing or model."
+      },
+      {
+        "kind": "illustrative",
+        "text": "Colours follow common services conventions: blue for ductwork, green and orange for cold and hot water, brown for drainage, red for fire protection."
+      }
+    ],
+    "hotspots": {
+      "ahu": {
+        "title": "Roof plant",
+        "text": "Air-handling equipment feeds the supply risers. Part of my work is checking flow rate, pressure, capacity and power against equipment datasheets."
+      },
+      "duct": {
+        "title": "Ductwork",
+        "text": "Placement, elevations and clearances of ductwork are reviewed in the Revit MEP model."
+      },
+      "water": {
+        "title": "Water distribution",
+        "text": "Hot and cold water distribution and pipe sizes are checked as part of model review."
+      },
+      "drainage": {
+        "title": "Drainage",
+        "text": "Drainage has to fall towards the stack, which is why it is often the service that loses a clash."
+      },
+      "fire": {
+        "title": "Fire protection",
+        "text": "Sprinkler mains and heads, with their annotations."
+      },
+      "sensors": {
+        "title": "Instrumentation",
+        "text": "Custom parametric Revit families for equipment and instrumentation."
+      },
+      "clash": {
+        "title": "Clash",
+        "text": "A drainage pipe passing through a supply duct. In Navisworks Manage this shows up as a hard clash, which is then resolved with the other disciplines."
+      }
+    },
+    "stations": {
+      "overview": {
+        "caption": "HVAC, plumbing, drainage and fire protection modelled in one coordinated model."
+      },
+      "plant": {
+        "caption": "Equipment checks: flow rate, pressure, capacity and power against manufacturers' datasheets, then technical comparisons of options."
+      },
+      "ceiling": {
+        "caption": "Ceiling voids are where services compete for space, so this is where most coordination happens."
+      },
+      "clash": {
+        "caption": "Run clash detection, then reroute the pipe to resolve it."
+      }
+    }
+  }
 }

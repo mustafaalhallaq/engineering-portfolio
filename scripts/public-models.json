@@ -1,0 +1,23 @@
+{
+  "note": "3D model files allowed in the public build. Add an entry only after Mustafa approves that model for publication. Path is relative to out/.",
+  "models": [
+    {
+      "path": "models/july-wing-2026.glb",
+      "sha256": "80cc8a2d6b5e4f87117d535ea43c8a2c7fe881435ddd7b783d10afd1a3bb6cfd",
+      "what": "Mustafa's own July 2026 half wing with winglet (naca4412 wing with winglet.SLDPRT), tessellated from his STEP export. Shown as a separate design revision, geometry only.",
+      "approved": "2026-12-02, for presentation as the July revision. Published with V3.3 (approved 2 December 2026)."
+    },
+    {
+      "path": "models/uav-report-fea.bin",
+      "sha256": "3247c4acd098caa3c9c00d832936d091af56e8490a00d7324825b28c6805c5e9",
+      "what": "Report wing results: outer skin of the structural mesh from UAV Simulation.wbpj with the solver's own nodal results (imported Fluent pressure, static deformation and stress, 10 mode shapes, 6 harmonic responses, 5 buckling shapes). Extracted read-only.",
+      "approved": "2026-12-02 brief: approved for integration in V3.2. Published with V3.3 (approved 2 December 2026)."
+    },
+    {
+      "path": "models/uav-report-geom.bin",
+      "sha256": "1de398d0242b3f879fe961a13c0063ef64eb31da31a65ac69d24f268dbac6128",
+      "what": "Report wing surface and imported pressure only, for the home page. Subset of uav-report-fea.bin.",
+      "approved": "2026-12-02 brief: approved for integration in V3.2. Published with V3.3 (approved 2 December 2026)."
+    }
+  ]
+}

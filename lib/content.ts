@@ -13,7 +13,7 @@ export interface Award { title: string; issuer: string; year: string }
 export interface SkillGroup { group: string; items: string[] }
 export interface Venture {
   name: string; title: string; period: string; oneLine: string; body: string;
-  role: string[]; competition: string; confidential: string;
+  role: string[]; competition: string; confidential: string; url?: string;
 }
 export const profile = profileJson as unknown as {
   experience: Role[]; education: Education[]; exchange: string;
@@ -31,8 +31,14 @@ export function getProjects(): Project[] {
     .filter((f) => f.endsWith('.json') && !f.startsWith('_'))
     .map((f) => JSON.parse(fs.readFileSync(path.join(PROJECT_DIR, f), 'utf8')) as Project)
     .filter((p) => SHOW_DRAFTS || !p.draft)
+    .map((p) => ({ ...p, sections: p.sections.filter((s) => !s.requires || OPTIONAL_ASSETS.has(s.requires)) }))
     .sort((a, b) => a.order - b.order);
 }
+
+/** Optional assets present in this build: their sections appear only when the asset ships. */
+const OPTIONAL_ASSETS = new Set<string>([
+  ...(fs.existsSync(path.join(process.cwd(), 'public', 'models', 'july-wing-2026.glb')) ? ['july-wing'] : []),
+]);
 
 const EXPERIENCE_DIR = path.join(process.cwd(), 'content', 'experience');
 
