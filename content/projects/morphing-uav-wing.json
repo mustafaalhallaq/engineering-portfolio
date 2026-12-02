@@ -162,7 +162,7 @@
       "id": "july-revision",
       "requires": "july-wing",
       "heading": "July 2026 design revision",
-      "body": "After the study I modelled a second, larger half wing in SolidWorks (July 2026). The root section is a NACA 4412 profile traced over a reference image, with a chord of 757 mm, lofted to a 303 mm tip section 1500 mm out, with a curved winglet about 311 mm high. It has no centre body. It is a separate design revision, not the geometry behind the results on this page.\n\nYou can rotate it in the aerospace environment (Geometry, July 2026 revision). It is shown as geometry only. A first CFD run on it stopped after 52 iterations before converging, so no aerodynamic or structural results are given for it.",
+      "body": "After the study I modelled a second, larger half wing in SolidWorks (July 2026). The root section is a NACA 4412 profile traced over a reference image, with a chord of 757 mm, lofted to a 303 mm tip section 1500 mm out, with a curved winglet about 311 mm high. It has no centre body. It is a separate design revision, not the geometry behind the results on this page.\n\nYou can rotate it in the aerospace environment: open Technical and choose July 2026 revision under Geometry. It is shown as geometry only. A first CFD run on it stopped after 52 iterations before converging, so no aerodynamic or structural results are given for it.",
       "facts": [
         {
           "label": "Root chord",
