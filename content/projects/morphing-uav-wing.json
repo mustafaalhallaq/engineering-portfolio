@@ -283,7 +283,7 @@
           "value": "144",
           "unit": "m/s",
           "evidence": "simulated",
-          "note": "Legend maximum in the pathline plot"
+          "note": "Legend maximum of the exported pathline plot, kept as Fluent wrote it. About 2.9 times the 50 m/s freestream and roughly Mach 0.42 at 288 K. Simulated only, not measured."
         }
       ],
       "figures": [
@@ -363,7 +363,7 @@
     {
       "id": "pathlines-motion",
       "heading": "The same pathlines, in motion",
-      "body": "Two animations exported from the Fluent solution behind the results above: pathlines traced through the solved flow field, once coloured by static pressure and once by velocity magnitude. They are the solver's own output, not a re-creation, so the colour scales and legends are Fluent's.\n\nThe legend limits are the extremes found along the traced paths, so they describe local peaks rather than typical surface values.",
+      "body": "Two animations exported from the Fluent solution behind the results above: pathlines traced through the solved flow field, once coloured by static pressure and once by velocity magnitude. They are the solver's own output, not a re-creation, so the colour scales and legends are Fluent's.\n\nThe legend limits are the extremes found along the traced paths, so they describe local peaks rather than typical surface values. The velocity legend tops out at 144 m/s, about 2.9 times the 50 m/s freestream. Peaks of this size typically come from a few cells at a sharp feature, such as a winglet tip or a trailing-edge corner, where the flow accelerates hard and the mesh is coarse relative to the gradient. The export does not say exactly where this one sits, so read it as a local solver value, not a flight speed.\n\nTwo cautions go with it. At 288 K, 144 m/s is roughly Mach 0.42, above the Mach 0.3 at which air is usually treated as incompressible, so the local value is more sensitive to the density model than the overall forces are. And nothing here has been checked against a wind tunnel or a mesh-independence study: it is a simulated result, shown exactly as ANSYS exported it.",
       "figures": [
         {
           "src": "morphing-uav-wing/fluent-pressure-pathlines",
