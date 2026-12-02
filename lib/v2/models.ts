@@ -333,19 +333,35 @@ export function buildEngine(palette: Palette): EngineModel {
   const brass = '#c9a86a', steel = '#a7adb3';
   const deck = r + l + 25; // cylinder top above crank centre
   // cylinder: tube from y = l - r - 4 to deck, outer 30 mm radius
-  const cyl = lathe([[bore / 2, l - r - 6], [31, l - r - 6], [31, deck], [bore / 2, deck]], 40);
+  // tube with a collar at each end, so the glass reads as a fitted part
+  const y0 = l - r - 6;
+  const cyl = lathe([[bore / 2, y0], [34, y0], [34, y0 + 4], [31, y0 + 5], [31, deck - 5], [34, deck - 4], [34, deck], [bore / 2, deck]], 64);
   cyl.scale(mm, mm, mm);
   asm.add('cylinder', 'Cylinder, 50.33 mm bore', cyl, { explode: V(0, 0.9, 0), opacity: 0.32, hatch: 0.25 });
-  const head = new THREE.BoxGeometry(70 * mm, 12 * mm, 70 * mm).translate(0, (deck + 6) * mm, 0);
+  // head: rounded block with a gasket step and four hex head bolts (bolt pattern illustrative)
+  const hex = (x: number, z: number, y: number) => new THREE.CylinderGeometry(3.6, 3.6, 3, 6).translate(x, y, z);
+  const washer = (x: number, z: number, y: number) => new THREE.CylinderGeometry(4.6, 4.6, 0.8, 20).translate(x, y, z);
+  const headG = mergeGeometries([
+    roundedBox(70, 11, 70, 3).translate(0, deck + 6.5, 0),
+    roundedBox(64, 1.2, 64, 1).translate(0, deck + 0.6, 0),
+    ...[[-26, -26], [26, -26], [-26, 26], [26, 26]].flatMap(([x, z]) => [washer(x, z, deck + 12.4), hex(x, z, deck + 14.2)]),
+  ]);
+  headG.scale(mm, mm, mm);
+  const head = headG;
   asm.add('head', 'Cylinder head and valves', head, { explode: V(0, 1.5, 0), base: '#d7d2c6' });
-  const pistonGeo = lathe([[0, 0], [piston / 2, 0], [piston / 2, 24], [0, 24]], 40);
+  // piston with three ring grooves and a domed crown (groove spacing illustrative)
+  const pr = piston / 2;
+  const pistonGeo = lathe([[0, 0], [pr - 1, 0], [pr, 1], [pr, 13], [pr - 1, 13.4], [pr - 1, 14.6], [pr, 15], [pr, 17], [pr - 1, 17.4], [pr - 1, 18.6], [pr, 19], [pr, 20.4], [pr - 1, 20.8], [pr - 1, 21.6], [pr, 22], [pr, 23.2], [pr - 2, 24], [0, 24.6]], 64);
   pistonGeo.scale(mm, mm, mm);
   const pistonPart = asm.add('piston', 'Piston, 50 mm', pistonGeo, { base: brass, explode: V(0, 0.55, 0) });
-  const rodGeo = mergeGeometries([
-    new THREE.BoxGeometry(8 * mm, l * mm, 5 * mm).translate(0, l / 2 * mm, 0),
-    new THREE.CylinderGeometry(7 * mm, 7 * mm, 6 * mm, 20).rotateX(Math.PI / 2),
-    new THREE.CylinderGeometry(5.5 * mm, 5.5 * mm, 6 * mm, 20).rotateX(Math.PI / 2).translate(0, l * mm, 0),
-  ]);
+  // connecting rod: I-section shank between two eyes (section proportions illustrative)
+  const ibeam = new THREE.Shape();
+  ibeam.moveTo(-4, -2.5); ibeam.lineTo(4, -2.5); ibeam.lineTo(4, -1.6); ibeam.lineTo(1.2, -1.2); ibeam.lineTo(1.2, 1.2); ibeam.lineTo(4, 1.6); ibeam.lineTo(4, 2.5);
+  ibeam.lineTo(-4, 2.5); ibeam.lineTo(-4, 1.6); ibeam.lineTo(-1.2, 1.2); ibeam.lineTo(-1.2, -1.2); ibeam.lineTo(-4, -1.6); ibeam.closePath();
+  const shank = new THREE.ExtrudeGeometry(ibeam, { depth: l - 14, bevelEnabled: false }); shank.rotateX(-Math.PI / 2); shank.translate(0, 7, 0);
+  const eye = (rad: number, hole: number, y: number) => { const sh = new THREE.Shape(); sh.absarc(0, 0, rad, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, hole, 0, Math.PI * 2, true); sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth: 6, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 1, curveSegments: 28 }).translate(0, y, -3); };
+  const rodGeo = mergeGeometries([shank, eye(8, 4.2, 0), eye(6, 3, l)]);
+  rodGeo.scale(mm, mm, mm);
   const rodPart = asm.add('rod', 'Connecting rod, 66.67 mm', rodGeo, { base: steel, explode: V(0.55, 0.2, 0.3) });
   // Crank web with a counterweight, overhung on the shaft (shape illustrative, 15 mm throw from the report)
   const web = new THREE.Shape();
@@ -374,7 +390,8 @@ export function buildEngine(palette: Palette): EngineModel {
     lathe([[4.2, z - 4], [9, z - 4], [9, z + 4], [4.2, z + 4]], 24).rotateX(Math.PI / 2),
   ]);
   const frame = mergeGeometries([
-    new THREE.BoxGeometry(120, 6, 96).translate(0, -56, 0), ped(-35), ped(14),
+    roundedBox(120, 6, 96, 2.5).translate(0, -56, 0), ped(-35), ped(14),
+    ...[[-52, -40], [52, -40], [-52, 40], [52, 40]].flatMap(([x, z]) => [new THREE.CylinderGeometry(4, 4, 0.8, 20).translate(x, -52.6, z), new THREE.CylinderGeometry(3, 3, 2.6, 6).translate(x, -51, z)]),
     new THREE.BoxGeometry(70, 116, 4).translate(0, 5, -40),
     new THREE.BoxGeometry(20, 10, 10).translate(0, (l - r) - 6 + 5, -34),
   ]);
