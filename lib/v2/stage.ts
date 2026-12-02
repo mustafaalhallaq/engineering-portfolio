@@ -68,6 +68,9 @@ export function softwareRenderer(): boolean {
  * mobile GPUs. Measured on an Intel UHD laptop, the high tier ran at about 30 fps, so these start
  * at medium with a pixel ratio of at most 1. Intel Arc is a discrete card and is excluded.
  */
+/** Automatic medium to high step for integrated GPUs; off, see adapt(). */
+const RAISE_INTEGRATED = false;
+
 export function integratedGpu(): boolean {
   const n = rendererName();
   if (/\barc\b/i.test(n)) return false;
@@ -477,9 +480,12 @@ export class Stage {
       }
       return;
     } else this.slow = 0;
-    // An integrated GPU starts at medium; if it has plenty of headroom there (under about 9 ms a
-    // frame, twice), it is raised to high once. Never after a step-down, never to ultra.
-    if (this.quality === 'medium' && !this.pinned && !this.lowered && !this.raised && avg < 9 && this.dpr >= Math.min(1, this.maxDpr)) {
+    // An integrated GPU starts at medium and stays there unless the visitor chooses otherwise.
+    // Raising it automatically was measured on an Intel UHD laptop: medium ran the gripper and
+    // engine at about 7 ms a frame, so they were raised to high, which then ran at 40 ms and
+    // was stepped back down seconds later. Both switches recompile every shader, and the slow
+    // high frames in between were the stalls (p95 42 ms) seen in the first seconds of a visit.
+    if (RAISE_INTEGRATED && this.quality === 'medium' && !this.pinned && !this.lowered && !this.raised && avg < 9 && this.dpr >= Math.min(1, this.maxDpr)) {
       this.fast++;
       if (this.fast >= 2) { this.fast = 0; this.raised = true; this.setQuality('high'); return; }
     } else this.fast = 0;

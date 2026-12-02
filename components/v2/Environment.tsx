@@ -54,6 +54,10 @@ export default function Environment(p: EnvironmentProps) {
   const headRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const techRef = useRef<HTMLElement>(null);
+  // a fade on the right edge says the station strip scrolls, until its end is reached
+  const viewsRef = useRef<HTMLElement>(null);
+  const viewsEdge = () => { const n = viewsRef.current; if (n) n.dataset.more = String(n.scrollWidth - n.clientWidth - n.scrollLeft > 4); };
+  useEffect(() => { viewsEdge(); window.addEventListener('resize', viewsEdge); return () => window.removeEventListener('resize', viewsEdge); });
   const ctl = useRef<SceneController | null>(null);
   const qualityNow = useCallback(() => ctl.current?.stage.quality, []);
   const hotWrap = useRef<HTMLDivElement>(null);
@@ -189,7 +193,10 @@ export default function Environment(p: EnvironmentProps) {
               const w = n.offsetWidth, h = n.offsetHeight;
               let x = q.x + 24, y = q.y - 12;
               if (x + w > sec.clientWidth - 16) x = q.x - 24 - w;
-              y = Math.min(Math.max(16, y), sec.clientHeight - h - 90);
+              // keep clear of the control row and station strip: open above the label when there is no room below
+              const floor = sec.clientHeight - h - 140;
+              if (y > floor) y = q.y - h - 28;
+              y = Math.min(Math.max(16, y), floor);
               n.style.transform = `translate(${Math.max(16, x)}px, ${y}px)`;
             } else n.style.transform = '';
           }
@@ -268,7 +275,7 @@ export default function Environment(p: EnvironmentProps) {
     if (c.kind === 'slider') return (
       <label key={c.id} className={`env-slider ${compact ? 'is-compact' : ''}`}>
         <span className="mono"><span>{c.label}</span><output>{fmt(c, values[c.id])}</output></span>
-        <input type="range" min={c.min} max={c.max} step={c.step} value={Number(values[c.id] ?? c.min)} onChange={(e) => set(c.id, Number(e.target.value))}
+        <input type="range" aria-label={c.label} aria-valuetext={fmt(c, values[c.id]) || undefined} min={c.min} max={c.max} step={c.step} value={Number(values[c.id] ?? c.min)} onChange={(e) => set(c.id, Number(e.target.value))}
           style={{ ['--k' as string]: `${((Number(values[c.id] ?? c.min) - (c.min ?? 0)) / ((c.max ?? 1) - (c.min ?? 0))) * 100}%` }} />
       </label>
     );
@@ -372,7 +379,7 @@ export default function Environment(p: EnvironmentProps) {
             <div ref={dockRef} className="env-dock">
               {explore.length > 0 && <div className="env-explore" aria-label="Explore">{explore.map((c) => renderControl(c, true))}</div>}
               <div className="env-dock-row">
-                <nav className="env-views" aria-label="Camera views">
+                <nav className="env-views" aria-label="Camera views" onScroll={viewsEdge} ref={viewsRef}>
                   {stations.map((s, i) => (
                     <button key={s.id} type="button" aria-pressed={station === s.id} onClick={() => go(s.id)}>
                       <span className="mono">{String(i + 1).padStart(2, '0')}</span> {s.label}

@@ -171,6 +171,7 @@
 .env-dock-row { display: flex; align-items: stretch; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line-strong); }
 .env-views { display: flex; gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .env-views::-webkit-scrollbar { display: none; }
+.env-views[data-more="true"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
 .env-views button { appearance: none; flex: none; background: none; border: 0; color: var(--ink-2); padding: 12px 20px 6px 0; font: inherit; font-size: .95rem; cursor: pointer; position: relative; white-space: nowrap; transition: color .25s; }
 .env-views button span { color: var(--muted); margin-right: 6px; font-size: .72rem; }
 .env-views button[aria-pressed="true"] { color: var(--ink); }
