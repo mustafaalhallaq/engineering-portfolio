@@ -228,7 +228,11 @@ export default function Environment(p: EnvironmentProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [tech, hot]);
 
-  const set = (id: string, v: number | string | boolean) => { setValues((s) => ({ ...s, [id]: v })); ctl.current?.set(id, v); };
+  const set = (id: string, v: number | string | boolean) => {
+    setValues((s) => ({ ...s, [id]: v })); ctl.current?.set(id, v);
+    // an idle scene draws no frames, so refresh the live values straight after a change
+    setTimeout(() => { setReadout(ctl.current?.readout?.() ?? []); setLegend(ctl.current?.legend?.() ?? null); }, 0);
+  };
   useEffect(() => { if (hot) setPendingId(null); }, [hot]);
   const go = (id: string) => { pendingHot.current = null; setPendingId(null); setStation(id); setFigOpen(false); ctl.current?.goTo(id); setHot(null); };
   const toggleFull = () => {
@@ -289,7 +293,13 @@ export default function Environment(p: EnvironmentProps) {
               {p.env.basis.map((b) => <li key={b.text} data-kind={b.kind}><span className="mono">{MARK[b.kind]}</span> {b.text}</li>)}
             </ul>
           </details>
-          {state === 'ready' && st && (
+          {state === 'ready' && values.geometry === 'july' && (
+            <div className="env-caption" aria-live="polite">
+              <p className="mono env-caption-k">July 2026 revision · geometry only</p>
+              <p>My later SolidWorks half wing with a curved winglet, a separate design from the study on this page. None of this page's results belong to it, and its own first CFD run did not converge, so no results are shown.<span className="ev ml-2" data-ev="from CAD">from CAD</span></p>
+            </div>
+          )}
+          {state === 'ready' && st && values.geometry !== 'july' && (
             <div className="env-caption" aria-live="polite">
               <p className="mono env-caption-k">{String(stations.findIndex((s) => s.id === station) + 1).padStart(2, '0')} · {stations.find((s) => s.id === station)?.label}</p>
               <p>{st.caption}{st.evidence && <span className="ev ml-2" data-ev={st.evidence}>{st.evidence}</span>}</p>
