@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { Stage } from '../stage';
-import { PALETTES, Assembly } from '../ink';
+import { PALETTES, Assembly, type Part } from '../ink';
 import { buildArmV4 } from '../arm-v4';
 import { buildWing, buildGearbox, buildGripper, buildEngine, buildBuilding } from '../models';
 import { LOOK, LITE, setCut, clearCut } from '../look';
@@ -53,6 +53,8 @@ interface Exhibit {
   dims: Dimension[];
   baseRot: number;
   plinth: Plinth;
+  /** parts hidden while the exhibit is not in focus */
+  small: Part[];
 }
 
 export interface HomeLabel { id: string; text: string; x: number; y: number; o: number }
@@ -118,7 +120,10 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       : plinth(centre.x, centre.z, box.min.y - 0.004, FLOOR, fw, fd, num, name);
     (sting ? asm.root : scene).add(pl.group);
     if (!sting) { const floorPool = lightPool(Math.max(fw, fd) * 1.5, base.paper, 0.5); floorPool.position.set(centre.x, FLOOR + 0.001, centre.z); pl.group.add(floorPool); }
-    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, catcher, pool, radius, dims, baseRot, plinth: pl });
+    // parts too small to read from the next plinth (screws, pins, LEDs) are left out of the hall view
+    const ws = asm.root.getWorldScale(new THREE.Vector3()).x;
+    const small = asm.parts.filter((pt) => { pt.mesh.geometry.computeBoundingSphere(); return (pt.mesh.geometry.boundingSphere?.radius ?? 1) * ws < radius * 0.05; });
+    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, catcher, pool, radius, dims, baseRot, plinth: pl, small });
   };
 
   // 1 wing: the hero and the aerospace chapter share it. It is the surface of the structural
@@ -467,8 +472,13 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       const hall = e.id === 'aero' ? 0 : 1 - sm(shown, 0.05, 0.8);
       const visible = (d > -1 && d < 0.95) || hall > 0.01;
       e.plinth.group.visible = visible;
-      e.root.visible = visible; e.shadow.visible = visible && (stage.quality === 'low' || hall > 0.01); e.catcher.visible = visible; e.pool.visible = visible;
+      e.root.visible = visible; e.shadow.visible = visible && (stage.quality === 'low' || hall > 0.01); e.pool.visible = visible;
+      // the key light's shadow map is fitted to the exhibit in focus, so only its catcher can receive
+      // a shadow; the others (large transparent floor planes) would cost fill rate and show nothing
+      e.catcher.visible = visible && e === target && stage.quality !== 'low';
       if (!visible) return;
+      const near = Math.abs(d) < 0.6;
+      e.small.forEach((pt) => { pt.group.visible = near; });
       // incoming exhibits are drawn in pen first, then the section plane turns them into the object
       let draw = 1, explode = 0, lift = 0;
       if (d < 0) { const q = -d; draw = Math.max(1 - sm(q, 0.45, 0.85), hall); }
