@@ -880,3 +880,121 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
   .snav-list a[aria-current] { color: var(--accent); }
   .snav-list a[aria-current] .mono { color: var(--accent); }
 }
+
+/* ================= V5: the test section (home opening) ================= */
+.ts-hero { position: relative; z-index: 1; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); grid-template-rows: 1fr auto; gap: 0 40px; padding: 104px 72px 0; background: #07090c; color: #ece8df; overflow: hidden; isolation: isolate;
+  --ink: #ece8df; --ink-2: #c3c0b8; --muted: #8f939b; --line: rgba(236,232,223,.16); --line-strong: rgba(236,232,223,.34); --paper: #07090c; --accent: #ff6a3d; }
+.ts-stage { position: absolute; inset: 0; z-index: -1; }
+.ts-poster img, .ts-host, .ts-host canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ts-poster img { object-fit: cover; object-position: 60% 50%; transition: opacity .9s var(--ease-io); }
+.ts-hero[data-state="live"] .ts-poster img { opacity: 0; }
+.ts-host canvas { opacity: 0; transition: opacity .9s var(--ease-io); }
+.ts-hero[data-state="live"] .ts-host canvas { opacity: 1; }
+/* reading shade behind the copy and the instrument panel, so text never depends on the scene */
+.ts-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, rgba(7,9,12,.92) 0%, rgba(7,9,12,.7) 26%, rgba(7,9,12,0) 50%), linear-gradient(to top, rgba(7,9,12,.85) 0, rgba(7,9,12,0) 22%), linear-gradient(to bottom, rgba(7,9,12,.7) 0, rgba(7,9,12,0) 16%); }
+.ts-copy { grid-column: 1; grid-row: 1; align-self: start; max-width: 40rem; position: relative; }
+.ts-kicker { margin: 0; font-size: .72rem; letter-spacing: .06em; color: var(--muted); display: flex; align-items: center; gap: 14px; }
+.ts-kicker::before { content: "00"; color: var(--accent); }
+.ts-name { margin: 22px 0 0; font-stretch: 122%; font-weight: 650; letter-spacing: -0.05em; line-height: .82; font-size: clamp(3.4rem, 1rem + 7.4vw, 9rem); }
+.ts-name span { display: block; }
+.ts-name span:last-child { padding-left: .52em; }
+.ts-line { margin: 30px 0 0; max-width: 44ch; color: var(--ink-2); font-size: 1.02rem; line-height: 1.55; }
+.ts-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.ts-hero .btn { border-color: var(--ink); }
+.ts-hero .btn:not(.btn-ghost) { background: var(--ink); color: #07090c; }
+.ts-hero .btn-ghost { background: rgba(7,9,12,.35); color: var(--ink); backdrop-filter: blur(4px); }
+.ts-hero .btn-ghost:hover { background: var(--ink); color: #07090c; }
+.ts-facts { display: flex; flex-wrap: wrap; gap: 0; margin: 26px 0 0; border-top: 1px solid var(--line); max-width: 36rem; }
+.ts-facts div { padding: 10px 22px 0 0; margin-right: 22px; border-right: 1px solid var(--line); }
+.ts-facts div:last-child { border-right: 0; }
+.ts-facts dt { font-family: var(--font-mono); font-size: .6rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.ts-facts dd { margin: 3px 0 0; font-size: .88rem; }
+
+.ts-hud { grid-column: 2; grid-row: 1; align-self: end; margin-bottom: 28px; padding: 14px 16px 12px; background: rgba(9,11,15,.72); border: 1px solid var(--line); backdrop-filter: blur(8px); font-size: .78rem; }
+.ts-hud-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+.ts-hud-t { margin: 0; font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.ts-hud-v { margin: 0; font-size: .7rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ts-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.ts-grid { stroke: var(--line); stroke-width: 1; }
+.ts-tick { font-family: var(--font-mono); font-size: 8.5px; fill: var(--muted); }
+.ts-up, .ts-lo { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+.ts-up { stroke: #f0a640; }
+.ts-lo { stroke: #39a8a4; }
+.ts-key { margin: 4px 0 0; font-size: .62rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.ts-key span { display: inline-block; width: 14px; height: 2px; }
+.ts-k-up { background: #f0a640; } .ts-k-lo { background: #39a8a4; margin-left: 8px; }
+.ts-slider { display: grid; gap: 6px; margin-top: 12px; }
+.ts-slider .mono { font-size: .62rem; color: var(--muted); letter-spacing: .04em; }
+.ts-slider input { width: 100%; accent-color: var(--accent); height: 24px; }
+.ts-legend { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; margin-top: 10px; font-family: var(--font-mono); font-size: .6rem; color: var(--muted); }
+.ts-legend i { height: 6px; background: linear-gradient(90deg, #14306e, #1f6f9a, #39a8a4, #d9d2b4, #f0a640, #e0401c); }
+.ts-src { margin: 10px 0 0; font-size: .66rem; line-height: 1.45; color: var(--muted); }
+.ts-src a { color: var(--ink-2); }
+
+.ts-index { grid-column: 1 / -1; grid-row: 2; margin: 0 -72px; border-top: 1px solid var(--line); background: rgba(7,9,12,.6); backdrop-filter: blur(6px); }
+.ts-index ol { list-style: none; margin: 0; padding: 0 72px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.ts-index li + li { border-left: 1px solid var(--line); }
+.ts-index a { display: flex; gap: 10px; align-items: baseline; padding: 14px 14px 16px; color: var(--ink-2); text-decoration: none; font-size: .84rem; line-height: 1.25; min-height: 52px; transition: color .3s, background-color .3s; }
+.ts-index a .mono { font-size: .66rem; color: var(--muted); }
+.ts-index a:hover, .ts-index a:focus-visible { color: var(--ink); background: rgba(236,232,223,.06); }
+.ts-index a:hover .mono { color: var(--accent); }
+
+/* first paint: the copy rises in once, quickly; never hidden without script */
+@media (prefers-reduced-motion: no-preference) {
+  .ts-name span, .ts-line, .ts-links, .ts-facts, .ts-hud, .ts-index { animation: ts-in .9s var(--ease-io) both; }
+  .ts-name span:last-child { animation-delay: .06s; }
+  .ts-line { animation-delay: .14s; } .ts-links { animation-delay: .2s; } .ts-facts { animation-delay: .26s; }
+  .ts-hud { animation-delay: .4s; } .ts-index { animation-delay: .5s; }
+}
+@keyframes ts-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 1279px) and (min-width: 700px) {
+  .ts-hero { padding: 96px 40px 0; grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); }
+  .ts-index { margin: 0 -40px; } .ts-index ol { padding: 0 40px; }
+  .ts-index a { font-size: .76rem; padding: 12px 10px 14px; }
+}
+@media (max-width: 999px) and (min-width: 700px) {
+  .ts-hero { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto; }
+  .ts-hud { grid-column: 1; grid-row: 3; justify-self: end; width: min(22rem, 100%); }
+  .ts-index { grid-row: 4; } .ts-index ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ts-index li:nth-child(5) { border-left: 0; }
+  .ts-index li:nth-child(n+5) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 699px) {
+  .ts-hero { display: flex; flex-direction: column; padding: 76px 16px 16px; min-height: 100svh; }
+  .ts-stage::after { background: linear-gradient(to bottom, rgba(7,9,12,.9) 0, rgba(7,9,12,.55) 34%, rgba(7,9,12,0) 48%, rgba(7,9,12,0) 62%, rgba(7,9,12,.9) 80%); }
+  .ts-name { margin-top: 14px; font-size: clamp(3rem, 1rem + 11vw, 4.4rem); }
+  .ts-line { margin-top: 16px; font-size: .92rem; }
+  .ts-links { margin-top: 14px; gap: 6px; }
+  .ts-links .btn { height: 38px; padding: 0 12px; font-size: .8rem; }
+  .ts-facts { display: none; }
+  .ts-hud { margin: auto 0 0; padding: 10px 12px; }
+  .ts-chart { max-height: 92px; }
+  .ts-src { display: none; }
+  .ts-index { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .ts-hero { padding-top: 72px; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); }
+  .ts-name { font-size: 2.6rem; } .ts-line, .ts-facts, .ts-index, .ts-src { display: none; }
+}
+/* the journey's own opening sheet is replaced by the test section */
+.home .ts-hero ~ .chapter:first-of-type { margin-top: 0; }
+/* the rail steps aside while the test section, which has its own index, is on screen */
+.home-rail { transition: opacity .4s var(--ease-io), visibility .4s; }
+.home-rail[data-away] { opacity: 0; visibility: hidden; }
+@media (max-width: 699px) {
+  .ts-line { display: none; }
+  .ts-links .btn { padding: 0 10px; font-size: .78rem; }
+  .ts-chart, .ts-key, .ts-legend { display: none; }
+  .ts-hud-head { margin-bottom: 4px; padding-bottom: 6px; }
+  .ts-slider { margin-top: 4px; }
+}
+.ts-layers { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); margin-bottom: 8px; }
+.ts-layers button { font: inherit; font-family: var(--font-mono); font-size: .64rem; letter-spacing: .03em; color: var(--ink-2); background: transparent; border: 0; padding: 7px 4px 6px; min-height: 36px; display: grid; gap: 1px; cursor: pointer; }
+.ts-layers button + button { border-left: 1px solid var(--line); }
+.ts-layers button span { font-size: .56rem; color: var(--muted); }
+.ts-layers button[aria-checked="true"] { background: var(--ink); color: #07090c; }
+.ts-layers button[aria-checked="true"] span { color: #3a3d44; }
+.ts-layers button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 699px) { .ts-layers { margin-bottom: 4px; } .ts-layers button { min-height: 32px; } }

@@ -11,7 +11,10 @@ export default function QuickView({ children }: { children: React.ReactNode }) {
     d.addEventListener('click', onClick);
     const onHash = () => { if (location.hash === '#quick-view') d.showModal(); };
     onHash();
-    return () => d.removeEventListener('click', onClick);
+    window.addEventListener('hashchange', onHash);
+    const onClose = () => { if (location.hash === '#quick-view') history.replaceState(null, '', location.pathname + location.search); };
+    d.addEventListener('close', onClose);
+    return () => { d.removeEventListener('click', onClick); d.removeEventListener('close', onClose); window.removeEventListener('hashchange', onHash); };
   }, []);
   return (
     <>

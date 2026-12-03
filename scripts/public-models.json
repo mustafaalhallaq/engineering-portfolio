@@ -18,6 +18,12 @@
       "sha256": "1de398d0242b3f879fe961a13c0063ef64eb31da31a65ac69d24f268dbac6128",
       "what": "Report wing surface and imported pressure only, for the home page. Subset of uav-report-fea.bin.",
       "approved": "2026-12-02 brief: approved for integration in V3.2. Published with V3.3 (approved 2 December 2026)."
+    },
+    {
+      "path": "models/uav-hero.bin",
+      "sha256": "6e2375b86299845fb5b8cfd83f435bb601651de50ddf893a69984e9e88c92138",
+      "what": "Home page test section: byte-for-byte subset of the approved uav-report-fea.bin (skin mesh, imported pressure, mode 1, mode 3), made by scripts/assets/make-hero-bin.mjs. Contains nothing not already published.",
+      "approved": "Derived from an approved file on 2026-12-03 for V5. Awaiting Mustafa's V5 preview approval before release."
     }
   ]
 }
