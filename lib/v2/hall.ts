@@ -5,6 +5,7 @@
  * station. All of it is staging. None of it is engineering data.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export interface Plinth {
   group: THREE.Group;
@@ -81,7 +82,7 @@ export function plinth(cx: number, cz: number, top: number, floor: number, w: nu
       edgeMat.color.copy(dark ? paper : ink); edgeMat.opacity = 0.4 + 0.3 * hi;
       const txt = dark ? paper : ink;
       cardMat.color.copy(txt).lerp(tmp.copy(accent), hi);
-      bandMat.color.copy(accent); bandMat.opacity = hi;
+      bandMat.color.copy(accent); bandMat.opacity = hi; band.visible = hi > 0.01;
     },
     setHighlight: (k) => { hi = k; },
   };
@@ -108,14 +109,14 @@ export function datum(dir: THREE.Vector3, s0: number, s1: number, y: number, off
   const group = new THREE.Group();
   // build along +x, then turn the group onto the row direction and step it off the row
   const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, toneMapped: false, depthWrite: false });
-  const line = new THREE.Mesh(new THREE.PlaneGeometry(s1 - s0, 0.014), mat);
-  line.rotation.x = -Math.PI / 2; line.position.set((s0 + s1) / 2, 0, 0);
+  // the line and its station ticks share one material, so they are one mesh and one draw
+  const parts = [new THREE.PlaneGeometry(s1 - s0, 0.014).translate((s0 + s1) / 2, 0, 0), ...stations.map((x) => new THREE.PlaneGeometry(0.012, 0.34).translate(x, 0, 0))];
+  const line = new THREE.Mesh(mergeGeometries(parts).rotateX(-Math.PI / 2), mat);
+  parts.forEach((g) => g.dispose());
   group.add(line);
   const dashMat = new THREE.LineDashedMaterial({ dashSize: 0.22, gapSize: 0.08, transparent: true, opacity: 0.5 });
   const dash = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(s0, 0.001, -0.09), new THREE.Vector3(s1, 0.001, -0.09)]), dashMat);
   dash.computeLineDistances(); group.add(dash);
-  const tickGeo = new THREE.PlaneGeometry(0.012, 0.34);
-  stations.forEach((x) => { const t = new THREE.Mesh(tickGeo, mat); t.rotation.x = -Math.PI / 2; t.position.set(x, 0, 0); group.add(t); });
   const minor: THREE.Vector3[] = [];
   for (let x = Math.ceil(s0); x <= s1; x += 0.25) { const major = Math.abs(x - Math.round(x)) < 1e-6; minor.push(new THREE.Vector3(x, 0.001, 0), new THREE.Vector3(x, 0.001, major ? 0.1 : 0.045)); }
   const minorMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.45 });
