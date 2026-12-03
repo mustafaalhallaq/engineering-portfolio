@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { createEnv, wireSelection, SceneController } from '../env';
 import { buildArmV4, sampleCache } from '../arm-v4';
+import { dressArm } from '../arm-detail';
+import { LITE } from '../look';
 import { terrain, rock, triad, arcArrow, merge } from '../parts';
 import type { ViewMode } from '../ink';
 import type { Plot } from '../env';
@@ -30,6 +32,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
   const { stage, palette } = env;
   const scene = stage.scene;
   const arm = buildArmV4(palette);
+  if (!LITE.on) dressArm(arm);
   scene.add(arm.asm.root);
   arm.asm.setMode('solid');
   const sel = wireSelection(env, arm.asm);
