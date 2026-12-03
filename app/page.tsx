@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import homeJson from '@/content/home.json';
-import { getExperiencePages, getProjects, profile, site } from '@/lib/content';
+import { documented, getExperiencePages, getProjects, profile, site } from '@/lib/content';
 import { media, withBase } from '@/lib/media';
 import type { Fact } from '@/lib/types';
 import HomeExperience, { type ChapterContent } from '@/components/v2/HomeExperience';
 import HeroDrawing from '@/components/v2/HeroDrawing';
 import VisitKhutwa from '@/components/v2/VisitKhutwa';
 import KhutwaMap from '@/components/v2/KhutwaMap';
+import StructuredData from '@/components/StructuredData';
 
 interface HomeChapter { id: string; num: string; kicker: string; project?: string; experience?: string; title: string; body: string; facts: string[]; cta: string; palette: string; sceneNote?: string }
 const home = homeJson as { hero: { kicker: string; line: string; titleBlock: [string, string][] }; chapters: HomeChapter[] };
@@ -32,6 +33,7 @@ export default function Home() {
 
   return (
     <HomeExperience chapters={chapters}>
+      <StructuredData />
       {/* the first frame already wears the opening chapter's tone, before any script loads */}
       <script dangerouslySetInnerHTML={{ __html: `document.documentElement.dataset.homeTone='dark'` }} />
       {/* 00: the title sheet. The wing is drawn above; name and links sit on the lower edge. */}
@@ -141,6 +143,7 @@ export default function Home() {
             <div>
               <h2 className="h-sub">Education</h2>
               <ul className="mt-3 space-y-2 text-ink-2">{education.map((e) => <li key={e.institution}>{e.award}, {e.institution}<span className="mono block text-muted">{e.period} · {e.detail.split(',')[0]}</span></li>)}</ul>
+              <p className="mt-4 text-ink-2"><Link href="/certificates/">Certificates</Link><span className="mono block text-muted">{documented.map((c) => c.title).join(', ')} · original PDFs</span></p>
             </div>
             <div>
               <h2 className="h-sub">Contact</h2>

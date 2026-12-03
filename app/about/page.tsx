@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import CareerTimeline from '@/components/v2/CareerTimeline';
 import { profile, site } from '@/lib/content';
 import VisitKhutwa from '@/components/v2/VisitKhutwa';
 import { withBase } from '@/lib/media';
@@ -35,6 +36,14 @@ export default function About() {
               ))}
             </dl>
           </aside>
+        </div>
+      </section>
+
+      <section aria-labelledby="tl-h" className="border-b border-line">
+        <div className="wrap py-16">
+          <h2 id="tl-h" className="h-section">Timeline</h2>
+          <p className="mt-3 max-w-[62ch] text-muted">Education, projects, work and certificates by date. Bars show documented periods; diamonds mark dated certificates. Ongoing work is in red, expected milestones are dashed.</p>
+          <div className="mt-6"><CareerTimeline /></div>
         </div>
       </section>
 
