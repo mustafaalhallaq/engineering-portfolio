@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { LITE, LOOK, setCut, clearCut } from './look';
 import { bakeWhenIdle } from './bake-ao';
+import { applyBakedAO, AO_FILES } from './ao-file';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Stage } from './stage';
 import { Assembly, Palette, PALETTES, Part } from './ink';
@@ -303,7 +304,15 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     if (pad !== 1) { const c = modelBox.getCenter(new THREE.Vector3()); const h = modelBox.getSize(new THREE.Vector3()).multiplyScalar(pad / 2); modelBox.set(c.clone().sub(h), c.clone().add(h)); }
     modelBox.getBoundingSphere(bounds);
     stage.fitShadow(bounds.center, Math.max(0.2, bounds.radius), o.ground?.y ?? modelBox.min.y);
-    if (!LITE.on && !obj.userData.baked) { obj.userData.baked = true; bakeWhenIdle(obj, () => stage.invalidate(), { skip: (m) => /^finger/.test((m.userData.part as { id?: string } | undefined)?.id ?? '') }); }
+    if (!obj.userData.baked) {
+      obj.userData.baked = true;
+      // Blender bake where it matches the model, runtime voxel bake for the rest (not on the lightest tier)
+      const finger = (m: THREE.Mesh) => /^finger/.test((m.userData.part as { id?: string } | undefined)?.id ?? '');
+      applyBakedAO(obj, AO_FILES, finger).catch(() => new Set<THREE.Mesh>()).then((done) => {
+        stage.invalidate();
+        if (!LITE.on) bakeWhenIdle(obj, () => stage.invalidate(), { skip: (m) => finger(m) || done.has(m) });
+      });
+    }
     stage.setAoRadius(bounds.radius * 0.12);
     if (pool) { pool.scale.setScalar(Math.max(0.3, bounds.radius * 0.75)); pool.position.x = bounds.center.x; pool.position.z = bounds.center.z; }
     samples.length = 0;

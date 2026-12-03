@@ -1,0 +1,210 @@
+{
+ "format": "uint8 per vertex, 0 = fully occluded, 255 = open; parts concatenated in the order listed",
+ "exhibit": "engine",
+ "source": "buildEngine(palette): home and /projects engine",
+ "vertices": 60436,
+ "bake": {
+  "engine": "Cycles AO bake to a per-vertex colour attribute (Blender 5.1.2)",
+  "samples": 128,
+  "reach_fraction_of_size": 0.1,
+  "late_parts": {
+   "rule": "glass, opacity below 0.5, or a cover",
+   "covers": [],
+   "note": "baked last, with everything visible; hidden while the other parts were baked"
+  }
+ },
+ "parts": [
+  {
+   "key": "cylinder",
+   "id": "cylinder",
+   "vertexCount": 520,
+   "offset": 0,
+   "mean": 0.403,
+   "min": 0.0
+  },
+  {
+   "key": "head",
+   "id": "head",
+   "vertexCount": 2444,
+   "offset": 520,
+   "mean": 0.349,
+   "min": 0.0
+  },
+  {
+   "key": "piston",
+   "id": "piston",
+   "vertexCount": 1170,
+   "offset": 2964,
+   "mean": 0.747,
+   "min": 0.233
+  },
+  {
+   "key": "rod",
+   "id": "rod",
+   "vertexCount": 5604,
+   "offset": 4134,
+   "mean": 0.41,
+   "min": 0.0
+  },
+  {
+   "key": "crank",
+   "id": "crank",
+   "vertexCount": 592,
+   "offset": 9738,
+   "mean": 0.629,
+   "min": 0.0
+  },
+  {
+   "key": "flywheel",
+   "id": "flywheel",
+   "vertexCount": 1792,
+   "offset": 10330,
+   "mean": 0.309,
+   "min": 0.0
+  },
+  {
+   "key": "shaft",
+   "id": "shaft",
+   "vertexCount": 100,
+   "offset": 12122,
+   "mean": 0.43,
+   "min": 0.0
+  },
+  {
+   "key": "frame",
+   "id": "frame",
+   "vertexCount": 6124,
+   "offset": 12222,
+   "mean": 0.681,
+   "min": 0.0
+  },
+  {
+   "key": "generator",
+   "id": "generator",
+   "vertexCount": 213,
+   "offset": 18346,
+   "mean": 0.791,
+   "min": 0.033
+  },
+  {
+   "key": "camshaft",
+   "id": "camshaft",
+   "vertexCount": 100,
+   "offset": 18559,
+   "mean": 0.352,
+   "min": 0.0
+  },
+  {
+   "key": "~0:mesh",
+   "id": null,
+   "vertexCount": 366,
+   "offset": 18659,
+   "mean": 0.456,
+   "min": 0.0
+  },
+  {
+   "key": "~1:mesh",
+   "id": null,
+   "vertexCount": 366,
+   "offset": 19025,
+   "mean": 0.287,
+   "min": 0.0
+  },
+  {
+   "key": "pulley-crank",
+   "id": "pulley-crank",
+   "vertexCount": 6027,
+   "offset": 19391,
+   "mean": 0.126,
+   "min": 0.0
+  },
+  {
+   "key": "pulley-cam",
+   "id": "pulley-cam",
+   "vertexCount": 6027,
+   "offset": 25418,
+   "mean": 0.101,
+   "min": 0.0
+  },
+  {
+   "key": "belt",
+   "id": "belt",
+   "vertexCount": 847,
+   "offset": 31445,
+   "mean": 0.632,
+   "min": 0.0
+  },
+  {
+   "key": "valve-in",
+   "id": "valve-in",
+   "vertexCount": 176,
+   "offset": 32292,
+   "mean": 0.112,
+   "min": 0.0
+  },
+  {
+   "key": "valve-ex",
+   "id": "valve-ex",
+   "vertexCount": 176,
+   "offset": 32468,
+   "mean": 0.115,
+   "min": 0.0
+  },
+  {
+   "key": "port-in",
+   "id": "port-in",
+   "vertexCount": 209,
+   "offset": 32644,
+   "mean": 0.456,
+   "min": 0.0
+  },
+  {
+   "key": "port-ex",
+   "id": "port-ex",
+   "vertexCount": 209,
+   "offset": 32853,
+   "mean": 0.356,
+   "min": 0.0
+  },
+  {
+   "key": "bearings",
+   "id": "bearings",
+   "vertexCount": 14760,
+   "offset": 33062,
+   "mean": 0.062,
+   "min": 0.0
+  },
+  {
+   "key": "fixings",
+   "id": "fixings",
+   "vertexCount": 4428,
+   "offset": 47822,
+   "mean": 0.143,
+   "min": 0.0
+  },
+  {
+   "key": "spring-in",
+   "id": "spring-in",
+   "vertexCount": 679,
+   "offset": 52250,
+   "mean": 0.119,
+   "min": 0.0
+  },
+  {
+   "key": "spring-ex",
+   "id": "spring-ex",
+   "vertexCount": 679,
+   "offset": 52929,
+   "mean": 0.103,
+   "min": 0.0
+  },
+  {
+   "key": "supply",
+   "id": "supply",
+   "vertexCount": 6828,
+   "offset": 53608,
+   "mean": 0.753,
+   "min": 0.0
+  }
+ ]
+}

@@ -56,6 +56,7 @@ const walk = (dir) => {
       const hash = createHash('sha256').update(readFileSync(p)).digest('hex');
       const ok = allow.find((m) => m.path === rel && m.sha256 === hash);
       if (!ok) problems.push(`model not on the allowlist (scripts/public-models.json): ${rel} sha256 ${hash.slice(0, 16)}…`);
+      else if (!ok.approved && process.env.PREVIEW !== '1') problems.push(`model awaiting the owner's approval (preview builds only): ${rel}`);
       continue;
     }
     if (!textExt.test(name)) continue;

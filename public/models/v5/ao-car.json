@@ -1,0 +1,317 @@
+{
+ "format": "uint8 per vertex, 0 = fully occluded, 255 = open; parts concatenated in the order listed",
+ "exhibit": "car",
+ "source": "buildGearbox(palette, true): the motorsport chapter car",
+ "vertices": 500658,
+ "bake": {
+  "engine": "Cycles AO bake to a per-vertex colour attribute (Blender 5.1.2)",
+  "samples": 128,
+  "reach_fraction_of_size": 0.1,
+  "late_parts": {
+   "rule": "glass, opacity below 0.5, or a cover",
+   "covers": [
+    "body",
+    "housing"
+   ],
+   "note": "baked last, with everything visible; hidden while the other parts were baked"
+  }
+ },
+ "parts": [
+  {
+   "key": "pinion-1",
+   "id": "pinion-1",
+   "vertexCount": 3612,
+   "offset": 0,
+   "mean": 0.257,
+   "min": 0.0
+  },
+  {
+   "key": "gear-1",
+   "id": "gear-1",
+   "vertexCount": 6684,
+   "offset": 3612,
+   "mean": 0.4,
+   "min": 0.0
+  },
+  {
+   "key": "pinion-2",
+   "id": "pinion-2",
+   "vertexCount": 3612,
+   "offset": 10296,
+   "mean": 0.269,
+   "min": 0.0
+  },
+  {
+   "key": "gear-2",
+   "id": "gear-2",
+   "vertexCount": 5916,
+   "offset": 13908,
+   "mean": 0.431,
+   "min": 0.0
+  },
+  {
+   "key": "shaft-a",
+   "id": "shaft-a",
+   "vertexCount": 88,
+   "offset": 19824,
+   "mean": 0.083,
+   "min": 0.0
+  },
+  {
+   "key": "shaft-b",
+   "id": "shaft-b",
+   "vertexCount": 88,
+   "offset": 19912,
+   "mean": 0.157,
+   "min": 0.0
+  },
+  {
+   "key": "shaft-c",
+   "id": "shaft-c",
+   "vertexCount": 88,
+   "offset": 20000,
+   "mean": 0.048,
+   "min": 0.0
+  },
+  {
+   "key": "bearing-0",
+   "id": "bearing-0",
+   "vertexCount": 13920,
+   "offset": 20088,
+   "mean": 0.109,
+   "min": 0.0
+  },
+  {
+   "key": "bearing-1",
+   "id": "bearing-1",
+   "vertexCount": 13920,
+   "offset": 34008,
+   "mean": 0.151,
+   "min": 0.0
+  },
+  {
+   "key": "bearing-2",
+   "id": "bearing-2",
+   "vertexCount": 13920,
+   "offset": 47928,
+   "mean": 0.166,
+   "min": 0.0
+  },
+  {
+   "key": "housing",
+   "id": "housing",
+   "vertexCount": 1366,
+   "offset": 61848,
+   "mean": 0.105,
+   "min": 0.0
+  },
+  {
+   "key": "motor",
+   "id": "motor",
+   "vertexCount": 2448,
+   "offset": 63214,
+   "mean": 0.307,
+   "min": 0.0
+  },
+  {
+   "key": "motor-mount",
+   "id": "motor-mount",
+   "vertexCount": 2196,
+   "offset": 65662,
+   "mean": 0.176,
+   "min": 0.0
+  },
+  {
+   "key": "screws-housing",
+   "id": "screws-housing",
+   "vertexCount": 1968,
+   "offset": 67858,
+   "mean": 0.134,
+   "min": 0.0
+  },
+  {
+   "key": "wheel-rl",
+   "id": "wheel-rl",
+   "vertexCount": 16589,
+   "offset": 69826,
+   "mean": 0.608,
+   "min": 0.0
+  },
+  {
+   "key": "rim-rl",
+   "id": "rim-rl",
+   "vertexCount": 78288,
+   "offset": 86415,
+   "mean": 0.289,
+   "min": 0.0
+  },
+  {
+   "key": "wheel-rr",
+   "id": "wheel-rr",
+   "vertexCount": 16589,
+   "offset": 164703,
+   "mean": 0.592,
+   "min": 0.0
+  },
+  {
+   "key": "rim-rr",
+   "id": "rim-rr",
+   "vertexCount": 78288,
+   "offset": 181292,
+   "mean": 0.288,
+   "min": 0.0
+  },
+  {
+   "key": "wheel-fl",
+   "id": "wheel-fl",
+   "vertexCount": 16589,
+   "offset": 259580,
+   "mean": 0.683,
+   "min": 0.0
+  },
+  {
+   "key": "rim-fl",
+   "id": "rim-fl",
+   "vertexCount": 78288,
+   "offset": 276169,
+   "mean": 0.315,
+   "min": 0.0
+  },
+  {
+   "key": "wheel-fr",
+   "id": "wheel-fr",
+   "vertexCount": 16589,
+   "offset": 354457,
+   "mean": 0.683,
+   "min": 0.0
+  },
+  {
+   "key": "rim-fr",
+   "id": "rim-fr",
+   "vertexCount": 78288,
+   "offset": 371046,
+   "mean": 0.315,
+   "min": 0.0
+  },
+  {
+   "key": "chassis",
+   "id": "chassis",
+   "vertexCount": 276,
+   "offset": 449334,
+   "mean": 0.858,
+   "min": 0.45
+  },
+  {
+   "key": "steer",
+   "id": "steer",
+   "vertexCount": 972,
+   "offset": 449610,
+   "mean": 0.213,
+   "min": 0.0
+  },
+  {
+   "key": "servo",
+   "id": "servo",
+   "vertexCount": 408,
+   "offset": 450582,
+   "mean": 0.605,
+   "min": 0.0
+  },
+  {
+   "key": "rack",
+   "id": "rack",
+   "vertexCount": 2076,
+   "offset": 450990,
+   "mean": 0.244,
+   "min": 0.0
+  },
+  {
+   "key": "steer-pinion",
+   "id": "steer-pinion",
+   "vertexCount": 2460,
+   "offset": 453066,
+   "mean": 0.646,
+   "min": 0.0
+  },
+  {
+   "key": "esp32",
+   "id": "esp32",
+   "vertexCount": 732,
+   "offset": 455526,
+   "mean": 0.37,
+   "min": 0.0
+  },
+  {
+   "key": "esc",
+   "id": "esc",
+   "vertexCount": 480,
+   "offset": 456258,
+   "mean": 0.483,
+   "min": 0.0
+  },
+  {
+   "key": "battery",
+   "id": "battery",
+   "vertexCount": 456,
+   "offset": 456738,
+   "mean": 0.381,
+   "min": 0.0
+  },
+  {
+   "key": "wiring",
+   "id": "wiring",
+   "vertexCount": 5760,
+   "offset": 457194,
+   "mean": 0.31,
+   "min": 0.0
+  },
+  {
+   "key": "fixings-car",
+   "id": "fixings-car",
+   "vertexCount": 11544,
+   "offset": 462954,
+   "mean": 0.129,
+   "min": 0.0
+  },
+  {
+   "key": "strap",
+   "id": "strap",
+   "vertexCount": 216,
+   "offset": 474498,
+   "mean": 0.32,
+   "min": 0.0
+  },
+  {
+   "key": "wiring-b",
+   "id": "wiring-b",
+   "vertexCount": 2880,
+   "offset": 474714,
+   "mean": 0.287,
+   "min": 0.0
+  },
+  {
+   "key": "plugs",
+   "id": "plugs",
+   "vertexCount": 696,
+   "offset": 477594,
+   "mean": 0.409,
+   "min": 0.0
+  },
+  {
+   "key": "body",
+   "id": "body",
+   "vertexCount": 2736,
+   "offset": 478290,
+   "mean": 0.521,
+   "min": 0.0
+  },
+  {
+   "key": "body-wing",
+   "id": "body-wing",
+   "vertexCount": 19632,
+   "offset": 481026,
+   "mean": 0.329,
+   "min": 0.0
+  }
+ ]
+}

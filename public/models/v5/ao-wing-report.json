@@ -1,0 +1,26 @@
+{
+ "format": "uint8 per vertex, 0 = fully occluded, 255 = open; parts concatenated in the order listed",
+ "exhibit": "wing-report",
+ "source": "Home hero: lib/v2/scenes/assembly.ts, ReportWing(uav-report-geom.bin)",
+ "vertices": 113112,
+ "bake": {
+  "engine": "Cycles AO bake to a per-vertex colour attribute (Blender 5.1.2)",
+  "samples": 128,
+  "reach_fraction_of_size": 0.1,
+  "late_parts": {
+   "rule": "glass, opacity below 0.5, or a cover",
+   "covers": [],
+   "note": "baked last, with everything visible; hidden while the other parts were baked"
+  }
+ },
+ "parts": [
+  {
+   "key": "wing",
+   "id": "wing",
+   "vertexCount": 113112,
+   "offset": 0,
+   "mean": 0.981,
+   "min": 0.762
+  }
+ ]
+}
