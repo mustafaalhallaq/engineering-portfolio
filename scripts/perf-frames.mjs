@@ -5,6 +5,8 @@
 //   node scripts/perf-frames.mjs http://localhost:4322 msedge      (or chrome)
 //   GPU=high node scripts/perf-frames.mjs ...   asks a hybrid laptop for its discrete GPU
 //   WAIT=7000 ...                      starts measuring after the arrival has finished
+//   HOME_ONLY=1 ...                    measures the home scroll only (for A/B runs against another URL)
+//   TRACE=1 ...                        also prints where the time went during the home scroll, per thread
 //
 // Prints one line per page: mean and 95th-percentile frame time while scrolling (home)
 // or orbiting (environments), draw calls per frame, and draws while left idle.
@@ -45,9 +47,28 @@ console.log(`GPU: ${gpu}  viewport ${w}x${h}  browser ${channel}`);
 await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(WAIT);
 await p.evaluate(() => { window.__frames = []; window.__draws = 0; });
 const H = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+if (process.env.TRACE) await b.startTracing(p, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8.execute', 'blink', 'cc', 'gpu', 'viz'] });
 for (let y = 0; y < H; y += 40) { await p.mouse.wheel(0, 40); await p.waitForTimeout(16); }
 let r = await p.evaluate(() => ({ f: window.__frames, d: window.__draws }));
-console.log(`home scroll: ${stats(r.f)}, draw calls per frame ${(r.d / r.f.length).toFixed(0)}, tier ${await tier()}`);
+console.log(`home scroll: ${stats(r.f)}, draw calls per frame ${(r.d / r.f.length).toFixed(0)}, tier ${await tier()}, canvas ${await p.evaluate(() => [...document.querySelectorAll('canvas')].map((c) => c.width + 'x' + c.height).join(','))}`);
+if (process.env.TRACE) {
+  // Busy time per thread, and the ten longest event names on each busy thread (nested events overlap).
+  const ev = JSON.parse((await b.stopTracing()).toString()).traceEvents;
+  const names = new Map(ev.filter((e) => e.name === 'thread_name').map((e) => [`${e.pid}:${e.tid}`, e.args.name]));
+  const top = new Map(), byName = new Map();
+  for (const e of ev) {
+    if (e.ph !== 'X' || !e.dur) continue;
+    const k = `${e.pid}:${e.tid}`; const t = names.get(k) || k;
+    if (!byName.has(t)) byName.set(t, new Map());
+    byName.get(t).set(e.name, (byName.get(t).get(e.name) || 0) + e.dur);
+    if (e.name === 'ThreadControllerImpl::RunTask' || e.name === 'RunTask') top.set(t, (top.get(t) || 0) + e.dur);
+  }
+  for (const [t, us] of [...top].sort((a, b) => b[1] - a[1]).slice(0, 6)) {
+    console.log(`  thread ${t}: ${(us / 1000).toFixed(0)} ms busy`);
+    [...byName.get(t)].sort((a, b) => b[1] - a[1]).slice(1, 11).forEach(([n, v]) => console.log(`      ${(v / 1000).toFixed(0).padStart(6)} ms ${n}`));
+  }
+}
+if (process.env.HOME_ONLY) { await b.close(); process.exit(0); }
 await p.waitForTimeout(2500); await p.evaluate(() => { window.__draws = 0; }); await p.waitForTimeout(2000);
 console.log(`home idle: ${await p.evaluate(() => window.__draws)} draw calls in 2 s`);
 for (const u of ENVS) {
