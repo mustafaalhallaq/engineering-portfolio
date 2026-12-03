@@ -1,0 +1,157 @@
+{
+ "format": "uint8 per vertex, 0 = fully occluded, 255 = open; parts concatenated in the order listed",
+ "exhibit": "gripper",
+ "source": "buildGripper(palette) with its test object, as on the home page. Fingers in the open pose (setGrip(0)).",
+ "vertices": 18268,
+ "bake": {
+  "engine": "Cycles AO bake to a per-vertex colour attribute (Blender 5.1.2)",
+  "samples": 128,
+  "reach_fraction_of_size": 0.1,
+  "late_parts": {
+   "rule": "glass, opacity below 0.5, or a cover",
+   "covers": [
+    "cover",
+    "enclosure"
+   ],
+   "note": "baked last, with everything visible; hidden while the other parts were baked"
+  }
+ },
+ "parts": [
+  {
+   "key": "linkplate",
+   "id": "linkplate",
+   "vertexCount": 3780,
+   "offset": 0,
+   "mean": 0.511,
+   "min": 0.0
+  },
+  {
+   "key": "gear-l",
+   "id": "gear-l",
+   "vertexCount": 3228,
+   "offset": 3780,
+   "mean": 0.463,
+   "min": 0.0
+  },
+  {
+   "key": "~0:mesh",
+   "id": null,
+   "vertexCount": 76,
+   "offset": 7008,
+   "mean": 0.875,
+   "min": 0.5
+  },
+  {
+   "key": "finger-l",
+   "id": "finger-l",
+   "vertexCount": 324,
+   "offset": 7084,
+   "mean": 0.596,
+   "min": 0.013
+  },
+  {
+   "key": "gear-r",
+   "id": "gear-r",
+   "vertexCount": 3228,
+   "offset": 7408,
+   "mean": 0.459,
+   "min": 0.0
+  },
+  {
+   "key": "~1:mesh",
+   "id": null,
+   "vertexCount": 76,
+   "offset": 10636,
+   "mean": 0.847,
+   "min": 0.287
+  },
+  {
+   "key": "finger-r",
+   "id": "finger-r",
+   "vertexCount": 324,
+   "offset": 10712,
+   "mean": 0.59,
+   "min": 0.0
+  },
+  {
+   "key": "servo-grip",
+   "id": "servo-grip",
+   "vertexCount": 1908,
+   "offset": 11036,
+   "mean": 0.21,
+   "min": 0.0
+  },
+  {
+   "key": "enclosure",
+   "id": "enclosure",
+   "vertexCount": 348,
+   "offset": 12944,
+   "mean": 0.454,
+   "min": 0.0
+  },
+  {
+   "key": "cover",
+   "id": "cover",
+   "vertexCount": 504,
+   "offset": 13292,
+   "mean": 0.684,
+   "min": 0.0
+  },
+  {
+   "key": "servo-rot",
+   "id": "servo-rot",
+   "vertexCount": 1908,
+   "offset": 13796,
+   "mean": 0.274,
+   "min": 0.0
+  },
+  {
+   "key": "mount",
+   "id": "mount",
+   "vertexCount": 516,
+   "offset": 15704,
+   "mean": 0.597,
+   "min": 0.0
+  },
+  {
+   "key": "cells",
+   "id": "cells",
+   "vertexCount": 296,
+   "offset": 16220,
+   "mean": 0.923,
+   "min": 0.25
+  },
+  {
+   "key": "nano",
+   "id": "nano",
+   "vertexCount": 732,
+   "offset": 16516,
+   "mean": 0.556,
+   "min": 0.0
+  },
+  {
+   "key": "pots",
+   "id": "pots",
+   "vertexCount": 424,
+   "offset": 17248,
+   "mean": 0.767,
+   "min": 0.1
+  },
+  {
+   "key": "switch",
+   "id": "switch",
+   "vertexCount": 376,
+   "offset": 17672,
+   "mean": 0.67,
+   "min": 0.0
+  },
+  {
+   "key": "~2:mesh",
+   "id": null,
+   "vertexCount": 220,
+   "offset": 18048,
+   "mean": 0.993,
+   "min": 0.838
+  }
+ ]
+}

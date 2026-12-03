@@ -1,0 +1,594 @@
+{
+ "format": "uint8 per vertex, 0 = fully occluded, 255 = open; parts concatenated in the order listed",
+ "exhibit": "building",
+ "source": "buildBuilding(palette): the home BIM exhibit, clash marker hidden. Generic, illustrative.",
+ "vertices": 7856,
+ "bake": {
+  "engine": "Cycles AO bake to a per-vertex colour attribute (Blender 5.1.2)",
+  "samples": 128,
+  "reach_fraction_of_size": 0.1,
+  "late_parts": {
+   "rule": "glass, opacity below 0.5, or a cover",
+   "covers": [],
+   "note": "baked last, with everything visible; hidden while the other parts were baked"
+  }
+ },
+ "parts": [
+  {
+   "key": "slab-0",
+   "id": "slab-0",
+   "vertexCount": 24,
+   "offset": 0,
+   "mean": 0.791,
+   "min": 0.175
+  },
+  {
+   "key": "slab-1",
+   "id": "slab-1",
+   "vertexCount": 24,
+   "offset": 24,
+   "mean": 0.512,
+   "min": 0.0
+  },
+  {
+   "key": "slab-2",
+   "id": "slab-2",
+   "vertexCount": 24,
+   "offset": 48,
+   "mean": 0.512,
+   "min": 0.0
+  },
+  {
+   "key": "slab-3",
+   "id": "slab-3",
+   "vertexCount": 24,
+   "offset": 72,
+   "mean": 0.633,
+   "min": 0.0
+  },
+  {
+   "key": "col-0",
+   "id": "col-0",
+   "vertexCount": 24,
+   "offset": 96,
+   "mean": 0.401,
+   "min": 0.0
+  },
+  {
+   "key": "col-1",
+   "id": "col-1",
+   "vertexCount": 24,
+   "offset": 120,
+   "mean": 0.425,
+   "min": 0.0
+  },
+  {
+   "key": "col-2",
+   "id": "col-2",
+   "vertexCount": 24,
+   "offset": 144,
+   "mean": 0.423,
+   "min": 0.0
+  },
+  {
+   "key": "col-3",
+   "id": "col-3",
+   "vertexCount": 24,
+   "offset": 168,
+   "mean": 0.428,
+   "min": 0.0
+  },
+  {
+   "key": "col-4",
+   "id": "col-4",
+   "vertexCount": 24,
+   "offset": 192,
+   "mean": 0.436,
+   "min": 0.0
+  },
+  {
+   "key": "col-5",
+   "id": "col-5",
+   "vertexCount": 24,
+   "offset": 216,
+   "mean": 0.456,
+   "min": 0.0
+  },
+  {
+   "key": "beam-1",
+   "id": "beam-1",
+   "vertexCount": 96,
+   "offset": 240,
+   "mean": 0.209,
+   "min": 0.0
+  },
+  {
+   "key": "beam-2",
+   "id": "beam-2",
+   "vertexCount": 96,
+   "offset": 336,
+   "mean": 0.157,
+   "min": 0.0
+  },
+  {
+   "key": "beam-3",
+   "id": "beam-3",
+   "vertexCount": 96,
+   "offset": 432,
+   "mean": 0.176,
+   "min": 0.0
+  },
+  {
+   "key": "facade",
+   "id": "facade",
+   "vertexCount": 696,
+   "offset": 528,
+   "mean": 0.57,
+   "min": 0.0
+  },
+  {
+   "key": "glazing",
+   "id": "glazing",
+   "vertexCount": 8,
+   "offset": 1224,
+   "mean": 0.0,
+   "min": 0.0
+  },
+  {
+   "key": "ahu",
+   "id": "ahu",
+   "vertexCount": 692,
+   "offset": 1232,
+   "mean": 0.649,
+   "min": 0.0
+  },
+  {
+   "key": "tank",
+   "id": "tank",
+   "vertexCount": 148,
+   "offset": 1924,
+   "mean": 0.751,
+   "min": 0.0
+  },
+  {
+   "key": "pump",
+   "id": "pump",
+   "vertexCount": 24,
+   "offset": 2072,
+   "mean": 0.546,
+   "min": 0.0
+  },
+  {
+   "key": "duct-0",
+   "id": "duct-0",
+   "vertexCount": 48,
+   "offset": 2096,
+   "mean": 0.54,
+   "min": 0.0
+  },
+  {
+   "key": "diff-0-0",
+   "id": "diff-0-0",
+   "vertexCount": 24,
+   "offset": 2144,
+   "mean": 0.676,
+   "min": 0.1
+  },
+  {
+   "key": "branch-0-0",
+   "id": "branch-0-0",
+   "vertexCount": 24,
+   "offset": 2168,
+   "mean": 0.188,
+   "min": 0.0
+  },
+  {
+   "key": "diff-0-1",
+   "id": "diff-0-1",
+   "vertexCount": 24,
+   "offset": 2192,
+   "mean": 0.676,
+   "min": 0.087
+  },
+  {
+   "key": "branch-0-1",
+   "id": "branch-0-1",
+   "vertexCount": 24,
+   "offset": 2216,
+   "mean": 0.189,
+   "min": 0.0
+  },
+  {
+   "key": "diff-0-2",
+   "id": "diff-0-2",
+   "vertexCount": 24,
+   "offset": 2240,
+   "mean": 0.66,
+   "min": 0.1
+  },
+  {
+   "key": "branch-0-2",
+   "id": "branch-0-2",
+   "vertexCount": 24,
+   "offset": 2264,
+   "mean": 0.158,
+   "min": 0.0
+  },
+  {
+   "key": "cw-0",
+   "id": "cw-0",
+   "vertexCount": 275,
+   "offset": 2288,
+   "mean": 0.281,
+   "min": 0.0
+  },
+  {
+   "key": "hw-0",
+   "id": "hw-0",
+   "vertexCount": 275,
+   "offset": 2563,
+   "mean": 0.356,
+   "min": 0.0
+  },
+  {
+   "key": "hanger-0",
+   "id": "hanger-0",
+   "vertexCount": 192,
+   "offset": 2838,
+   "mean": 0.256,
+   "min": 0.0
+  },
+  {
+   "key": "dr-0",
+   "id": "dr-0",
+   "vertexCount": 209,
+   "offset": 3030,
+   "mean": 0.502,
+   "min": 0.0
+  },
+  {
+   "key": "fp-0",
+   "id": "fp-0",
+   "vertexCount": 275,
+   "offset": 3239,
+   "mean": 0.382,
+   "min": 0.0
+  },
+  {
+   "key": "spr-0-0",
+   "id": "spr-0-0",
+   "vertexCount": 43,
+   "offset": 3514,
+   "mean": 0.385,
+   "min": 0.0
+  },
+  {
+   "key": "spr-0-1",
+   "id": "spr-0-1",
+   "vertexCount": 43,
+   "offset": 3557,
+   "mean": 0.327,
+   "min": 0.0
+  },
+  {
+   "key": "spr-0-2",
+   "id": "spr-0-2",
+   "vertexCount": 43,
+   "offset": 3600,
+   "mean": 0.276,
+   "min": 0.0
+  },
+  {
+   "key": "spr-0-3",
+   "id": "spr-0-3",
+   "vertexCount": 43,
+   "offset": 3643,
+   "mean": 0.111,
+   "min": 0.0
+  },
+  {
+   "key": "sensor-0",
+   "id": "sensor-0",
+   "vertexCount": 165,
+   "offset": 3686,
+   "mean": 0.721,
+   "min": 0.4
+  },
+  {
+   "key": "duct-1",
+   "id": "duct-1",
+   "vertexCount": 48,
+   "offset": 3851,
+   "mean": 0.39,
+   "min": 0.0
+  },
+  {
+   "key": "diff-1-0",
+   "id": "diff-1-0",
+   "vertexCount": 24,
+   "offset": 3899,
+   "mean": 0.676,
+   "min": 0.1
+  },
+  {
+   "key": "branch-1-0",
+   "id": "branch-1-0",
+   "vertexCount": 24,
+   "offset": 3923,
+   "mean": 0.188,
+   "min": 0.0
+  },
+  {
+   "key": "diff-1-1",
+   "id": "diff-1-1",
+   "vertexCount": 24,
+   "offset": 3947,
+   "mean": 0.676,
+   "min": 0.087
+  },
+  {
+   "key": "branch-1-1",
+   "id": "branch-1-1",
+   "vertexCount": 24,
+   "offset": 3971,
+   "mean": 0.189,
+   "min": 0.0
+  },
+  {
+   "key": "diff-1-2",
+   "id": "diff-1-2",
+   "vertexCount": 24,
+   "offset": 3995,
+   "mean": 0.662,
+   "min": 0.1
+  },
+  {
+   "key": "branch-1-2",
+   "id": "branch-1-2",
+   "vertexCount": 24,
+   "offset": 4019,
+   "mean": 0.159,
+   "min": 0.0
+  },
+  {
+   "key": "cw-1",
+   "id": "cw-1",
+   "vertexCount": 275,
+   "offset": 4043,
+   "mean": 0.317,
+   "min": 0.0
+  },
+  {
+   "key": "hw-1",
+   "id": "hw-1",
+   "vertexCount": 275,
+   "offset": 4318,
+   "mean": 0.324,
+   "min": 0.0
+  },
+  {
+   "key": "hanger-1",
+   "id": "hanger-1",
+   "vertexCount": 192,
+   "offset": 4593,
+   "mean": 0.256,
+   "min": 0.0
+  },
+  {
+   "key": "dr-1",
+   "id": "dr-1",
+   "vertexCount": 209,
+   "offset": 4785,
+   "mean": 0.521,
+   "min": 0.0
+  },
+  {
+   "key": "fp-1",
+   "id": "fp-1",
+   "vertexCount": 275,
+   "offset": 4994,
+   "mean": 0.363,
+   "min": 0.0
+  },
+  {
+   "key": "spr-1-0",
+   "id": "spr-1-0",
+   "vertexCount": 43,
+   "offset": 5269,
+   "mean": 0.385,
+   "min": 0.0
+  },
+  {
+   "key": "spr-1-1",
+   "id": "spr-1-1",
+   "vertexCount": 43,
+   "offset": 5312,
+   "mean": 0.327,
+   "min": 0.0
+  },
+  {
+   "key": "spr-1-2",
+   "id": "spr-1-2",
+   "vertexCount": 43,
+   "offset": 5355,
+   "mean": 0.276,
+   "min": 0.0
+  },
+  {
+   "key": "spr-1-3",
+   "id": "spr-1-3",
+   "vertexCount": 43,
+   "offset": 5398,
+   "mean": 0.111,
+   "min": 0.0
+  },
+  {
+   "key": "sensor-1",
+   "id": "sensor-1",
+   "vertexCount": 165,
+   "offset": 5441,
+   "mean": 0.721,
+   "min": 0.4
+  },
+  {
+   "key": "duct-2",
+   "id": "duct-2",
+   "vertexCount": 48,
+   "offset": 5606,
+   "mean": 0.429,
+   "min": 0.0
+  },
+  {
+   "key": "diff-2-0",
+   "id": "diff-2-0",
+   "vertexCount": 24,
+   "offset": 5654,
+   "mean": 0.858,
+   "min": 0.375
+  },
+  {
+   "key": "branch-2-0",
+   "id": "branch-2-0",
+   "vertexCount": 24,
+   "offset": 5678,
+   "mean": 0.354,
+   "min": 0.0
+  },
+  {
+   "key": "diff-2-1",
+   "id": "diff-2-1",
+   "vertexCount": 24,
+   "offset": 5702,
+   "mean": 0.823,
+   "min": 0.438
+  },
+  {
+   "key": "branch-2-1",
+   "id": "branch-2-1",
+   "vertexCount": 24,
+   "offset": 5726,
+   "mean": 0.362,
+   "min": 0.0
+  },
+  {
+   "key": "diff-2-2",
+   "id": "diff-2-2",
+   "vertexCount": 24,
+   "offset": 5750,
+   "mean": 0.803,
+   "min": 0.312
+  },
+  {
+   "key": "branch-2-2",
+   "id": "branch-2-2",
+   "vertexCount": 24,
+   "offset": 5774,
+   "mean": 0.284,
+   "min": 0.0
+  },
+  {
+   "key": "cw-2",
+   "id": "cw-2",
+   "vertexCount": 275,
+   "offset": 5798,
+   "mean": 0.735,
+   "min": 0.0
+  },
+  {
+   "key": "hw-2",
+   "id": "hw-2",
+   "vertexCount": 275,
+   "offset": 6073,
+   "mean": 0.807,
+   "min": 0.013
+  },
+  {
+   "key": "hanger-2",
+   "id": "hanger-2",
+   "vertexCount": 192,
+   "offset": 6348,
+   "mean": 0.622,
+   "min": 0.0
+  },
+  {
+   "key": "dr-2",
+   "id": "dr-2",
+   "vertexCount": 209,
+   "offset": 6540,
+   "mean": 0.521,
+   "min": 0.0
+  },
+  {
+   "key": "fp-2",
+   "id": "fp-2",
+   "vertexCount": 275,
+   "offset": 6749,
+   "mean": 0.679,
+   "min": 0.0
+  },
+  {
+   "key": "spr-2-0",
+   "id": "spr-2-0",
+   "vertexCount": 43,
+   "offset": 7024,
+   "mean": 0.454,
+   "min": 0.0
+  },
+  {
+   "key": "spr-2-1",
+   "id": "spr-2-1",
+   "vertexCount": 43,
+   "offset": 7067,
+   "mean": 0.392,
+   "min": 0.0
+  },
+  {
+   "key": "spr-2-2",
+   "id": "spr-2-2",
+   "vertexCount": 43,
+   "offset": 7110,
+   "mean": 0.336,
+   "min": 0.0
+  },
+  {
+   "key": "spr-2-3",
+   "id": "spr-2-3",
+   "vertexCount": 43,
+   "offset": 7153,
+   "mean": 0.14,
+   "min": 0.0
+  },
+  {
+   "key": "sensor-2",
+   "id": "sensor-2",
+   "vertexCount": 165,
+   "offset": 7196,
+   "mean": 0.805,
+   "min": 0.423
+  },
+  {
+   "key": "stack",
+   "id": "stack",
+   "vertexCount": 143,
+   "offset": 7361,
+   "mean": 0.673,
+   "min": 0.0
+  },
+  {
+   "key": "riser",
+   "id": "riser",
+   "vertexCount": 143,
+   "offset": 7504,
+   "mean": 0.585,
+   "min": 0.0
+  },
+  {
+   "key": "clash-pipe",
+   "id": "clash-pipe",
+   "vertexCount": 209,
+   "offset": 7647,
+   "mean": 0.75,
+   "min": 0.0
+  }
+ ]
+}
