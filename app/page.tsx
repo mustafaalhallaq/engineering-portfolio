@@ -4,7 +4,7 @@ import { getExperiencePages, getProjects, profile, site } from '@/lib/content';
 import { media, withBase } from '@/lib/media';
 import type { Fact } from '@/lib/types';
 import HomeExperience, { type ChapterContent } from '@/components/v2/HomeExperience';
-import HeroDrawing from '@/components/v2/HeroDrawing';
+import TestSectionHero from '@/components/v5/TestSectionHero';
 import VisitKhutwa from '@/components/v2/VisitKhutwa';
 import KhutwaMap from '@/components/v2/KhutwaMap';
 
@@ -34,29 +34,21 @@ export default function Home() {
     <HomeExperience chapters={chapters}>
       {/* the first frame already wears the opening chapter's tone, before any script loads */}
       <script dangerouslySetInnerHTML={{ __html: `document.documentElement.dataset.homeTone='dark'` }} />
-      {/* 00: the title sheet. The wing is drawn above; name and links sit on the lower edge. */}
-      <section id="ch-intro" className="chapter hero" aria-labelledby="hero-name">
-        <HeroDrawing />
-        <div className="chapter-inner hero-inner">
-          <p className="chapter-num hero-kicker">00 <span>{home.hero.kicker}</span></p>
-          <div className="hero-low">
-            <h1 id="hero-name" className="hero-name"><span>Mustafa</span> <span>Alhallaq</span></h1>
-            <div className="hero-side">
-              <p className="hero-line">{home.hero.line}</p>
-              <div className="hero-links">
-                <Link href="/projects/" className="btn">Projects</Link>
-                <a href={withBase(site.cv)} download className="btn btn-ghost">Download CV</a>
-                <a href={site.linkedin} className="btn btn-ghost" rel="me noopener" target="_blank">LinkedIn</a>
-                <a href={`mailto:${site.email}`} className="btn btn-ghost">Email</a>
-              </div>
-              <dl className="title-block">
-                {home.hero.titleBlock.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-              </dl>
-            </div>
-          </div>
+      {/* 00: the test section. Name and links are complete HTML; the wing arrives behind them. */}
+      <TestSectionHero index={[...home.chapters.map((c) => ({ id: c.id, num: c.num, label: chapters.find((x) => x.id === c.id)?.label ?? c.title })), { id: 'index', num: '07', label: 'Khutwa and index' }]}>
+        <p className="mono ts-kicker">{home.hero.kicker}</p>
+        <h1 id="hero-name" className="ts-name"><span>Mustafa</span> <span>Alhallaq</span></h1>
+        <p className="ts-line">{home.hero.line}</p>
+        <div className="ts-links">
+          <Link href="/projects/" className="btn">Projects</Link>
+          <a href={withBase(site.cv)} download className="btn btn-ghost">Download CV</a>
+          <a href="#quick-view" className="btn btn-ghost">Quick view</a>
+          <a href={`mailto:${site.email}`} className="btn btn-ghost">Contact</a>
         </div>
-        <p className="scroll-cue" aria-hidden="true">Scroll to enter</p>
-      </section>
+        <dl className="ts-facts">
+          {home.hero.titleBlock.slice(1).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+      </TestSectionHero>
 
       {home.chapters.map((c, ci) => {
         const p = c.project ? projects.find((x) => x.slug === c.project) : undefined;

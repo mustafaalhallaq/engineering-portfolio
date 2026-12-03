@@ -148,7 +148,17 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
       pool.forEach((el, id) => { if (!seen.has(id)) el.style.opacity = '0'; });
     };
 
-    (async () => {
+    // V5: the opening test section has its own light renderer. The journey scene (and its
+    // downloads) waits until the visitor actually scrolls towards the first chapter.
+    let started = false;
+    const start = () => {
+      if (started || !alive) return;
+      started = true;
+      window.removeEventListener('scroll', maybeStart);
+      void boot();
+    };
+    const maybeStart = () => { if (window.scrollY > window.innerHeight * 0.25 || location.hash.startsWith('#ch-')) start(); };
+    const boot = async () => {
       let webglAvailable: () => boolean;
       try { ({ webglAvailable } = await import('@/lib/v2/stage')); } catch (e) { if (!reloadIfStale(e)) home.classList.add('no-webgl'); return; }
       if (!webglAvailable()) { home.classList.add('no-webgl'); applyTone(0); return; }
@@ -169,12 +179,15 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
         console.error(e);
         home.classList.add('no-webgl');
       }
-    })();
+    };
+    window.addEventListener('scroll', maybeStart, { passive: true });
+    maybeStart();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     applyTone(0);
     return () => {
       alive = false;
+      window.removeEventListener('scroll', maybeStart);
       window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize);
       cancelAnimationFrame(raf); clearTimeout(rt); dispose();
       pool.forEach((el) => el.remove());
@@ -198,7 +211,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
         </div>
         <div ref={labelsRef} className="home-labels" />
       </div>
-      <nav className="home-rail" aria-label="Chapters">
+      <nav className="home-rail" aria-label="Chapters" data-away={active === 0 || undefined}>
         <ol>
           {rail.map((c) => {
             const i = chapters.indexOf(c);

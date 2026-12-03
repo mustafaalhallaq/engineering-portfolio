@@ -30,7 +30,7 @@ export default function SiteFooter() {
             </ul>
           </nav>
         </div>
-        <p className="figure-num mt-4">All figures are my own or my teams' work unless credited. Numbers are labelled as measured, calculated, simulated or design targets.</p>
+        <p className="figure-num mt-4">Project visuals and results are based on original engineering work, team contributions and credited illustrations.</p>
       </div>
     </footer>
   );
