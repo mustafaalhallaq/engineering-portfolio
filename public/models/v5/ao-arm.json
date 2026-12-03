@@ -1,0 +1,234 @@
+{
+ "format": "uint8 per vertex, 0 = fully occluded, 255 = open; parts concatenated in the order listed",
+ "exhibit": "arm",
+ "source": "buildArmV4(palette, { deck: true }), home pose setJoints([0.5, -0.5, -1.2, -0.5, 0, 0.5]). Illustrative arm, not the team design.",
+ "vertices": 223016,
+ "bake": {
+  "engine": "Cycles AO bake to a per-vertex colour attribute (Blender 5.1.2)",
+  "samples": 128,
+  "reach_fraction_of_size": 0.1,
+  "late_parts": {
+   "rule": "glass, opacity below 0.5, or a cover",
+   "covers": [],
+   "note": "baked last, with everything visible; hidden while the other parts were baked"
+  }
+ },
+ "parts": [
+  {
+   "key": "deck",
+   "id": "deck",
+   "vertexCount": 22332,
+   "offset": 0,
+   "mean": 0.659,
+   "min": 0.0
+  },
+  {
+   "key": "base",
+   "id": "base",
+   "vertexCount": 16692,
+   "offset": 22332,
+   "mean": 0.229,
+   "min": 0.0
+  },
+  {
+   "key": "j1",
+   "id": "j1",
+   "vertexCount": 19860,
+   "offset": 39024,
+   "mean": 0.427,
+   "min": 0.0
+  },
+  {
+   "key": "j2",
+   "id": "j2",
+   "vertexCount": 14544,
+   "offset": 58884,
+   "mean": 0.212,
+   "min": 0.0
+  },
+  {
+   "key": "hub-1",
+   "id": "hub-1",
+   "vertexCount": 4644,
+   "offset": 73428,
+   "mean": 0.117,
+   "min": 0.0
+  },
+  {
+   "key": "link-1",
+   "id": "link-1",
+   "vertexCount": 196,
+   "offset": 78072,
+   "mean": 0.001,
+   "min": 0.0
+  },
+  {
+   "key": "j3",
+   "id": "j3",
+   "vertexCount": 14544,
+   "offset": 78268,
+   "mean": 0.226,
+   "min": 0.0
+  },
+  {
+   "key": "hub-2",
+   "id": "hub-2",
+   "vertexCount": 4644,
+   "offset": 92812,
+   "mean": 0.115,
+   "min": 0.0
+  },
+  {
+   "key": "link-2",
+   "id": "link-2",
+   "vertexCount": 196,
+   "offset": 97456,
+   "mean": 0.076,
+   "min": 0.0
+  },
+  {
+   "key": "j4",
+   "id": "j4",
+   "vertexCount": 14400,
+   "offset": 97652,
+   "mean": 0.217,
+   "min": 0.0
+  },
+  {
+   "key": "j5",
+   "id": "j5",
+   "vertexCount": 14472,
+   "offset": 112052,
+   "mean": 0.186,
+   "min": 0.0
+  },
+  {
+   "key": "palm",
+   "id": "palm",
+   "vertexCount": 2796,
+   "offset": 126524,
+   "mean": 0.266,
+   "min": 0.0
+  },
+  {
+   "key": "rail",
+   "id": "rail",
+   "vertexCount": 2076,
+   "offset": 129320,
+   "mean": 0.119,
+   "min": 0.0
+  },
+  {
+   "key": "jaw-l",
+   "id": "jaw-l",
+   "vertexCount": 1200,
+   "offset": 131396,
+   "mean": 0.008,
+   "min": 0.0
+  },
+  {
+   "key": "pad-l",
+   "id": "pad-l",
+   "vertexCount": 144,
+   "offset": 132596,
+   "mean": 0.0,
+   "min": 0.0
+  },
+  {
+   "key": "jaw-r",
+   "id": "jaw-r",
+   "vertexCount": 1200,
+   "offset": 132740,
+   "mean": 0.634,
+   "min": 0.0
+  },
+  {
+   "key": "pad-r",
+   "id": "pad-r",
+   "vertexCount": 144,
+   "offset": 133940,
+   "mean": 0.347,
+   "min": 0.0
+  },
+  {
+   "key": "camera",
+   "id": "camera",
+   "vertexCount": 852,
+   "offset": 134084,
+   "mean": 0.446,
+   "min": 0.0
+  },
+  {
+   "key": "clamp-2",
+   "id": "clamp-2",
+   "vertexCount": 3336,
+   "offset": 134936,
+   "mean": 0.279,
+   "min": 0.0
+  },
+  {
+   "key": "clevis-4",
+   "id": "clevis-4",
+   "vertexCount": 12516,
+   "offset": 138272,
+   "mean": 0.547,
+   "min": 0.0
+  },
+  {
+   "key": "cable-2",
+   "id": "cable-2",
+   "vertexCount": 4932,
+   "offset": 150788,
+   "mean": 0.537,
+   "min": 0.0
+  },
+  {
+   "key": "clamp-1",
+   "id": "clamp-1",
+   "vertexCount": 3336,
+   "offset": 155720,
+   "mean": 0.267,
+   "min": 0.0
+  },
+  {
+   "key": "clevis-3",
+   "id": "clevis-3",
+   "vertexCount": 14364,
+   "offset": 159056,
+   "mean": 0.532,
+   "min": 0.0
+  },
+  {
+   "key": "cable-1",
+   "id": "cable-1",
+   "vertexCount": 4932,
+   "offset": 173420,
+   "mean": 0.483,
+   "min": 0.0
+  },
+  {
+   "key": "pin-2",
+   "id": "pin-2",
+   "vertexCount": 17280,
+   "offset": 178352,
+   "mean": 0.109,
+   "min": 0.0
+  },
+  {
+   "key": "bearing-0",
+   "id": "bearing-0",
+   "vertexCount": 12840,
+   "offset": 195632,
+   "mean": 0.052,
+   "min": 0.0
+  },
+  {
+   "key": "act-1",
+   "id": "act-1",
+   "vertexCount": 14544,
+   "offset": 208472,
+   "mean": 0.12,
+   "min": 0.0
+  }
+ ]
+}

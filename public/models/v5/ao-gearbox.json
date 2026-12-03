@@ -1,0 +1,132 @@
+{
+ "format": "uint8 per vertex, 0 = fully occluded, 255 = open; parts concatenated in the order listed",
+ "exhibit": "gearbox",
+ "source": "buildGearbox(palette, false): the home gear-train exhibit",
+ "vertices": 68956,
+ "bake": {
+  "engine": "Cycles AO bake to a per-vertex colour attribute (Blender 5.1.2)",
+  "samples": 128,
+  "reach_fraction_of_size": 0.1,
+  "late_parts": {
+   "rule": "glass, opacity below 0.5, or a cover",
+   "covers": [
+    "housing"
+   ],
+   "note": "baked last, with everything visible; hidden while the other parts were baked"
+  }
+ },
+ "parts": [
+  {
+   "key": "pinion-1",
+   "id": "pinion-1",
+   "vertexCount": 3612,
+   "offset": 0,
+   "mean": 0.679,
+   "min": 0.0
+  },
+  {
+   "key": "gear-1",
+   "id": "gear-1",
+   "vertexCount": 6684,
+   "offset": 3612,
+   "mean": 0.717,
+   "min": 0.0
+  },
+  {
+   "key": "pinion-2",
+   "id": "pinion-2",
+   "vertexCount": 3612,
+   "offset": 10296,
+   "mean": 0.542,
+   "min": 0.0
+  },
+  {
+   "key": "gear-2",
+   "id": "gear-2",
+   "vertexCount": 5916,
+   "offset": 13908,
+   "mean": 0.743,
+   "min": 0.0
+  },
+  {
+   "key": "shaft-a",
+   "id": "shaft-a",
+   "vertexCount": 88,
+   "offset": 19824,
+   "mean": 0.128,
+   "min": 0.0
+  },
+  {
+   "key": "shaft-b",
+   "id": "shaft-b",
+   "vertexCount": 88,
+   "offset": 19912,
+   "mean": 0.48,
+   "min": 0.0
+  },
+  {
+   "key": "shaft-c",
+   "id": "shaft-c",
+   "vertexCount": 88,
+   "offset": 20000,
+   "mean": 0.914,
+   "min": 0.713
+  },
+  {
+   "key": "bearing-0",
+   "id": "bearing-0",
+   "vertexCount": 13920,
+   "offset": 20088,
+   "mean": 0.247,
+   "min": 0.0
+  },
+  {
+   "key": "bearing-1",
+   "id": "bearing-1",
+   "vertexCount": 13920,
+   "offset": 34008,
+   "mean": 0.27,
+   "min": 0.0
+  },
+  {
+   "key": "bearing-2",
+   "id": "bearing-2",
+   "vertexCount": 13920,
+   "offset": 47928,
+   "mean": 0.303,
+   "min": 0.0
+  },
+  {
+   "key": "housing",
+   "id": "housing",
+   "vertexCount": 496,
+   "offset": 61848,
+   "mean": 0.34,
+   "min": 0.0
+  },
+  {
+   "key": "motor",
+   "id": "motor",
+   "vertexCount": 2448,
+   "offset": 62344,
+   "mean": 0.512,
+   "min": 0.0
+  },
+  {
+   "key": "motor-mount",
+   "id": "motor-mount",
+   "vertexCount": 2196,
+   "offset": 64792,
+   "mean": 0.255,
+   "min": 0.0
+  },
+  {
+   "key": "screws-housing",
+   "id": "screws-housing",
+   "vertexCount": 1968,
+   "offset": 66988,
+   "mean": 0.208,
+   "min": 0.0
+  }
+ ]
+}
