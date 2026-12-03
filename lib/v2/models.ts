@@ -964,8 +964,11 @@ export const MEP_COLOURS: Record<string, string> = {
   hvac: '#4f86b8', water: '#3f9a63', hot: '#d1572b', drainage: '#8a6a45', fire: '#c3262e', power: '#7d63a8', sensors: '#e2b23a', structure: '#d9d5cb',
 };
 
-export function buildBuilding(palette: Palette, opts: { basement?: boolean } = {}): BuildingModel {
+export function buildBuilding(palette: Palette, opts: { basement?: boolean; detail?: boolean } = {}): BuildingModel {
   const basement = !!opts.basement;
+  // V5: fittings, joints and supports on every run (environment page only; the home exhibit stays light)
+  const rich = !!opts.detail && !LITE.on;
+  const withFit = (g: THREE.BufferGeometry, extra: () => THREE.BufferGeometry[]) => rich ? mergeAll([g, ...extra()]) : g;
   const asm = new Assembly(palette);
   const W = 3.6, D = 2.2, F = 0.9, floors = 3, slab = 0.06;
   const disc: Record<string, THREE.Object3D[]> = { structure: [], hvac: [], water: [], hot: [], drainage: [], fire: [], power: [], sensors: [] };
@@ -997,6 +1000,20 @@ export function buildBuilding(palette: Palette, opts: { basement?: boolean } = {
     const glass = mergeGeometries([new THREE.PlaneGeometry(W, F * floors).translate(0, F * floors / 2, -D / 2 - 0.025), new THREE.PlaneGeometry(D, F * floors).rotateY(Math.PI / 2).translate(-W / 2 - 0.025, F * floors / 2, 0)]);
     disc.structure.push(asm.add('glazing', 'Glazing', glass, { base: '#a9c3d4', opacity: 0.16, explode: V(-0.3, 0, -0.5), edgeAngle: 89 }).group);
   }
+  if (rich) {
+    // roof edge protection: posts, top and mid rails and a toe board round the roof slab (generic)
+    const yR = F * floors + slab / 2, g: THREE.BufferGeometry[] = [], e = 0.04;
+    const xs = [-W / 2 + e, W / 2 - e], zs = [-D / 2 + e, D / 2 - e];
+    for (let x = xs[0]; x <= xs[1] + 1e-6; x += (xs[1] - xs[0]) / 12) zs.forEach((z) => g.push(new THREE.BoxGeometry(0.012, 0.14, 0.012).translate(x, yR + 0.07, z)));
+    for (let z = zs[0] + (zs[1] - zs[0]) / 7; z < zs[1] - 1e-6; z += (zs[1] - zs[0]) / 7) xs.forEach((x) => g.push(new THREE.BoxGeometry(0.012, 0.14, 0.012).translate(x, yR + 0.07, z)));
+    [0.14, 0.075].forEach((h) => {
+      zs.forEach((z) => g.push(new THREE.BoxGeometry(W - 2 * e, 0.01, 0.01).translate(0, yR + h, z)));
+      xs.forEach((x) => g.push(new THREE.BoxGeometry(0.01, 0.01, D - 2 * e).translate(x, yR + h, 0)));
+    });
+    zs.forEach((z) => g.push(new THREE.BoxGeometry(W - 2 * e, 0.025, 0.004).translate(0, yR + 0.0125, z)));
+    xs.forEach((x) => g.push(new THREE.BoxGeometry(0.004, 0.025, D - 2 * e).translate(x, yR + 0.0125, 0)));
+    disc.structure.push(asm.add('guard', 'Roof edge protection', mergeAll(g), { base: '#a3aab1', explode: V(0, floors * 0.5, 0), edgeAngle: 60 }).group);
+  }
   // roof plant
   const ahuGeo = mergeGeometries([
     roundedBox(0.9, 0.36, 0.5, 0.02).translate(0, 0.18, 0),
@@ -1004,12 +1021,31 @@ export function buildBuilding(palette: Palette, opts: { basement?: boolean } = {
     new THREE.CylinderGeometry(0.11, 0.11, 0.03, 28).translate(0.2, 0.37, 0),
     new THREE.CylinderGeometry(0.11, 0.11, 0.03, 28).translate(-0.2, 0.37, 0),
     ...[-1, 1].map((sx) => new THREE.BoxGeometry(0.04, 0.05, 0.56).translate(sx * 0.4, 0.025, 0)),
+    // V5: intake louvres, fan guards, access-door hinges and handles, a base frame (generic)
+    ...(rich ? [
+      ...Array.from({ length: 7 }, (_, k) => new THREE.BoxGeometry(0.012, 0.024, 0.42).rotateZ(0.5).translate(-0.455, 0.07 + k * 0.04, 0)),
+      ...[-0.2, 0.2].flatMap((x) => [new THREE.TorusGeometry(0.1, 0.006, 6, 28).rotateX(Math.PI / 2).translate(x, 0.39, 0), ...[0, 1, 2, 3].map((k) => new THREE.BoxGeometry(0.2, 0.006, 0.006).rotateY((k * Math.PI) / 4).translate(x, 0.39, 0))]),
+      ...[-0.15, 0.15].flatMap((x) => [new THREE.BoxGeometry(0.012, 0.05, 0.03).translate(x + 0.1, 0.2, 0.258), ...[0.08, 0.28].map((y) => new THREE.CylinderGeometry(0.008, 0.008, 0.04, 8).translate(x - 0.13, y, 0.256))]),
+      new THREE.BoxGeometry(0.94, 0.03, 0.04).translate(0, 0.015, 0.25), new THREE.BoxGeometry(0.94, 0.03, 0.04).translate(0, 0.015, -0.25),
+    ] : []),
   ]);
   const ahu = asm.add('ahu', 'Air-handling unit', ahuGeo, { at: V(-0.9, F * floors + slab / 2, -0.4), base: '#9fa6ad', explode: V(0, 0.8, 0) });
   disc.hvac.push(ahu.group);
-  const tank = asm.add('tank', 'Water storage tank', new THREE.CylinderGeometry(0.2, 0.2, 0.42, 24).translate(0, 0.21, 0), { at: V(1.1, F * floors + slab / 2, -0.5), base: '#a8b1a6', explode: V(0, 0.8, 0) });
+  const tank = asm.add('tank', 'Water storage tank', withFit(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 32).translate(0, 0.21, 0), () => [
+    ...[0.08, 0.21, 0.34].map((y) => ringY(0.199, 0.208, 0.02, 32).translate(0, y, 0)),
+    new THREE.CylinderGeometry(0.07, 0.07, 0.03, 20).translate(0.06, 0.435, 0.04), new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12).translate(-0.1, 0.44, -0.05),
+  ]), { at: V(1.1, F * floors + slab / 2, -0.5), base: '#a8b1a6', explode: V(0, 0.8, 0) });
   disc.water.push(tank.group);
-  const pump = asm.add('pump', 'Fire pump set', new THREE.BoxGeometry(0.4, 0.22, 0.25).translate(0, 0.11, 0), { at: V(1.2, slab / 2 - B, 0.6), base: '#b5484d', explode: V(0.4, basement ? -0.5 : 0, 0.4) });
+  const pump = asm.add('pump', 'Fire pump set', rich ? mergeAll([
+    // base frame, motor with cooling fins, coupling guard and an end-suction pump volute (generic)
+    new THREE.BoxGeometry(0.42, 0.03, 0.22).translate(0, 0.015, 0),
+    new THREE.CylinderGeometry(0.065, 0.065, 0.18, 24).rotateZ(Math.PI / 2).translate(-0.09, 0.11, 0),
+    ...Array.from({ length: 12 }, (_, k) => new THREE.BoxGeometry(0.16, 0.014, 0.006).translate(0, 0.068, 0).rotateX((k / 12) * Math.PI * 2).translate(-0.09, 0.11, 0)),
+    new THREE.BoxGeometry(0.06, 0.08, 0.1).translate(0.03, 0.09, 0),
+    lathe([[0, -0.04], [0.08, -0.04], [0.085, -0.02], [0.085, 0.03], [0.05, 0.05], [0, 0.05]], 24).rotateZ(Math.PI / 2).translate(0.12, 0.11, 0),
+    new THREE.CylinderGeometry(0.03, 0.03, 0.1, 14).translate(0.13, 0.2, 0),
+    new THREE.CylinderGeometry(0.03, 0.03, 0.08, 14).rotateZ(Math.PI / 2).translate(0.2, 0.11, 0),
+  ]) : new THREE.BoxGeometry(0.4, 0.22, 0.25).translate(0, 0.11, 0), { at: V(1.2, slab / 2 - B, 0.6), base: '#b5484d', explode: V(0.4, basement ? -0.5 : 0, 0.4) });
   disc.fire.push(pump.group);
   const clashes: BuildingClash[] = [];
   const ring = (at: THREE.Vector3) => {
@@ -1055,49 +1091,65 @@ export function buildBuilding(palette: Palette, opts: { basement?: boolean } = {
     clashes.push({ id: 'C-03', type: 'Clearance', level: 'Basement', title: 'Hot water flow pipe through the booster set access zone', fix: 'Pipe raised over the zone', part: 'hw-primary', at: V(0.5, y0 + 0.1, -0.35), view: { pos: [2.4, -0.1, 1.6], target: [0.3, y0 - 0.1, -0.4], radius: 0.9 }, marker: m3,
       resolve: (k) => { (m3.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k); m3.visible = !!m3.userData.on && k < 0.99; } });
     // electrical containment riser and per-floor trays
-    const trayGeo = (len: number) => mergeGeometries([new THREE.BoxGeometry(0.14, 0.008, len).translate(0, -0.016, 0), new THREE.BoxGeometry(0.008, 0.04, len).translate(-0.066, 0, 0), new THREE.BoxGeometry(0.008, 0.04, len).translate(0.066, 0, 0)]);
+    const trayGeo = (len: number) => mergeAll([...(rich ? trayRungs(0.14, len, 0.08) : []), new THREE.BoxGeometry(0.14, 0.008, len).translate(0, -0.016, 0), new THREE.BoxGeometry(0.008, 0.04, len).translate(-0.066, 0, 0), new THREE.BoxGeometry(0.008, 0.04, len).translate(0.066, 0, 0)]);
     disc.power.push(asm.add('tray-riser', 'Cable tray riser', trayGeo(F * floors + B - 0.5).rotateX(Math.PI / 2).translate(0, (F * floors - B) / 2 + 0.25, 0), { at: V(-0.75, 0, 1.02), base: MEP_COLOURS.power, explode: V(-0.3, 0, 0.3) }).group);
   }
   const trays: Record<number, ReturnType<typeof asm.add>> = {};
   for (let i = 0; i < floors; i++) {
     const y = i * F + F - 0.16;
-    const hv = asm.add(`duct-${i}`, 'Supply ductwork', duct([V(-0.9, F * floors, -0.4), V(-0.9, y, -0.4), V(1.4, y, -0.4)], 0.18, 0.12), { base: MEP_COLOURS.hvac, explode: V(0, i * 0.5, -0.2), edgeAngle: 40 });
+    const ceil = (i + 1) * F - slab / 2;
+    const dPts = [V(-0.9, F * floors, -0.4), V(-0.9, y, -0.4), V(1.4, y, -0.4)];
+    // trapeze positions chosen clear of the branch take-offs, the riser and the clash pipe
+    const hv = asm.add(`duct-${i}`, 'Supply ductwork', withFit(duct(dPts, 0.18, 0.12), () => [
+      ...ductFlanges(dPts, 0.18, 0.12, 0.34),
+      ...[-0.68, -0.05, 0.62, 1.3].flatMap((x) => trapeze(V(x, y, -0.4), V(1, 0, 0), 0.09, 0.065, ceil)),
+    ]), { base: MEP_COLOURS.hvac, explode: V(0, i * 0.5, -0.2), edgeAngle: 40 });
     disc.hvac.push(hv.group);
     for (let k = 0; k < 3; k++) {
-      const dif = asm.add(`diff-${i}-${k}`, 'Diffuser', new THREE.BoxGeometry(0.16, 0.03, 0.16), { at: V(-0.4 + k * 0.7, y - 0.08, 0.05), base: MEP_COLOURS.hvac, explode: V(0, i * 0.5, -0.1) });
-      const br = asm.add(`branch-${i}-${k}`, 'Branch duct', duct([V(-0.4 + k * 0.7, y, -0.32), V(-0.4 + k * 0.7, y, 0.05)], 0.1, 0.08), { base: MEP_COLOURS.hvac, explode: V(0, i * 0.5, -0.1) });
+      const dif = asm.add(`diff-${i}-${k}`, 'Diffuser', rich ? diffuser(0.17) : new THREE.BoxGeometry(0.16, 0.03, 0.16), { at: V(-0.4 + k * 0.7, y - (rich ? 0.095 : 0.08), 0.05), base: MEP_COLOURS.hvac, explode: V(0, i * 0.5, -0.1) });
+      const bPts = [V(-0.4 + k * 0.7, y, -0.32), V(-0.4 + k * 0.7, y, 0.05)];
+      const br = asm.add(`branch-${i}-${k}`, 'Branch duct', withFit(duct(bPts, 0.1, 0.08), () => [
+        ...ductFlanges(bPts, 0.1, 0.08, 0.3),
+        // volume control damper: quadrant handle on the branch
+        new THREE.BoxGeometry(0.03, 0.012, 0.03).translate(-0.4 + k * 0.7 + 0.05, y + 0.02, -0.2),
+      ]), { base: MEP_COLOURS.hvac, explode: V(0, i * 0.5, -0.1) });
       disc.hvac.push(dif.group, br.group);
     }
-    const cw = asm.add(`cw-${i}`, 'Cold water distribution', pipe([V(1.1, F * floors, -0.5), V(1.1, y + 0.04, -0.5), V(1.1, y + 0.04, 0.7), V(-1.3, y + 0.04, 0.7)], 0.025), { base: MEP_COLOURS.water, explode: V(0.2, i * 0.5, 0.2) });
-    const hw = asm.add(`hw-${i}`, 'Hot water distribution', pipe([V(1.0, F * floors, -0.55), V(1.0, y + 0.1, -0.55), V(1.0, y + 0.1, 0.62), V(-1.3, y + 0.1, 0.62)], 0.022), { base: MEP_COLOURS.hot, explode: V(0.2, i * 0.5, 0.25) });
+    const cwPts = [V(1.1, F * floors, -0.5), V(1.1, y + 0.04, -0.5), V(1.1, y + 0.04, 0.7), V(-1.3, y + 0.04, 0.7)];
+    const hwPts = [V(1.0, F * floors, -0.55), V(1.0, y + 0.1, -0.55), V(1.0, y + 0.1, 0.62), V(-1.3, y + 0.1, 0.62)];
+    const cw = asm.add(`cw-${i}`, 'Cold water distribution', withFit(pipe(cwPts, 0.025), () => [...pipeFittings(cwPts, 0.025, 0.5), valve(V(1.1, y + 0.04, -0.2), V(0, 0, 1), 0.025)]), { base: MEP_COLOURS.water, explode: V(0.2, i * 0.5, 0.2) });
+    const hw = asm.add(`hw-${i}`, 'Hot water distribution', withFit(pipe(hwPts, 0.022), () => [...pipeFittings(hwPts, 0.022, 0.5), valve(V(1.0, y + 0.1, -0.05), V(0, 0, 1), 0.022)]), { base: MEP_COLOURS.hot, explode: V(0.2, i * 0.5, 0.25) });
     disc.water.push(cw.group); disc.hot.push(hw.group);
     // drop-rod hangers from the slab above to the pipe runs
-    const ceil = (i + 1) * F - slab / 2;
-    const hang = mergeGeometries([0.4, -0.3, -1.0].flatMap((x) => [
+    const hang = mergeAll([0.4, -0.3, -1.0].flatMap((x) => [
+      ...(rich ? [new THREE.TorusGeometry(0.031, 0.005, 6, 16).rotateY(Math.PI / 2).translate(x, y + 0.04, 0.7), new THREE.TorusGeometry(0.028, 0.005, 6, 16).rotateY(Math.PI / 2).translate(x, y + 0.1, 0.62), new THREE.CylinderGeometry(0.004, 0.004, 0.09, 6).translate(x, y + 0.07, 0.62)] : []),
       new THREE.CylinderGeometry(0.006, 0.006, ceil - (y + 0.04), 6).translate(x, (ceil + y + 0.04) / 2, 0.7),
       new THREE.BoxGeometry(0.05, 0.008, 0.16).translate(x, y + 0.012, 0.66),
     ]));
     disc.water.push(asm.add(`hanger-${i}`, 'Pipe hangers', hang, { base: '#7d8288', explode: V(0.2, i * 0.5, 0.2) }).group);
     // drainage falls towards the stack: 1:40 slope exaggerated for legibility
-    const dr = asm.add(`dr-${i}`, 'Drainage branch, laid to fall', pipe([V(-1.3, i * F + 0.12, 0.85), V(1.5, i * F + 0.06, 0.85), V(1.5, i * F - 0.0, 0.85)], 0.04), { base: MEP_COLOURS.drainage, explode: V(0, i * 0.5, 0.5) });
+    const drPts = [V(-1.3, i * F + 0.12, 0.85), V(1.5, i * F + 0.06, 0.85), V(1.5, i * F - 0.0, 0.85)];
+    const dr = asm.add(`dr-${i}`, 'Drainage branch, laid to fall', withFit(pipe(drPts, 0.04), () => [...pipeFittings(drPts, 0.04, 0.6), new THREE.CylinderGeometry(0.03, 0.03, 0.03, 14).rotateZ(Math.PI / 2).translate(-1.33, i * F + 0.121, 0.85)]), { base: MEP_COLOURS.drainage, explode: V(0, i * 0.5, 0.5) });
     disc.drainage.push(dr.group);
-    const fp = asm.add(`fp-${i}`, 'Sprinkler main', pipe([V(1.2, slab, 0.6), V(1.2, y + 0.02, 0.6), V(1.2, y + 0.02, 0.0), V(-1.5, y + 0.02, 0.0)], 0.03), { base: MEP_COLOURS.fire, explode: V(0, i * 0.5, 0.1) });
+    const fpPts = [V(1.2, slab, 0.6), V(1.2, y + 0.02, 0.6), V(1.2, y + 0.02, 0.0), V(-1.5, y + 0.02, 0.0)];
+    const fp = asm.add(`fp-${i}`, 'Sprinkler main', withFit(pipe(fpPts, 0.03), () => pipeFittings(fpPts, 0.03, 0.45)), { base: MEP_COLOURS.fire, explode: V(0, i * 0.5, 0.1) });
     disc.fire.push(fp.group);
     for (let k = 0; k < 4; k++) {
-      const hd = asm.add(`spr-${i}-${k}`, 'Sprinkler head', new THREE.ConeGeometry(0.03, 0.06, 10).rotateX(Math.PI), { at: V(-1.3 + k * 0.75, y - 0.03, 0.0), base: MEP_COLOURS.fire, explode: V(0, i * 0.5, 0.1) });
+      const hd = asm.add(`spr-${i}-${k}`, 'Sprinkler head', rich ? sprinkler(0.026) : new THREE.ConeGeometry(0.03, 0.06, 10).rotateX(Math.PI), { at: V(-1.3 + k * 0.75, y - (rich ? 0.0 : 0.03), 0.0), base: MEP_COLOURS.fire, explode: V(0, i * 0.5, 0.1) });
       disc.fire.push(hd.group);
     }
     if (basement) {
       // cable tray along the floor; on level 1 it was set at the pipe level, which is clash C-02
       const ty = i === 1 ? y + 0.04 : y - 0.07;
-      const tg = mergeGeometries([new THREE.BoxGeometry(0.14, 0.008, 0.8).translate(0, -0.016, 0), new THREE.BoxGeometry(0.008, 0.04, 0.8).translate(-0.066, 0, 0), new THREE.BoxGeometry(0.008, 0.04, 0.8).translate(0.066, 0, 0)]);
+      const tg = mergeAll([...(rich ? trayRungs(0.14, 0.8, 0.07) : []), new THREE.BoxGeometry(0.14, 0.008, 0.8).translate(0, -0.016, 0), new THREE.BoxGeometry(0.008, 0.04, 0.8).translate(-0.066, 0, 0), new THREE.BoxGeometry(0.008, 0.04, 0.8).translate(0.066, 0, 0)]);
       trays[i] = asm.add(`tray-${i}`, i === 1 ? 'Cable tray (clashing)' : 'Cable tray', tg, { at: V(-0.75, ty, 0.6), base: MEP_COLOURS.power, explode: V(-0.2, i * 0.5, 0.3) });
       disc.power.push(trays[i].group);
     }
     const sn = asm.add(`sensor-${i}`, 'Instrumentation family', new THREE.SphereGeometry(0.04, 14, 10), { at: V(-1.6, i * F + 0.5, -0.9), base: MEP_COLOURS.sensors, explode: V(-0.3, i * 0.5, 0) });
     disc.sensors.push(sn.group);
   }
-  disc.drainage.push(asm.add('stack', 'Soil stack', pipe([V(1.5, F * floors, 0.85), V(1.5, basement ? -B + 0.1 : -0.05, 0.85)], 0.05), { base: MEP_COLOURS.drainage, explode: V(0.3, 0, 0.5) }).group);
+  const stPts = [V(1.5, F * floors, 0.85), V(1.5, basement ? -B + 0.1 : -0.05, 0.85)];
+  disc.drainage.push(asm.add('stack', 'Soil stack', withFit(pipe(stPts, 0.05), () => [...pipeFittings(stPts, 0.05, 0.45), ...Array.from({ length: floors }, (_, k) => new THREE.TorusGeometry(0.058, 0.008, 6, 18).rotateX(Math.PI / 2).translate(1.5, k * F + 0.5, 0.85))]), { base: MEP_COLOURS.drainage, explode: V(0.3, 0, 0.5) }).group);
   disc.water.push(asm.add('riser', 'Water riser', pipe(basement ? [V(0.71, -B + slab / 2 + 0.12, -0.75), V(1.1, -B + slab / 2 + 0.12, -0.75), V(1.1, -B + slab / 2 + 0.12, -0.5), V(1.1, F * floors + 0.2, -0.5)] : [V(1.1, F * floors + 0.2, -0.5), V(1.1, slab, -0.5)], 0.03), { base: MEP_COLOURS.water, explode: V(0.2, 0, 0.2) }).group);
 
   // A deliberate clash on the top floor: a drainage branch through a duct.
@@ -1117,7 +1169,7 @@ export function buildBuilding(palette: Palette, opts: { basement?: boolean } = {
     clashes.splice(1, 0, { id: 'C-02', type: 'Hard', level: 'Level 1', title: 'Cable tray through the cold water main', fix: 'Tray dropped below the pipework', part: 'tray-1', at: V(-0.75, y1 + 0.12, 0.7), view: { pos: [1.2, 2.6, 4.2], target: [-0.7, y1, 0.6], radius: 1.1 }, marker: m2,
       resolve: (k) => { t1.rest.copy(ty0).add(V(0, -0.11 * k, 0)); t1.group.position.copy(t1.rest); (m2.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k); m2.visible = !!m2.userData.on && k < 0.99; } });
   }
-  asm.finishes({ '*': ['satin'], 'walls-b': ['concrete', '#bdbab2'], boiler: ['paint', '#cfc9be'], booster: ['paint', '#5f8f70'], 'break-tank': ['paint', '#9fb0a2'], switchboard: ['paint', '#9a90ae'], tray: ['steel', '#9a8fb0'], 'zone-b': ['glass'], 'hw-primary': ['paint'], 'hw-riser': ['paint'], 'fp-riser': ['paint'], 'cw-b': ['paint'], slab: ['concrete', '#c9c6bf'], col: ['concrete', '#bdbab2'], duct: ['steel', '#c4ccd3'], diff: ['steel', '#d9dee2'], branch: ['steel', '#c4ccd3'], ahu: ['paint', '#a9b0b6'], tank: ['paint', '#9fb0a2'], pump: ['paint', '#b5484d'], cw: ['paint'], hw: ['paint'], dr: ['satin'], fp: ['paint'], spr: ['brass'], sensor: ['polymer'], beam: ['concrete', '#c2bfb7'], facade: ['anodised', '#6f767d'], glazing: ['glass', '#a9c3d4'], hanger: ['steel'] });
+  asm.finishes({ '*': ['satin'], 'walls-b': ['concrete', '#bdbab2'], boiler: ['paint', '#cfc9be'], booster: ['paint', '#5f8f70'], 'break-tank': ['paint', '#9fb0a2'], switchboard: ['paint', '#9a90ae'], tray: ['steel', '#9a8fb0'], 'zone-b': ['glass'], 'hw-primary': ['paint'], 'hw-riser': ['paint'], 'fp-riser': ['paint'], 'cw-b': ['paint'], slab: ['concrete', '#c9c6bf'], col: ['concrete', '#bdbab2'], duct: ['steel', '#c4ccd3'], diff: ['steel', '#d9dee2'], branch: ['steel', '#c4ccd3'], ahu: ['paint', '#a9b0b6'], tank: ['paint', '#9fb0a2'], pump: ['paint', '#b5484d'], cw: ['paint'], hw: ['paint'], dr: ['satin'], fp: ['paint'], spr: ['brass'], sensor: ['polymer'], beam: ['concrete', '#c2bfb7'], facade: ['anodised', '#6f767d'], glazing: ['glass', '#a9c3d4'], hanger: ['steel'], guard: ['steel', '#a3aab1'] });
   return {
     asm, disciplines: disc,
     clash: { a: disc.hvac[0], b: clashPipe.group, marker, resolve }, clashes, F, floors, basement,
