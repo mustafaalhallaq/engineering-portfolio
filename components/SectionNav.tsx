@@ -1,10 +1,18 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-/** Sticky in-page contents that marks the section being read and keeps it scrolled into view. */
+/**
+ * Sticky in-page contents. On wide screens it is a row of numbered sections that keeps the
+ * current one in view, with a fade where more sections are off the edge. On phones, where the
+ * row could only show one and a half labels, it is a single line naming the current section
+ * with its number and a progress rule, and it opens into the full list.
+ */
 export default function SectionNav({ items }: { items: { id: string; label: string }[] }) {
   const [active, setActive] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(false);
   const list = useRef<HTMLUListElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const els = items.map((i) => document.getElementById(i.id)).filter(Boolean) as HTMLElement[];
     const io = new IntersectionObserver((entries) => {
@@ -14,13 +22,39 @@ export default function SectionNav({ items }: { items: { id: string; label: stri
     els.forEach((e) => io.observe(e));
     return () => io.disconnect();
   }, [items]);
+  const edge = () => { const r = row.current; if (r) setMore(r.scrollWidth - r.clientWidth - r.scrollLeft > 4); };
   useEffect(() => {
     const a = list.current?.querySelector<HTMLElement>(`[data-id="${active}"]`);
-    if (a && list.current) list.current.parentElement!.scrollTo({ left: a.offsetLeft - 16, behavior: 'smooth' });
+    if (a && row.current) row.current.scrollTo({ left: a.offsetLeft - 16, behavior: 'smooth' });
   }, [active]);
+  useEffect(() => { edge(); window.addEventListener('resize', edge); return () => window.removeEventListener('resize', edge); }, []);
+  const k = Math.max(0, items.findIndex((i) => i.id === active));
+  const cur = items[k];
+  const label = (s: string) => s.replace(/^\d+\s+/, '');
   return (
-    <nav aria-label="On this page" className="no-print sticky top-16 z-30 border-b border-line bg-paper/95 backdrop-blur-sm">
-      <div className="wrap overflow-x-auto [scrollbar-width:none]">
+    <nav aria-label="On this page" className="snav no-print sticky top-16 z-30 border-b border-line bg-paper/95 backdrop-blur-sm">
+      {/* phones: current section, progress and the full list on demand */}
+      <div className="snav-m wrap">
+        <button type="button" className="snav-btn" aria-expanded={open} aria-controls="snav-list" onClick={() => setOpen((o) => !o)}>
+          <span className="mono snav-no">§ {String(k + 1).padStart(2, '0')}<span className="snav-of">/{String(items.length).padStart(2, '0')}</span></span>
+          <span className="snav-cur">{cur ? label(cur.label) : 'Contents'}</span>
+          <span className="snav-chev" aria-hidden="true">{open ? '−' : '+'}</span>
+        </button>
+        <span className="snav-prog" aria-hidden="true"><i style={{ width: `${((k + 1) / items.length) * 100}%` }} /></span>
+        {open && (
+          <ol id="snav-list" className="snav-list">
+            {items.map((s, i) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} aria-current={active === s.id ? 'location' : undefined} onClick={() => setOpen(false)}>
+                  <span className="mono">{String(i + 1).padStart(2, '0')}</span>{label(s.label)}
+                </a>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      {/* wider screens: the full row */}
+      <div ref={row} onScroll={edge} data-more={more} className="snav-row wrap overflow-x-auto [scrollbar-width:none]">
         <ul ref={list} className="mono m-0 flex list-none gap-5 whitespace-nowrap p-0 py-3">
           {items.map((s) => (
             <li key={s.id} data-id={s.id}>

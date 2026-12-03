@@ -90,7 +90,7 @@ export default function ExperienceView({ e, eyebrow }: { e: ExperiencePage; eyeb
       )}
 
       <section aria-label="More">
-        <div className="wrap flex flex-wrap gap-x-8 gap-y-3 py-12 pb-24">
+        <div className={`wrap flex flex-wrap gap-x-8 gap-y-3 py-12 ${e.slug === 'epsilon' || e.slug === 'khutwa' ? 'pb-10' : 'pb-24'}`}>
           {(e.links ?? []).map((l) => /^https?:/.test(l.href)
             ? <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="link-arrow" aria-label={`${l.label} (opens in a new tab)`}>{l.label} ↗</a>
             : <Link key={l.href} href={l.href} className="link-arrow">{l.label}</Link>)}

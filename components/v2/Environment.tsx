@@ -72,6 +72,8 @@ export default function Environment(p: EnvironmentProps) {
   const [controls, setControls] = useState<Control[]>([]);
   const [values, setValues] = useState<Record<string, number | string | boolean>>({});
   const [station, setStation] = useState<string>('');
+  // keep the current station visible in the strip on narrow screens
+  useEffect(() => { const n = viewsRef.current; const b = n?.querySelector<HTMLElement>('button[aria-pressed="true"]'); if (n && b) n.scrollTo({ left: Math.max(0, b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2), behavior: 'smooth' }); viewsEdge(); }, [station]);
   const stationRef = useRef('');
   stationRef.current = station;
   const [stations, setStations] = useState<{ id: string; label: string }[]>([]);

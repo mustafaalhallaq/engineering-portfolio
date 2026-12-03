@@ -4,7 +4,7 @@
  * and a controller contract the React overlay renders controls from.
  */
 import * as THREE from 'three';
-import { LITE } from './look';
+import { LITE, LOOK, setCut, clearCut } from './look';
 import { bakeWhenIdle } from './bake-ao';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Stage } from './stage';
@@ -236,6 +236,66 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     flight = null;
     camera.position.copy(f.pos); controls.target.copy(f.target); controls.update(); stage.invalidate();
   };
+  /*
+   * Arrival, the same move as the home page and the sheet transition: the exhibit appears as
+   * a pen drawing on its sheet, then a section plane rises through it and leaves the made
+   * object behind, its cut glowing in the accent colour. The key light comes up with the
+   * plane and the camera settles from a wider, higher bearing onto the first view, so every
+   * environment opens on the drawing the sheet transition showed. Skipped for reduced motion
+   * and the low tier. `?intro=hold` freezes the first frame (used to capture those drawings).
+   */
+  const INTRO_DUR = 2.2, INTRO_DELAY = 0.3;
+  const introN = new THREE.Vector3(0.22, 1, 0.12).normalize();
+  const introHold = typeof location !== 'undefined' && /[?&]intro=hold\b/.test(location.search);
+  let introDone = false;
+  let intro: { t: number; d0: number; d1: number; key0: number; flown: boolean; dur: number; out?: boolean } | null = null;
+  const root = document.documentElement;
+  const sheetUp = () => { const v = root.dataset.sheet; return v === 'cover' || v === 'hold'; };
+  // tells the sheet transition that the first drawing is on screen, so it can dissolve onto it
+  const announce = () => requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.envDrawn = '1'; window.dispatchEvent(new Event('env:drawn')); }));
+  const cutRange = () => {
+    let lo = Infinity, hi = -Infinity;
+    for (const p of samples) { const v = p.dot(introN); if (v < lo) lo = v; if (v > hi) hi = v; }
+    const w = Math.max(0.004, bounds.radius * 0.012);
+    LOOK.uCutW.value = w; LOOK.uCutColour.value.set(palette.accent);
+    return { d0: lo - w * 3, d1: hi + w * 3 };
+  };
+  /** Leaving for another environment: the same plane runs back down and the object returns to its drawing. */
+  let outroDone = false;
+  const startOutro = () => {
+    outroDone = true;
+    if (stage.reduced || LITE.on || !samples.length || intro) return;
+    const { d0, d1 } = cutRange();
+    intro = { t: 0, d0: d1, d1: d0, key0: stage.lights.key.intensity, flown: true, dur: 0.55, out: true };
+    stage.invalidate();
+  };
+  const startIntro = () => {
+    announce();
+    if (stage.reduced || LITE.on || !samples.length) return;
+    const { d0, d1 } = cutRange();
+    intro = { t: -INTRO_DELAY, d0, d1, key0: stage.lights.key.intensity, flown: false, dur: INTRO_DUR };
+    setCut(introN, intro.d0, 1);
+    const f = framing(current);
+    const sp = new THREE.Spherical().setFromVector3(f.pos.clone().sub(f.target));
+    sp.radius *= 1.3; sp.phi = Math.max(0.25, sp.phi - 0.18); sp.theta += 0.28;
+    controls.target.copy(f.target);
+    camera.position.copy(f.target).add(new THREE.Vector3().setFromSpherical(sp));
+    controls.update();
+    stage.lights.key.intensity = intro.key0 * 0.3;
+    stage.invalidate();
+  };
+  const stepIntro = (dt: number) => {
+    if (!intro) return;
+    if (!introHold && (intro.out || !sheetUp())) intro.t += Math.min(dt, 1 / 20);
+    const k = THREE.MathUtils.clamp(intro.t / intro.dur, 0, 1);
+    const e = intro.out ? 1 - Math.pow(1 - k, 2.2) : k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    if (intro.t >= 0 && !intro.flown && !moved) { intro.flown = true; const f = framing(current); fly(f.pos, f.target, INTRO_DUR * 1.15); }
+    setCut(introN, intro.d0 + (intro.d1 - intro.d0) * e, 1);
+    stage.lights.key.intensity = intro.key0 * (intro.out ? 1 - 0.6 * e : 0.3 + 0.7 * e);
+    // the outro stays on its drawing until the page is gone
+    if (k >= 1 && !intro.out) { clearCut(); stage.lights.key.intensity = intro.key0; intro = null; }
+    stage.invalidate();
+  };
   /** Call once the model is in the scene: measures it for framing and zoom limits. */
   const setBounds = (obj: THREE.Object3D, pad = 1) => {
     boundsObj = obj;
@@ -257,11 +317,12 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     });
     limits();
     snap(current);
+    if (!introDone) { introDone = true; startIntro(); }
   };
   /** Exploded views pull the camera back so the separated parts stay in frame. */
   let follow = false;
   const setSpread = (k: number) => { spread = THREE.MathUtils.clamp(k, 0, 1); if (!moved) follow = true; stage.invalidate(); };
-  stage.onResize(() => { applyShift(); limits(); if (!moved) snap(current); });
+  stage.onResize(() => { applyShift(); limits(); if (!moved && !intro) snap(current); });
 
   const onWheel = (e: WheelEvent) => {
     if (!(e.ctrlKey || e.metaKey || e.altKey)) return;
@@ -389,10 +450,12 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       if (camera.position.distanceTo(f.pos) < 1e-3) follow = false;
       stage.invalidate();
     }
+    if (!outroDone && root.dataset.sheet === 'exit') startOutro();
+    stepIntro(dt);
     const changed = controls.update();
     // Render only while something moves: a flight, damping, or an animation a scene reports.
     const awake = performance.now() - lastActive < PAUSE_AFTER;
-    stage.idle = !flight && !follow && !changed && !(awake && busy.some((f) => f()));
+    stage.idle = !(intro && !(intro.out && intro.t >= intro.dur)) && !flight && !follow && !changed && !(awake && busy.some((f) => f()));
     if (debug) (window as unknown as { __env?: object }).__env = { flight: !!flight, follow, changed, awake, busy: busy.map((f) => f()), dirty: (stage as unknown as { dirty: boolean }).dirty, w: stage.width, h: stage.height };
   });
 
@@ -472,6 +535,8 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       wakeEvents.forEach((ev) => window.removeEventListener(ev, wake));
       el.removeEventListener('wheel', onWheel);
       controls.dispose();
+      if (intro) { if (!intro.out) stage.lights.key.intensity = intro.key0; intro = null; }
+      clearCut(); delete root.dataset.envDrawn;
       selectFns = []; movedFns = []; valueFns = []; stationFns = [];
       stage.dispose();
     },

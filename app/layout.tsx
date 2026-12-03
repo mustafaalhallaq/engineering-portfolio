@@ -45,9 +45,9 @@ const themeScript = `try{var t=localStorage.getItem('theme');if(t==='light'||t==
 const sheets: SheetEntry[] = [
   ...getProjects().filter((p) => p.environment).map((p) => {
     const [no, kind] = (p.environment!.kicker ?? `Environment ${p.number}`).split(' · ');
-    return { path: `/projects/${p.slug}/`, no, kind: kind ?? p.categories[0] ?? '', title: p.shortTitle };
+    return { path: `/projects/${p.slug}/`, no, kind: kind ?? p.categories[0] ?? '', title: p.shortTitle, scene: p.environment!.scene };
   }),
-  { path: '/experience/epsilon/', no: 'Environment 06', kind: 'Building engineering and BIM', title: 'Epsilon Engineers & Architects' },
+  { path: '/experience/epsilon/', no: 'Environment 06', kind: 'Building engineering and BIM', title: 'Epsilon Engineers & Architects', scene: 'bim' },
   { path: '/khutwa/', no: 'Environment 07', kind: 'Entrepreneurship and technology', title: 'Khutwa' },
 ];
 

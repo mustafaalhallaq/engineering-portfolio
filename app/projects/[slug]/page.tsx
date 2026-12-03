@@ -135,7 +135,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
       </section>
 
       {p.environment && <EnvTour current={`/projects/${p.slug}/`} />}
-      {all.length > 1 && (
+      {/* environments end with the drawing register, which already carries previous and next */}
+      {all.length > 1 && !p.environment && (
         <nav aria-label="Previous and next project" className="no-print border-t border-line">
           <div className="wrap grid sm:grid-cols-2">
             {([['Previous', prev], ['Next', next]] as [string, typeof p][]).map(([label, proj], i) => {

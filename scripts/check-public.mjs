@@ -43,6 +43,8 @@ const walk = (dir) => {
     if (!textExt.test(name)) continue;
     const s = readFileSync(p, 'utf8');
     for (const r of forbiddenText) if (r.test(s)) problems.push(`text ${r} in ${rel}`);
+    // production only: no development build, overlay or framework badge may reach the export
+    if (/\.html$/.test(name) && /nextjs-portal|_next\/static\/development|__nextDevOverlay|react-refresh/.test(s)) problems.push(`development build or overlay in ${rel}`);
   }
 };
 walk(root);
