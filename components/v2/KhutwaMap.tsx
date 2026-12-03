@@ -34,12 +34,12 @@ export default function KhutwaMap({ compact = false }: { compact?: boolean }) {
         </defs>
         <rect width="100" height="100" fill="url(#kgrid)" />
         <rect className="k-border" x="2" y="2" width="96" height="96" />
-        {/* V5, Khutwa page only (the home page shows the compact sheet unchanged): an inner frame and zone ticks */}
-        {!compact && <rect className="k-border" x="4" y="4" width="92" height="92" style={{ strokeWidth: 0.15 }} />}
+        {/* V5, Khutwa page only (the home page shows the compact sheet unchanged): an inner frame and zone ticks, both stopping at the title block */}
+        {!compact && <path className="k-border" d="M56 96H4V4H96V88" fill="none" style={{ strokeWidth: 0.15 }} />}
         {!compact && <g className="k-border" style={{ strokeWidth: 0.15 }}>
           {[1, 2, 3].map((i) => {
             const t = 2 + (96 * i) / 4;
-            return <g key={i}><line x1={t} y1="2" x2={t} y2="4" /><line x1={t} y1="96" x2={t} y2="98" /><line x1="2" y1={t} x2="4" y2={t} /><line x1="96" y1={t} x2="98" y2={t} /></g>;
+            return <g key={i}><line x1={t} y1="2" x2={t} y2="4" />{t < 56 && <line x1={t} y1="96" x2={t} y2="98" />}<line x1="2" y1={t} x2="4" y2={t} /><line x1="96" y1={t} x2="98" y2={t} /></g>;
           })}
         </g>}
         {/* construction: the two axes the audiences sit on */}
