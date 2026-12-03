@@ -412,7 +412,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     gears: { a: p1.group, b: g1.group, c: g2.group },
     centres: { a: V(A.x * mm, A.y * mm, 0.2), b: V(B.x * mm, B.y * mm, 0.2), c: V(C.x * mm, C.y * mm, 0.2) },
     anchors: {
-      p1: V(A.x * mm, A.y * mm + 0.1, zP1 * mm), g1: V(B.x * mm, B.y * mm + 0.18, zG1 * mm), p2: V(B.x * mm, B.y * mm + 0.1, zP2 * mm), g2: V(C.x * mm, C.y * mm + 0.16, zG2 * mm),
+      p1: V(A.x * mm, A.y * mm + 0.1, zP1 * mm), g1: V(B.x * mm, B.y * mm + 0.18, zG1 * mm), p2: V(B.x * mm, B.y * mm - 0.09, zP2 * mm), g2: V(C.x * mm, C.y * mm + 0.16, zG2 * mm),
       housing: V((cx - hw / 2) * mm, 0.2, 0.17), motor: V(A.x * mm, A.y * mm, -0.6),
     },
   };
