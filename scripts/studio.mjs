@@ -201,7 +201,7 @@ async function api(req, res, url) {
           }
           fs.rmSync(`${png}.png`, { force: true });
         } else previewNote = ' pdftoppm (Poppler) was not found, so make the two previews by hand: public/media/certificates/NAME-1400.webp and NAME-700.webp.';
-        const doc = { pdf: `/documents/certificates/${name}.pdf`, preview: `/media/certificates/${name}`, width, height, pages, bytes: buf.length, sha256, source: original, privacy: 'Describe what the document shows and confirm there are no ID numbers, QR codes, contact details or metadata you would not publish.', approved: false };
+        const doc = { pdf: `/documents/certificates/${name}.pdf`, preview: `/media/certificates/${name}`, width, height, pages, bytes: buf.length, sha256, source: 'Original PDF from the issuer, published unchanged. Record where it was found in the private certificate register, not here.', privacy: 'Describe what the document shows and confirm there are no ID numbers, QR codes, contact details or metadata you would not publish.', approved: false };
         return send(res, 200, { message: `Certificate copied unchanged (SHA-256 ${sha256.slice(0, 12)}...).${previewNote} Paste this as the "document" of its entry in credentials.json, check it, then set "approved": true: ${JSON.stringify(doc)}` });
       }
       if (kind === 'cv') {

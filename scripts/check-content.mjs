@@ -195,6 +195,8 @@ if (fs.existsSync(path.join(ROOT, 'content/credentials.json'))) {
       if (buf.length !== d.bytes) err(w, `bytes ${d.bytes} does not match the file (${buf.length})`);
       for (const wd of [700, 1400]) if (!fs.existsSync(path.join(ROOT, 'public', `${d.preview}-${wd}.webp`))) err(w, `preview missing: public${d.preview}-${wd}.webp`);
       if (!d.privacy) err(w, 'privacy review missing');
+      // where the original was found is private: no folder names, drive letters or user paths in the public repo
+      if (/[\\/]|\b[A-Z]:|desktop|downloads|documents|onedrive|users/i.test(d.source ?? '')) err(w, 'document.source names a folder on a computer: keep that in the private certificate register');
     }
   }
   const dir = path.join(ROOT, 'public/documents/certificates');
