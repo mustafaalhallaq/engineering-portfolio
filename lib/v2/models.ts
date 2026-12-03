@@ -346,7 +346,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
         new THREE.BoxGeometry(0.06, 0.008, 0.37).translate(X(-128) + dx, yTop + 0.184, -0.02),
         ...[-1, 1].map((sd) => new THREE.BoxGeometry(0.06, 0.18, 0.008).translate(X(-128) + dx, yTop + 0.09, -0.02 + sd * 0.181)),
       ]));
-      asm.add('strap', 'Battery strap', strap, { explode: V(0, 0.85, 0), base: '#18191c' });
+      asm.add('strap', 'Battery strap (illustrative)', strap, { explode: V(0, 0.85, 0), base: '#18191c' });
       const neg = mergeP([
         wire([V(X(-93), yTop + 0.12, 0.08), V(X(-78), yTop + 0.2, 0.27), V(X(-100), yTop + 0.18, 0.41)]),
         wire([V(X(-88), yTop + 0.08, 0.45), V(X(-58), yTop + 0.16, 0.23), V(xR - 0.24, C.y * mm, -0.22)]),
@@ -357,7 +357,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
         roundedBox(0.06, 0.03, 0.035, 0.006).translate(X(-181), yTop + 0.25, -0.155),
         ...[-0.22, -0.25].map((z) => new THREE.CylinderGeometry(0.013, 0.013, 0.07, 10).rotateZ(Math.PI / 2).translate(xR - 0.31, C.y * mm + 0.02, z)),
       ]);
-      asm.add('plugs', 'Battery, motor and servo connectors', plugs, { explode: V(0, 0.75, 0), base: '#e2b23a' });
+      asm.add('plugs', 'Battery, motor and servo connectors (illustrative)', plugs, { explode: V(0, 0.75, 0), base: '#e2b23a' });
     }
     front = [wheels[2], wheels[3]]; rack = rackP.group;
     wheels.forEach((w) => { w.rotation.order = 'YXZ'; });
@@ -632,13 +632,13 @@ export function buildEngine(palette: Palette, opts: { detail?: boolean } = {}): 
     lathe([[4, 37], [7.5, 37], [8, 37.6], [8, 40.4], [7.5, 41], [4, 41]], 24).rotateX(Math.PI / 2),
   ]);
   tie.scale(mm, mm, mm);
-  asm.add('tierods', 'Tie rods, nuts and generator coupling', tie, { base: '#a7adb3', explode: V(0.5, 0.4, 0.35) });
+  asm.add('tierods', 'Tie rods and generator coupling (illustrative)', tie, { base: '#a7adb3', explode: V(0.5, 0.4, 0.35) });
   const fit = (end: THREE.Vector3, dir: THREE.Vector3) => mergeP([
     new THREE.CylinderGeometry(5.6, 5.6, 4, 6), new THREE.CylinderGeometry(4.8, 4.8, 3, 20).translate(0, 3.5, 0), new THREE.CylinderGeometry(5.2, 5.2, 1.2, 20).translate(0, 5.6, 0),
   ].map((g) => { g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.clone().normalize())); return g.translate(end.x, end.y, end.z); }));
   const fittings = mergeP([-14, 14].map((z) => fit(V(0, deck + 30, z * 3.4), V(0, 24, z * 0.8))));
   fittings.scale(mm, mm, mm);
-  asm.add('fittings', 'Push-in air fittings', fittings, { base: brass, explode: V(0, 1.6, 0) });
+  asm.add('fittings', 'Air fittings (illustrative)', fittings, { base: brass, explode: V(0, 1.6, 0) });
   }
 
   const kinematics = (th: number) => {
@@ -883,8 +883,8 @@ export function buildGripper(palette: Palette, opts: { detail?: boolean } = {}):
   if (opts.detail && !LITE.on) {
     // V5 detail (illustrative): cover screws into heat-set inserts, a flanged bearing and an
     // e-clip on each finger pivot, and the two servo leads routed to the controller
-    asm.add('fixings', 'Cover screws, M3', screwsAt([[-0.4, -0.24], [0.4, -0.24], [-0.4, 0.24], [0.4, 0.24]], 0.03, 0.06), { at: V(0, 0.92 + 0.45, 0), base: '#2b2d31', explode: V(0, 1.1, 0) });
-    asm.add('pivot-brg', 'Finger pivot bearings and clips', mergeP([-1, 1].flatMap((sx) => [
+    asm.add('fixings', 'Cover screws (illustrative)', screwsAt([[-0.4, -0.24], [0.4, -0.24], [-0.4, 0.24], [0.4, 0.24]], 0.03, 0.06), { at: V(0, 0.92 + 0.45, 0), base: '#2b2d31', explode: V(0, 1.1, 0) });
+    asm.add('pivot-brg', 'Finger pivot hardware (illustrative)', mergeP([-1, 1].flatMap((sx) => [
       ballBearing(0.018, 0.042, 0.026, 8).rotateX(Math.PI / 2).translate(sx * cd / 2, pivY, 0.24),
       new THREE.TorusGeometry(0.024, 0.004, 6, 18).translate(sx * cd / 2, pivY, -0.245),
     ])), { parent: head, base: '#c4c8cd', explode: V(0, 0, 0.6) });
