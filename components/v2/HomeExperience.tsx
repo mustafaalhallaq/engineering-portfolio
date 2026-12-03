@@ -160,6 +160,11 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
         setProgress = a.setProgress;
         setFrames = a.setFrames;
         a.onLabels(showLabels);
+        // naming an exhibit in the hero index lights its plinth in the hall
+        const onHall = (ev: Event) => { const t = (ev.target as HTMLElement | null)?.closest?.('[data-hall]') as HTMLElement | null; a.setHover(ev.type === 'pointerout' || ev.type === 'focusout' ? '' : t?.dataset.hall ?? ''); };
+        ['pointerover', 'pointerout', 'focusin', 'focusout'].forEach((t) => home.addEventListener(t, onHall));
+        const prevDispose = a.dispose;
+        a.dispose = () => { ['pointerover', 'pointerout', 'focusin', 'focusout'].forEach((t) => home.removeEventListener(t, onHall)); prevDispose(); };
         dispose = a.dispose;
         reframe();
         document.fonts?.ready.then(() => alive && reframe());

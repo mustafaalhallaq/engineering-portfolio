@@ -880,3 +880,23 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
   .snav-list a[aria-current] { color: var(--accent); }
   .snav-list a[aria-current] .mono { color: var(--accent); }
 }
+
+/* ---------------- V5: the exhibition hall title sheet ---------------- */
+.hall-index { list-style: none; margin: 0; padding: 0; display: none; }
+.hall-index a { display: grid; grid-template-columns: 2rem 1fr; column-gap: 8px; align-items: baseline; padding: 5px 0; font-size: .9rem; text-decoration: none; color: var(--ink); border-top: 1px solid var(--line); transition: color .2s var(--ease-io), padding .3s var(--ease-io); }
+.hall-index li:last-child a { border-bottom: 1px solid var(--line); }
+.hall-index .mono { font-size: .7rem; color: var(--muted); }
+.hall-index .hall-kind { grid-column: 2; font-size: .62rem; letter-spacing: .02em; color: var(--muted); }
+.hall-index a:hover, .hall-index a:focus-visible { color: var(--accent); padding-left: 6px; }
+.hall-index a:hover .mono, .hall-index a:focus-visible .mono { color: var(--accent); }
+@media (min-width: 1100px) and (min-height: 700px) {
+  .hero .hall-index { display: block; position: absolute; right: 150px; bottom: 64px; width: 15rem; z-index: 2; backdrop-filter: blur(6px); background: color-mix(in srgb, var(--home-bgc, #0b0e12) 55%, transparent); padding: 10px 14px 12px; }
+  .hero .hall-index::before { content: "In this hall"; display: block; font-family: var(--font-mono); font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+  .hero .scroll-cue { right: 150px; bottom: 26px; }
+}
+/* a soft scrim under the title sheet's text, so the hall behind it never fights the name */
+.has-stage .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--home-bgc, #0b0e12) 88%, transparent) 0%, color-mix(in srgb, var(--home-bgc, #0b0e12) 55%, transparent) 34%, transparent 58%),
+              linear-gradient(0deg, color-mix(in srgb, var(--home-bgc, #0b0e12) 70%, transparent) 0%, transparent 38%); }
+.hero .hero-inner { position: relative; z-index: 1; }
+@media (max-width: 1099px) { .has-stage .hero::before { background: linear-gradient(0deg, color-mix(in srgb, var(--home-bgc, #0b0e12) 92%, transparent) 0%, color-mix(in srgb, var(--home-bgc, #0b0e12) 60%, transparent) 42%, transparent 62%); } }

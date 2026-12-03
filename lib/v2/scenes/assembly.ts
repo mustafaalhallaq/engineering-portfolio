@@ -20,6 +20,7 @@ import { plate, type Plate } from '../plates';
 import { bakeWhenIdle } from '../bake-ao';
 import { fitPoints, samplePoints, windowShift, type Rect } from '../framing';
 import { contactShadow, dimension, shadowCatcher, lightPool, MOODS, type Dimension } from '../stagecraft';
+import { plinth, datum, suspension, type Plinth } from '../hall';
 
 export interface Chapter { id: string; palette: keyof typeof PALETTES }
 
@@ -51,11 +52,23 @@ interface Exhibit {
   radius: number;
   dims: Dimension[];
   baseRot: number;
+  plinth: Plinth;
 }
 
 export interface HomeLabel { id: string; text: string; x: number; y: number; o: number }
 
-const SPACING = 8;
+const SPACING = 3.4;
+/** The hall's centre aisle runs away from the viewer; exhibits stand either side of it, alternating. */
+const ROW = new THREE.Vector3(0, 0, -1);
+const AISLE = 1.3;
+/** The wing hangs over the aisle, as aircraft do in an aerospace hall; the others stand either side. */
+const hallPos = (at: number) => at === 1 ? new THREE.Vector3(0.2, 1.7, -3.4) : new THREE.Vector3(0.55 + (at % 2 === 0 ? AISLE : -AISLE), 0, -(at - 0.8) * SPACING);
+/** Floor of the hall, in scene units. */
+const FLOOR = -0.9;
+const PLACARD: Record<string, [string, string]> = {
+  aero: ['01', 'Aerospace'], rover: ['02', 'Planetary robotics'], motorsport: ['03', 'Vehicle drivetrain'],
+  gripper: ['04', 'Additive manufacturing'], engine: ['05', 'Energy conversion'], bim: ['06', 'Building services'],
+};
 
 /** Fill factor for casings on the home page, so each exhibit reads as a section drawing. */
 const GHOST: Record<string, Record<string, number>> = {
@@ -77,7 +90,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     const root = new THREE.Group();
     root.add(asm.root);
     if (extra) asm.root.add(extra);
-    root.position.x = at * SPACING;
+    root.position.copy(hallPos(at));
     asm.root.rotation.y = baseRot;
     scene.add(root);
     asm.setMode('solid');
@@ -86,14 +99,26 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     const box = new THREE.Box3().setFromPoints(pts);
     const centre = box.getCenter(new THREE.Vector3());
     const shadow = contactShadow(Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.62, base.ink, 0.22);
-    shadow.position.set(centre.x, box.min.y - 0.004, centre.z);
-    shadow.userData.y = box.min.y - 0.004;
+    // the wing is held on a sting, so its shadow falls on the base plate below it
+    const gy = id === 'aero' ? FLOOR : box.min.y;
+    shadow.position.set(centre.x, gy - 0.004, centre.z);
+    shadow.userData.y = gy - 0.004;
     scene.add(shadow);
     const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
-    const catcher = shadowCatcher(radius * 8, 0.4); catcher.position.set(centre.x, box.min.y - 0.002, centre.z); scene.add(catcher);
-    const pool = lightPool(radius * 2.2, base.paper, 0.3); pool.position.set(centre.x, box.min.y - 0.003, centre.z); scene.add(pool);
+    const catcher = shadowCatcher(radius * 8, 0.4); catcher.position.set(centre.x, gy - 0.002, centre.z); scene.add(catcher);
+    const pool = lightPool(radius * 2.2, base.paper, 0.3); pool.position.set(centre.x, gy - 0.003, centre.z); scene.add(pool);
     { const u = (pool.material as THREE.ShaderMaterial).uniforms.uStrength; stage.onFrame(() => { u.value = 0.3 * (stage.quality === 'high' || stage.quality === 'ultra' ? 0.3 : 1); }); }
-    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, catcher, pool, radius, dims, baseRot });
+    const sting = id === 'aero';
+    const fw = sting ? 1.0 : Math.max(0.8, Math.min(1.9, (box.max.x - box.min.x) * 0.92)), fd = sting ? 0.62 : Math.max(0.8, Math.min(1.7, (box.max.z - box.min.z) * 0.92));
+    const [num, name] = PLACARD[id] ?? ['', id];
+    asm.root.updateWorldMatrix(true, true);
+    const toLocal = (v: THREE.Vector3) => asm.root.worldToLocal(v);
+    const pl = sting
+      ? suspension([new THREE.Vector3(box.min.x + (box.max.x - box.min.x) * 0.3, box.max.y - 0.02, box.min.z + (box.max.z - box.min.z) * 0.25), new THREE.Vector3(box.min.x + (box.max.x - box.min.x) * 0.3, box.max.y - 0.02, box.max.z - (box.max.z - box.min.z) * 0.25), new THREE.Vector3(box.max.x - (box.max.x - box.min.x) * 0.25, box.max.y - 0.02, centre.z)].map(toLocal), 6)
+      : plinth(centre.x, centre.z, box.min.y - 0.004, FLOOR, fw, fd, num, name);
+    (sting ? asm.root : scene).add(pl.group);
+    if (!sting) { const floorPool = lightPool(Math.max(fw, fd) * 1.5, base.paper, 0.5); floorPool.position.set(centre.x, FLOOR + 0.001, centre.z); pl.group.add(floorPool); }
+    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, catcher, pool, radius, dims, baseRot, plinth: pl });
   };
 
   // 1 wing: the hero and the aerospace chapter share it. It is the surface of the structural
@@ -114,8 +139,13 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const flows = new THREE.Group(); flows.add(air.object);
   wingAsm.root.add(flows);
   add('aero', 1, wingAsm, [-0.32, 0.36, 1], -0.35, (t, f) => {
-    air.setOpacity(f <= 1 ? 1 : Math.max(0, 1 - (f - 1) * 1.4)); air.setTime(stage.reduced ? 0 : t);
-    wingAsm.root.rotation.y = -0.35 + Math.sin(t * 0.25) * 0.05;
+    air.setOpacity(f <= 1 ? 0.08 + 0.92 * THREE.MathUtils.smoothstep(f, 0.3, 0.95) : Math.max(0, 1 - (f - 1) * 1.4)); air.setTime(stage.reduced ? 0 : t);
+    // in the hall the wing turns its planform to the aisle; it swings round as the camera walks in
+    const hallRot = (window as unknown as { __wr?: number }).__wr ?? -0.9;
+    const kw = THREE.MathUtils.smoothstep(f, 0.15, 0.95), tilt = (window as unknown as { __wt?: number }).__wt ?? 0.6;
+    wingAsm.root.rotation.y = THREE.MathUtils.lerp(hallRot, -0.35, kw) + Math.sin(t * 0.25) * 0.05;
+    // hung nose-down and banked a little, so the planform faces the visitor walking in
+    wingAsm.root.rotation.z = -tilt * (1 - kw); wingAsm.root.rotation.x = 0.12 * (1 - kw);
   }, report ? [
     dimension(new THREE.Vector3(0.1062, 0.0, 0.45), new THREE.Vector3(0.5516, 0.0, 0.45), 'root', 'Wing chord 445.40 mm', new THREE.Vector3(0, -1, 0)),
     dimension(new THREE.Vector3(-0.2204, y0 - 0.05, 0), new THREE.Vector3(0.6704, y0 - 0.05, 0), 'body', 'Body chord 890.79 mm', new THREE.Vector3(0, -1, 0)),
@@ -159,7 +189,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
 
   // 3 gear train, the report's tooth counts and centre distances
   const gb = buildGearbox(base, false);
-  gb.asm.root.scale.setScalar(3.4);
+  gb.asm.root.scale.setScalar(2.3);
   add('motorsport', 3, gb.asm, [0.42, 0.45, 1], -0.55, (t) => gb.turn(t * 2.2), [
     dimension(gb.centres.a.clone(), gb.centres.b.clone(), 'ab', 'Centres 26 mm', new THREE.Vector3(0, 1, 0), 0.28),
     dimension(gb.centres.b.clone(), gb.centres.c.clone(), 'bc', '24 mm', new THREE.Vector3(0, -1, 0), 0.24),
@@ -201,13 +231,17 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   // the drawing-office floor: a faint sheet grid running under the whole gallery
   const floor = new THREE.GridHelper(SPACING * 9, 9 * 16, base.ink, base.ink);
   const fmat = floor.material as THREE.LineBasicMaterial; fmat.transparent = true; fmat.opacity = 0.05; fmat.depthWrite = false;
-  floor.position.set(SPACING * 3.5, -0.9, 0);
+  floor.position.set(0, FLOOR, -SPACING * 2.5);
   scene.add(floor);
+  const line = datum(ROW, -SPACING * 0.9, SPACING * 6.2, FLOOR + 0.002, 0, exhibits.map((e) => e.centre.dot(ROW)));
+  scene.add(line.group);
+  let hover = '';
+  const hoverK = new Map<string, number>();
 
   /* ---- atmosphere: dust motes drifting through the light and a soft overhead shaft ---- */
   const dustN = stage.quality === 'low' ? 0 : 700;
   const dustGeo = new THREE.BufferGeometry();
-  const dp = new Float32Array(dustN * 3); for (let i = 0; i < dustN; i++) { dp[i * 3] = (Math.random() - 0.2) * SPACING * 8; dp[i * 3 + 1] = Math.random() * 4 - 1; dp[i * 3 + 2] = (Math.random() - 0.5) * 6; }
+  const dp = new Float32Array(dustN * 3); for (let i = 0; i < dustN; i++) { const a = (Math.random() - 0.1) * SPACING * 8, b = (Math.random() - 0.5) * 6; dp[i * 3] = ROW.x * a - ROW.z * b; dp[i * 3 + 1] = Math.random() * 4 - 1; dp[i * 3 + 2] = ROW.z * a + ROW.x * b; }
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3));
   const dustMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -232,7 +266,6 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   let frames: Rect[] = CHAPTERS.map(() => ({ top: 80, right: 40, bottom: 60, left: 520 }));
   let rail: { pos: THREE.Vector3; look: THREE.Vector3; shift: { x: number; y: number } }[] = [];
   let posCurve: THREE.CatmullRomCurve3 | null = null, lookCurve: THREE.CatmullRomCurve3 | null = null;
-  const heroDir = new THREE.Vector3(0.28, 0.5, 1).normalize();
 
   const build = () => {
     const W = stage.width, H = stage.height;
@@ -242,15 +275,27 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       const sh = windowShift(W, H, f);
       if (c.id === 'index') {
         const last = rail[i - 1] ?? { pos: new THREE.Vector3(), look: new THREE.Vector3(), shift: sh };
-        return { pos: last.pos.clone().add(new THREE.Vector3(SPACING * 0.9, 1.2, 1.5)), look: last.look.clone().add(new THREE.Vector3(SPACING * 0.9, 0, 0)), shift: sh };
+        return { pos: last.pos.clone().addScaledVector(ROW, SPACING * 0.9).add(new THREE.Vector3(0, 1.2, 1.5)), look: last.look.clone().addScaledVector(ROW, SPACING * 0.9), shift: sh };
       }
-      const e = c.id === 'intro' ? exhibits[0] : exhibits.find((x) => x.at === i)!;
-      const dir = c.id === 'intro' ? heroDir : e.dir;
+      if (c.id === 'intro') {
+        // The establishing shot: a long raking view down the hall, the wing nearest and the
+        // other five receding along the datum line, so the whole body of work is on screen.
+        stage.setShift(sh.x, sh.y);
+        const dbg = (window as unknown as { __hall?: number[] }).__hall;
+        const portrait = W < H;
+        // [x, height, z, look z, look height]: standing at the head of the aisle, looking down it
+        const P = dbg ?? (portrait ? [0.4, 1.0, 7.5, -12, 1.2] : [0.3, 1.2, 5.5, -12, 0.9]);
+        const pos = new THREE.Vector3(P[0], P[1], P[2]);
+        const look = new THREE.Vector3(P[0] * 0.3, P[4], P[3]);
+        return { pos, look, shift: sh };
+      }
+      const e = exhibits.find((x) => x.at === i)!;
+      const dir = e.dir;
       const world = e.points; // sampled in world space at rest
       const centre = e.centre;
       stage.setShift(sh.x, sh.y);
       // the opening shot is framed tighter so the wing fills its side of the screen
-      const d = fitPoints(camera, W, H, world, centre, dir, f, W < 700 ? 6 : 14, c.id === 'intro' && W >= 700 ? 0.9 : 1.04);
+      const d = fitPoints(camera, W, H, world, centre, dir, f, W < 700 ? 6 : 14, 1.04);
       return { pos: centre.clone().addScaledVector(dir, d), look: centre, shift: sh };
     });
     // hang each plate behind and to the side of its object, turned to face its station
@@ -296,6 +341,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   let labelFn: ((l: HomeLabel[]) => void) | null = null;
   const offset = new THREE.Vector3();
   const sm = THREE.MathUtils.smoothstep;
+  const focus0 = (d: number) => Math.max(0, 1 - Math.abs(d) * 2.2);
 
   // Stop drawing once the scene has settled and nobody has touched the page for a while;
   // any pointer, key, wheel, touch or scroll picks it up again on the next frame.
@@ -307,6 +353,8 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
 
   // The section plane: ahead of it an exhibit is still a drawing, behind it the made object.
   const cutN = new THREE.Vector3(1, 0.22, 0.32).normalize();
+  // on the title sheet the plane travels down the aisle instead
+  const hallN = new THREE.Vector3(0.18, 0.2, -1).normalize();
   const L = stage.lights;
   const mixMood = (a: typeof MOODS.bone, b: typeof MOODS.bone, k: number) => {
     const lerp = (x: number, y: number) => x + (y - x) * k;
@@ -325,6 +373,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   // into its drawing, the same move every environment makes on the way out.
   const root = document.documentElement;
   let exitT = -1;
+  let lastWall = 0;
   stage.onFrame(({ t, dt }) => {
     if (!posCurve || !lookCurve || rail.length !== CHAPTERS.length) return;
     const sheet = root.dataset.sheet;
@@ -346,7 +395,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     if (shown < 1 && !stage.reduced) {
       const k0 = 1 - ease(Math.min(1, introDraw)), w = (1 - shown) * k0;
       const lk = lookCurve.getPoint(u);
-      camera.position.sub(lk).applyAxisAngle(new THREE.Vector3(0, 1, 0), w * 0.55).multiplyScalar(1 + w * 0.35).add(lk).add(offset.set(0, -w * 0.4, 0));
+      camera.position.sub(lk).applyAxisAngle(new THREE.Vector3(0, 1, 0), w * 0.12).multiplyScalar(1 + w * 0.12).add(lk).add(offset.set(0, -w * 0.2, 0));
     }
     camera.lookAt(lookCurve.getPoint(u));
 
@@ -357,13 +406,16 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     ink.copy(ca.set(a.ink).lerp(cb.set(b.ink), kc));
     accent.copy(ca.set(a.accent).lerp(cb.set(b.accent), kc));
     fmat.color.copy(ink);
+    line.setColours(ink, accent, 1 - sm(shown, 0.35, 0.95) * 0.85);
     const shadowO = mixMood(MOODS[CHAPTERS[i0].palette] ?? MOODS.bone, MOODS[CHAPTERS[i0 + 1].palette] ?? MOODS.bone, kc);
 
     // section plane position: sweeps through the next exhibit as the camera arrives
-    introDraw = Math.min(1, introDraw + dt * 0.32);
+    // the opening reveal runs on wall-clock time, so a slow device does not stretch it out
+    const nowMs = performance.now(), wall = lastWall ? Math.min(0.25, (nowMs - lastWall) / 1000) : 0; lastWall = nowMs;
+    introDraw = Math.min(1, introDraw + (dt === 0 ? 0 : wall) * 0.22);
     stage.settling = introDraw < 1 || exitT >= 0;
     let target: Exhibit | undefined, sweep = 1;
-    if (shown <= 1) { target = exhibits.find((e) => e.id === 'aero'); sweep = ease(sm(introDraw, 0.08, 1)); }
+    if (shown <= 1) { target = exhibits.find((e) => e.id === 'aero'); sweep = ease(sm(introDraw, 0.04, 1)); }
     else { const next = Math.min(n - 1, Math.floor(shown) + 1); target = exhibits.find((e) => e.at === next); sweep = shown >= n - 1 ? 1 : sm(k, 0.28, 0.9); if (!target) sweep = 1; }
     if (exitT >= 0) {
       const here = Math.round(shown);
@@ -371,9 +423,13 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       sweep = 1 - (1 - Math.pow(1 - exitT, 2.2));
     }
     if (target) {
-      const c = target.centre.clone(); c.y += target.root.position.y; // centre is sampled in world space
+      const c = target.centre.clone(); c.y += target.root.position.y - hallPos(target.at).y; // centre is sampled in world space, at rest
       const R = target.radius * 1.15;
-      setCut(cutN, cutN.dot(c) + THREE.MathUtils.lerp(-R, R, sweep), 1);
+      // on the title sheet the section plane carries on down the whole hall, so the drawings
+      // become objects one after another, wing first
+      const far = shown < 1 && exitT < 0 ? (1 - sm(shown, 0.3, 0.9)) * SPACING * 6.4 : 0;
+      const n = far > 0 ? hallN : cutN;
+      setCut(n, n.dot(c) + THREE.MathUtils.lerp(-R, R + far, sweep), 1);
       LOOK.uCutW.value = Math.max(0.006, target.radius * 0.012);
       const fi = exhibits.indexOf(target);
       if (fi !== shadowFor) { shadowFor = fi; stage.fitShadow(c, target.radius, target.catcher.position.y); stage.setAoRadius(target.radius * 0.14); }
@@ -389,7 +445,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       sweep = 1 - (1 - Math.pow(1 - exitT, 2.2));
     }
     if (target) {
-      const c = target.centre.clone(); c.y += target.root.position.y; // centre is sampled in world space
+      const c = target.centre.clone(); c.y += target.root.position.y - hallPos(target.at).y; // centre is sampled in world space, at rest
       shaft.position.set(c.x - 0.3, c.y + 3.0, c.z - 0.6); shaft.rotation.z = 0.16;
       shaftMat.uniforms.uO.value = darkSheet ? 0.1 : 0.03;
       (shaftMat.uniforms.uCol.value as THREE.Color).copy(L.key.color);
@@ -399,14 +455,22 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     exhibits.forEach((e) => {
       // the wing is in focus for both the title sheet and its own chapter
       const d = e.id === 'aero' && shown < 1 ? 0 : shown - e.at;
-      const visible = d > -1 && d < 0.95;
-      e.root.visible = visible; e.shadow.visible = visible && stage.quality === 'low'; e.catcher.visible = visible; e.pool.visible = visible;
+      // in the hall (title sheet) every exhibit stands on its plinth; they clear as the camera walks in
+      const hall = e.id === 'aero' ? 0 : 1 - sm(shown, 0.05, 0.8);
+      const visible = (d > -1 && d < 0.95) || hall > 0.01;
+      e.plinth.group.visible = visible;
+      e.root.visible = visible; e.shadow.visible = visible && (stage.quality === 'low' || hall > 0.01); e.catcher.visible = visible; e.pool.visible = visible;
       if (!visible) return;
       // incoming exhibits are drawn in pen first, then the section plane turns them into the object
       let draw = 1, explode = 0, lift = 0;
-      if (d < 0) { const q = -d; draw = 1 - sm(q, 0.45, 0.85); }
+      if (d < 0) { const q = -d; draw = Math.max(1 - sm(q, 0.45, 0.85), hall); }
       else { explode = sm(d, 0.1, 0.6) * 0.22; lift = sm(d, 0.15, 0.7) * 0.25; }
-      if (e.id === 'aero' && shown < 0.6) draw = Math.min(draw, sm(introDraw, 0, 0.25));
+      if (shown < 0.6) draw = Math.min(draw, sm(introDraw, e.id === 'aero' ? 0 : 0.1 + e.at * 0.05, e.id === 'aero' ? 0.25 : 0.4 + e.at * 0.06));
+      const hk = hoverK.get(e.id) ?? 0, ht = hover === e.id ? 1 : 0;
+      const hn = stage.reduced ? ht : hk + (ht - hk) * Math.min(1, dt * 8); hoverK.set(e.id, hn);
+      if (Math.abs(ht - hn) > 1e-3) stage.invalidate();
+      e.plinth.setHighlight(hn);
+      e.plinth.setColours(paper, ink, accent, focus0(d));
       e.asm.setInk(paper, ink, accent);
       e.update(stage.reduced ? 0 : t, shown);
       e.asm.setExplode(explode);
@@ -415,7 +479,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       // casings are drawn as see-through sections so the mechanism inside reads
       const g = GHOST[e.id];
       if (g) e.asm.parts.forEach((pt) => { const kk = g[pt.id]; if (kk !== undefined) pt.fill(kk); });
-      e.root.position.y = lift;
+      e.root.position.y = hallPos(e.at).y + lift;
       e.root.rotation.y = -d * 0.5 + stage.pointer.x * 0.04;
       const so = e.shadow.material as THREE.MeshBasicMaterial;
       so.color.copy(ink); so.opacity = 0.2;
@@ -460,6 +524,8 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     /** Free screen area per chapter, measured by the page from its text layout. */
     setFrames: (f: Rect[]) => { frames = f; build(); },
     onLabels: (fn: (l: HomeLabel[]) => void) => { labelFn = fn; },
+    /** Name an exhibit (from the hero index) so its plinth lights up in the hall. */
+    setHover: (id: string) => { hover = id; lastInput = performance.now(); stage.idle = false; stage.invalidate(); },
     dispose: () => { labelFn = null; Object.values(PLATES).forEach((pl) => pl.dispose()); clearCut(); inputEvents.forEach((ev) => window.removeEventListener(ev, onInput)); stage.dispose(); },
   };
 }

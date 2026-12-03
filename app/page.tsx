@@ -43,6 +43,15 @@ export default function Home() {
             <h1 id="hero-name" className="hero-name"><span>Mustafa</span> <span>Alhallaq</span></h1>
             <div className="hero-side">
               <p className="hero-line">{home.hero.line}</p>
+              <ol className="hall-index" aria-label="The six exhibits">
+                {home.chapters.map((c) => {
+                  const p = c.project ? projects.find((x) => x.slug === c.project) : undefined;
+                  const role = c.experience ? roles.find((x) => x.slug === c.experience) : undefined;
+                  return (
+                    <li key={c.id}><a href={`#ch-${c.id}`} data-hall={c.id}><span className="mono">{c.num}</span><span>{p?.shortTitle ?? role?.organisation.split(' ')[0] ?? c.title}</span></a></li>
+                  );
+                })}
+              </ol>
               <div className="hero-links">
                 <Link href="/projects/" className="btn">Projects</Link>
                 <a href={withBase(site.cv)} download className="btn btn-ghost">Download CV</a>
