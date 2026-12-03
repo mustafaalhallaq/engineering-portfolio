@@ -540,8 +540,9 @@ export function buildEngine(palette: Palette, opts: { detail?: boolean } = {}): 
     lathe([[4.2, z - 4], [9, z - 4], [9, z + 4], [4.2, z + 4]], 24).rotateX(Math.PI / 2),
   ]);
   const frame = mergeGeometries([
-    roundedBox(120, 6, 136, 2.5).translate(0, -56, 10), ped(-35), ped(14),
-    ...[[-52, -48], [52, -48], [-52, 68], [52, 68]].flatMap(([x, z]) => [new THREE.CylinderGeometry(4, 4, 0.8, 20).translate(x, -52.6, z), new THREE.CylinderGeometry(3, 3, 2.6, 6).translate(x, -51, z)]),
+    // the environment page lengthens the base plate to carry the generator cradle; the home exhibit keeps the V4 plate
+    ...(opts.detail ? [roundedBox(120, 6, 136, 2.5).translate(0, -56, 10)] : [roundedBox(120, 6, 96, 2.5).translate(0, -56, 0)]), ped(-35), ped(14),
+    ...(opts.detail ? [[-52, -48], [52, -48], [-52, 68], [52, 68]] : [[-52, -40], [52, -40], [-52, 40], [52, 40]]).flatMap(([x, z]) => [new THREE.CylinderGeometry(4, 4, 0.8, 20).translate(x, -52.6, z), new THREE.CylinderGeometry(3, 3, 2.6, 6).translate(x, -51, z)]),
     new THREE.BoxGeometry(70, 116, 4).translate(0, 5, -40),
     new THREE.BoxGeometry(20, 10, 10).translate(0, (l - r) - 6 + 5, -34),
     // cylinder base plate, bored for the piston, tied back to the frame plate (illustrative)
@@ -549,7 +550,7 @@ export function buildEngine(palette: Palette, opts: { detail?: boolean } = {}): 
     new THREE.BoxGeometry(70, 5, 4).translate(0, y0 - 2.5, -37),
     ...[-1, 1].map((sx) => new THREE.BoxGeometry(4, 22, 14).translate(sx * 31, y0 - 16, -31)),
     // generator cradle: two uprights from the base plate with a saddle under the generator
-    ...[50, 68].map((z) => {
+    ...(opts.detail ? [50, 68] : []).map((z) => {
       const sh = new THREE.Shape(); sh.moveTo(-18, -53); sh.lineTo(18, -53); sh.lineTo(18, -2); sh.lineTo(16.6, -2);
       sh.absarc(0, 0, 16.6, -0.12, -Math.PI + 0.12, true); sh.lineTo(-18, -2); sh.closePath();
       return new THREE.ExtrudeGeometry(sh, { depth: 5, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.6, bevelSegments: 1, curveSegments: 18 }).translate(0, 0, z - 2.5);
