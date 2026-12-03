@@ -19,3 +19,5 @@ clips/
 # copied from node_modules at build time
 public/vendor/
 scripts/blender/__pycache__/
+.claude/worktrees/
+regress-out/
