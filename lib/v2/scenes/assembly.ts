@@ -482,15 +482,19 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       e.asm.setInk(paper, ink, accent);
       e.update(stage.reduced ? 0 : t, shown);
       e.asm.setExplode(explode);
-      // the exhibit being left dissolves back into pen lines before the camera walks past it,
-      // so it never fills the frame on the way to the next plinth
+      // the exhibit being left is lowered into its plinth by a falling section line before the
+      // camera walks past it, so it never fills the frame on the way to the next plinth. It uses
+      // the clip plane, not opacity: toggling transparency would compile new shader variants mid-scroll
       const leave = d > 0 && exitT < 0 ? 1 - sm(d, 0.1, 0.4) : 1;
       e.root.visible = leave > 0.01;
       e.asm.draw(Math.min(draw, 0.15 + 0.85 * leave) * (leave > 0.01 ? 1 : 0));
-      e.asm.fill(leave);
+      e.asm.fill(1);
+      const clipTop = e.centre.y + e.radius * 1.1 + lift, clipLow = e.centre.y - e.radius * 1.1;
+      const clipY = leave >= 1 ? 1e6 : THREE.MathUtils.lerp(clipLow, clipTop, leave);
+      e.asm.parts.forEach((pt) => { pt.material.uniforms.uClipY.value = clipY; });
       // casings are drawn as see-through sections so the mechanism inside reads
       const g = GHOST[e.id];
-      if (g) e.asm.parts.forEach((pt) => { const kk = g[pt.id]; if (kk !== undefined) pt.fill(kk * leave); });
+      if (g) e.asm.parts.forEach((pt) => { const kk = g[pt.id]; if (kk !== undefined) pt.fill(kk); });
       e.root.position.y = hallPos(e.at).y + lift;
       e.root.rotation.y = -d * 0.5 + stage.pointer.x * 0.04;
       const so = e.shadow.material as THREE.MeshBasicMaterial;
