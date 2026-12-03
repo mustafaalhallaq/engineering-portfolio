@@ -10,6 +10,7 @@
  * the space that is left, so text and controls never sit on top of the subject.
  * Without WebGL a still image and the same text are shown.
  */
+import { reloadIfStale } from '@/lib/v2/stale';
 import QualityPicker from './QualityPicker';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EnvironmentContent, Evidence } from '@/lib/types';
@@ -135,7 +136,8 @@ export default function Environment(p: EnvironmentProps) {
 
   const load = useCallback(async () => {
     if (ctl.current || !host.current) return;
-    const { webglAvailable } = await import('@/lib/v2/stage');
+    let webglAvailable: () => boolean;
+    try { ({ webglAvailable } = await import('@/lib/v2/stage')); } catch (e) { if (!reloadIfStale(e)) setState('fallback'); return; }
     if (!webglAvailable()) { setState('fallback'); return; }
     setState('loading');
     try {
@@ -222,6 +224,7 @@ export default function Environment(p: EnvironmentProps) {
       setReadout(c.readout?.() ?? []);
       setState('ready');
     } catch (e) {
+      if (reloadIfStale(e)) return;
       console.error(e);
       setState('fallback');
     }
@@ -233,6 +236,15 @@ export default function Environment(p: EnvironmentProps) {
     io.observe(el);
     return () => { io.disconnect(); ctl.current?.dispose(); ctl.current = null; };
   }, [load]);
+
+  // Without 3D the still image sits just under the text column, so phones show no empty band above it.
+  useEffect(() => {
+    if (state !== 'fallback') return;
+    const sec = wrap.current, hd = headRef.current; if (!sec || !hd) return;
+    const set = () => sec.style.setProperty('--head-b', `${Math.round(hd.getBoundingClientRect().bottom - sec.getBoundingClientRect().top)}px`);
+    set(); const ro = new ResizeObserver(set); ro.observe(hd); ro.observe(sec);
+    return () => ro.disconnect();
+  }, [state]);
 
   // Re-frame when the layout changes: ready, drawer, full screen, resize, orientation.
   useLayoutEffect(() => { if (state === 'ready') measure(false); }, [state, measure, full]);

@@ -101,7 +101,7 @@
 .env-subtitle { display: block; margin-top: 12px; font-family: var(--font-sans); font-size: .95rem; font-weight: 400; font-stretch: 100%; letter-spacing: 0; line-height: 1.35; color: var(--muted); max-width: 44ch; }
 .env-intro { margin: 14px 0 0; color: var(--ink-2); max-width: 44ch; font-size: .98rem; line-height: 1.5; }
 @media (max-width: 699px) {
-  .env-kicker { font-size: .66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .env-kicker { font-size: .66rem; line-height: 1.5; }
   .env-title { font-size: clamp(1.75rem, 1rem + 4.6vw, 2.4rem); margin-top: 6px; }
   .env-subtitle, .env-intro { display: none; }
 }
@@ -144,6 +144,11 @@
 }
 
 .env-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: 10px; align-items: center; color: var(--muted); background: var(--hud-bg); padding: 8px 12px; margin: 0; }
+/* phones: the still image fills the space under the title and the notice sits below it, never on it */
+@media (max-width: 699px) {
+  .env-fallback { padding: 0; top: calc(var(--head-b, 40%) + 20px); bottom: 104px; left: 16px; right: 16px; width: calc(100% - 32px); height: auto; max-height: calc(100% - var(--head-b, 40%) - 124px); object-fit: contain; object-position: center top; }
+  .env-status:not(:has(.env-spinner)) { top: auto; bottom: 16px; left: 16px; right: 16px; transform: none; font-size: .72rem; line-height: 1.45; padding: 8px 10px; }
+}
 .env-spinner { width: 14px; height: 14px; border: 1px solid var(--line-strong); border-top-color: var(--accent); animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 

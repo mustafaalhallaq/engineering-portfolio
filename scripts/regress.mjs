@@ -134,9 +134,12 @@ for (const u of ['/projects/compressed-air-engine/', '/projects/adaptive-gripper
   }
   await p.goto(B + '/projects/adaptive-gripper/', { waitUntil: 'load' }); await p.waitForTimeout(7000);
   await p.evaluate(() => { window.__sheet = []; new MutationObserver(() => { const v = document.documentElement.dataset.sheet; if (v && window.__sheet.at(-1) !== v) window.__sheet.push(v); }).observe(document.documentElement, { attributes: true }); });
+  // downloads cancelled by the quick page changes above are not errors of the transition
+  clean(p);
   await p.locator('.reg-next').click();
   await p.waitForURL(/compressed-air-engine/, { timeout: 15000 }).catch(() => {});
-  await p.waitForTimeout(4000);
+  await p.waitForFunction(() => (window.__sheet || []).includes('reveal'), null, { timeout: 9000 }).catch(() => {});
+  await p.waitForTimeout(1500);
   const phases = await p.evaluate(() => window.__sheet || []);
   const drawn = await p.evaluate(() => !!document.querySelector('.env-canvas canvas'));
   ok('sheet transition gripper to engine', /compressed-air-engine/.test(p.url()) && phases.includes('cover') && phases.includes('reveal') && drawn && !p.errs.length, `phases ${phases.join('>')}, errs ${p.errs.slice(0, 1)}`);

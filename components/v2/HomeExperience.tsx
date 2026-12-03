@@ -8,6 +8,7 @@
  * the screen for that chapter, so every exhibit is framed as large as the layout allows
  * and never under its text, on any screen size or orientation.
  */
+import { reloadIfStale } from '@/lib/v2/stale';
 import { useEffect, useRef, useState } from 'react';
 import type { HomeLabel } from '@/lib/v2/scenes/assembly';
 import { withBase } from '@/lib/media';
@@ -148,7 +149,8 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
     };
 
     (async () => {
-      const { webglAvailable } = await import('@/lib/v2/stage');
+      let webglAvailable: () => boolean;
+      try { ({ webglAvailable } = await import('@/lib/v2/stage')); } catch (e) { if (!reloadIfStale(e)) home.classList.add('no-webgl'); return; }
       if (!webglAvailable()) { home.classList.add('no-webgl'); applyTone(0); return; }
       try {
         const { mountAssembly } = await import('@/lib/v2/scenes/assembly');
@@ -163,6 +165,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
         document.fonts?.ready.then(() => alive && reframe());
         home.classList.add('has-stage');
       } catch (e) {
+        if (reloadIfStale(e)) return;
         console.error(e);
         home.classList.add('no-webgl');
       }
