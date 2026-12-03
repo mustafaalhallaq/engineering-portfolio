@@ -360,3 +360,111 @@ export function tubeEnd(r: number, len: number): THREE.BufferGeometry {
 export function cable(points: THREE.Vector3[], r: number, seg = 8): THREE.BufferGeometry {
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), Math.max(16, points.length * 10), r, seg, false);
 }
+
+/**
+ * Tyre with a directional block tread, a central rib, shoulder lugs that wrap onto the
+ * sidewall and a raised bead ring, built as a revolved grid. Axis along z, centred.
+ *  R outer radius, w width, wall sidewall height, n tread pitches around. Pattern generic.
+ */
+export function treadTyre(R: number, w: number, wall: number, n = 26, lite = false): THREE.BufferGeometry {
+  const ring = lite ? 28 : 52, per = lite ? 6 : 12, seg = n * per;
+  const rIn = R - wall, depth = wall * 0.2;
+  const prof: [number, number, number, number][] = []; // r, z, tread weight, shoulder weight
+  for (let i = 0; i <= ring; i++) {
+    const a = (i / ring) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    const pr = Math.sign(c) * Math.pow(Math.abs(c), 0.4), pz = Math.sign(s) * Math.pow(Math.abs(s), 0.28);
+    let r = rIn + (wall / 2) * (1 + pr);
+    const z = (w / 2) * pz;
+    // bead ring on the inner sidewall, next to the rim
+    if (pr < -0.55 && Math.abs(pz) > 0.8) r += wall * 0.015;
+    prof.push([r, z, pr > 0.9 ? 1 : 0, pr > 0.35 && pr <= 0.9 && Math.abs(pz) > 0.7 ? 1 : 0]);
+  }
+  const pos: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= seg; j++) {
+    const th = (j / seg) * Math.PI * 2, u = (j / seg) * n;
+    for (let i = 0; i <= ring; i++) {
+      const [r, z, tw, sw] = prof[i];
+      const zn = z / (w / 2), az = Math.abs(zn);
+      let rr = r;
+      if (tw) {
+        // chevron blocks, offset across the width; a solid rib on the centre line
+        const ph = (u + az * 0.42 + (zn > 0 ? 0.5 : 0)) % 1;
+        const rib = az < 0.1;
+        const groove = az >= 0.1 && az < 0.2;
+        const block = !groove && (rib || ph < 0.56);
+        if (!block) rr -= depth;
+      } else if (sw) {
+        // shoulder lugs, every other pitch, standing slightly proud of the sidewall
+        const ph = (u + (zn > 0 ? 0.5 : 0)) % 1;
+        if (ph < 0.38) rr += depth * 0.35;
+      }
+      pos.push(rr * Math.cos(th), rr * Math.sin(th), z);
+    }
+  }
+  for (let j = 0; j < seg; j++) for (let i = 0; i < ring; i++) {
+    const a = j * (ring + 1) + i, b = a + 1, c = a + ring + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+/** A ring of rectangular section around an axis (y), for flanges, collars and seats. */
+export function ringY(ri: number, ro: number, h: number, seg = 32): THREE.BufferGeometry {
+  return lathe([[ri, -h / 2], [ro, -h / 2], [ro, h / 2], [ri, h / 2], [ri, -h / 2]], seg);
+}
+
+/** Rectangular frame (a duct flange or a picture-frame joint) in the xy plane, centred, of depth d. */
+export function rectFrame(w: number, h: number, t: number, d: number): THREE.BufferGeometry {
+  return mergeGeometries([
+    new THREE.BoxGeometry(w, t, d).translate(0, h / 2 - t / 2, 0),
+    new THREE.BoxGeometry(w, t, d).translate(0, -h / 2 + t / 2, 0),
+    new THREE.BoxGeometry(t, h - 2 * t, d).translate(w / 2 - t / 2, 0, 0),
+    new THREE.BoxGeometry(t, h - 2 * t, d).translate(-w / 2 + t / 2, 0, 0),
+  ]);
+}
+
+/** Positions every `pitch` along a polyline, skipping `skip` at each end, with the local direction. */
+export function along(points: THREE.Vector3[], pitch: number, skip = 0): { p: THREE.Vector3; dir: THREE.Vector3 }[] {
+  const out: { p: THREE.Vector3; dir: THREE.Vector3 }[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1], len = a.distanceTo(b);
+    if (len < skip * 2 + 1e-6) continue;
+    const dir = b.clone().sub(a).normalize();
+    const n = Math.max(1, Math.floor((len - skip * 2) / pitch));
+    for (let k = 0; k <= n; k++) out.push({ p: a.clone().addScaledVector(dir, skip + ((len - skip * 2) * k) / n), dir });
+  }
+  return out;
+}
+
+/** Orients geometry built along +z so it runs along dir, then moves it to p. */
+export function alongZ(g: THREE.BufferGeometry, p: THREE.Vector3, dir: THREE.Vector3): THREE.BufferGeometry {
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().normalize()));
+  g.translate(p.x, p.y, p.z);
+  return g;
+}
+
+/** Edge lines for a tyre: circles at the given [radius, z] stations, axis along z. */
+export function circleEdges(stations: [number, number][], n = 96): THREE.BufferGeometry {
+  const pos: number[] = [];
+  stations.forEach(([r, z]) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
+      pos.push(r * Math.cos(a), r * Math.sin(a), z, r * Math.cos(b), r * Math.sin(b), z);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+
+/** Concatenates non-indexed line-segment geometries. */
+export function joinLines(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const pos: number[] = [];
+  list.forEach((g) => { const p = (g.index ? g.toNonIndexed() : g).attributes.position; for (let i = 0; i < p.count; i++) pos.push(p.getX(i), p.getY(i), p.getZ(i)); });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return out;
+}

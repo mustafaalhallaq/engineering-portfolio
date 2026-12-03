@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { createEnv, wireSelection, SceneController, Plot } from '../env';
 import { buildGripper } from '../models';
 import { roundedBox, mergeGeometries } from '../geometry';
+import { printLayers } from '../detail';
 import type { ViewMode, Part } from '../ink';
 
 export async function mount(host: HTMLElement): Promise<SceneController> {
@@ -28,10 +29,12 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     minDistance: 1.0, maxDistance: 8,
   });
   const { stage, palette } = env;
-  const g = buildGripper(palette);
+  const g = buildGripper(palette, { detail: true });
   stage.scene.add(g.asm.root);
   g.asm.root.add(g.object);
   g.asm.setMode('solid');
+  // PLA parts show their print layers (pitch exaggerated, as in the print animation)
+  printLayers(g.asm, ['enclosure', 'cover', 'linkplate', 'mount'], 0.009);
   const sel = wireSelection(env, g.asm);
 
   /* ---- the build plate: printed parts laid out as they would be sliced (layout illustrative) ---- */

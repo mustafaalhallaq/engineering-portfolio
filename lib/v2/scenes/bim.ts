@@ -44,7 +44,7 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     minDistance: 1.0, maxDistance: 14,
   });
   const { stage, palette } = env;
-  const b = buildBuilding(palette, { basement: true });
+  const b = buildBuilding(palette, { basement: true, detail: true });
   const { F } = b;
   stage.scene.add(b.asm.root);
   b.asm.setMode('solid');

@@ -18,6 +18,7 @@ import { Assembly, type Part, type ViewMode } from '../ink';
 import { loadModel, meshesOf } from '../assets';
 import { loadFea, ReportWing, ANSYS_BANDS, bandTicks } from '../fea';
 import { setSection } from '../look';
+import { fixedSupport } from '../fea-bc';
 
 type Result = 'none' | 'pressure' | 'deformation' | 'stress' | 'modal' | 'harmonic' | 'buckling';
 const RESULTS: { id: Result; label: string }[] = [
@@ -54,6 +55,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
   try { fea = new ReportWing(await loadFea('uav-report-fea.bin')); } catch { fea = null; }
   let asm: Assembly, skin: Part | null = null, anchors: Record<string, THREE.Vector3>;
   let elementLines: THREE.LineSegments | null = null;
+  let support: THREE.Object3D | null = null;
   if (fea) {
     asm = new Assembly(palette);
     // edges are indexed on the moving nodes, so they follow every result
@@ -70,6 +72,9 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
       skin.group.add(elementLines);
     }
     anchors = fea.anchors;
+    // the fixed support at the fuselage attachment, found from the solver's zero-displacement nodes
+    support = fixedSupport(fea);
+    if (support) skin.group.add(support);
   } else {
     const w = buildWing(palette, '#80868e');
     asm = w.asm; anchors = w.anchors;
@@ -204,6 +209,7 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
     colour();
     if (fea && !animated() && !(result === 'deformation' || result === 'stress')) { fea.displace(null); still = true; }
     section.visible = sectionOn && geometry === 'report';
+    if (support) support.visible = result === 'none' && view === 'solid' && !sectionOn;
     if (section.visible) setSection(new THREE.Vector3(0, 0, -1), -secZ); else setSection(null);
     stage.invalidate();
   };
