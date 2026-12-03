@@ -321,9 +321,17 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   let shadowFor = -1;
   const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
+  // Leaving for an environment (the sheet transition's exit phase): the exhibit in view runs back
+  // into its drawing, the same move every environment makes on the way out.
+  const root = document.documentElement;
+  let exitT = -1;
   stage.onFrame(({ t, dt }) => {
     if (!posCurve || !lookCurve || rail.length !== CHAPTERS.length) return;
-    stage.idle = shown === progress && introDraw >= 1 && performance.now() - lastInput > SETTLE_AFTER
+    const sheet = root.dataset.sheet;
+    if (exitT < 0 && sheet === 'exit' && !stage.reduced && !LITE.on) exitT = 0;
+    else if (exitT >= 0 && !sheet) exitT = -1;
+    if (exitT >= 0) exitT = Math.min(1, exitT + dt / 0.5);
+    stage.idle = exitT < 0 && shown === progress && introDraw >= 1 && performance.now() - lastInput > SETTLE_AFTER
       && stage.pointer.distanceTo(stage.pointerTarget) < 1e-3;
     if (!Number.isFinite(shown)) shown = progress;
     shown += (progress - shown) * (stage.reduced || dt === 0 ? 1 : 1 - Math.pow(0.0006, dt));
@@ -356,6 +364,11 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     let target: Exhibit | undefined, sweep = 1;
     if (shown <= 1) { target = exhibits.find((e) => e.id === 'aero'); sweep = ease(sm(introDraw, 0.08, 1)); }
     else { const next = Math.min(n - 1, Math.floor(shown) + 1); target = exhibits.find((e) => e.at === next); sweep = shown >= n - 1 ? 1 : sm(k, 0.28, 0.9); if (!target) sweep = 1; }
+    if (exitT >= 0) {
+      const here = Math.round(shown);
+      target = here <= 1 ? exhibits.find((e) => e.id === 'aero') : exhibits.find((e) => e.at === here) ?? target;
+      sweep = 1 - (1 - Math.pow(1 - exitT, 2.2));
+    }
     if (target) {
       const c = target.centre.clone(); c.y += target.root.position.y; // centre is sampled in world space
       const R = target.radius * 1.15;
@@ -369,6 +382,11 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     const darkSheet = paper.getHSL({ h: 0, s: 0, l: 0 }).l < 0.4;
     (dustMat.uniforms.uCol.value as THREE.Color).copy(darkSheet ? ca.set('#ffe9d6') : ca.set('#ffffff'));
     dustMat.uniforms.uO.value = darkSheet ? 0.55 : 0.12;
+    if (exitT >= 0) {
+      const here = Math.round(shown);
+      target = here <= 1 ? exhibits.find((e) => e.id === 'aero') : exhibits.find((e) => e.at === here) ?? target;
+      sweep = 1 - (1 - Math.pow(1 - exitT, 2.2));
+    }
     if (target) {
       const c = target.centre.clone(); c.y += target.root.position.y; // centre is sampled in world space
       shaft.position.set(c.x - 0.3, c.y + 3.0, c.z - 0.6); shaft.rotation.z = 0.16;

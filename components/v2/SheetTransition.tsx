@@ -85,7 +85,7 @@ export default function SheetTransition({ entries }: { entries: SheetEntry[] }) 
       delete document.documentElement.dataset.envDrawn;
       router.prefetch(p);
       // only an environment page has an outro to play before the sheet comes up
-      const cv = document.querySelector('.env-canvas canvas')?.getBoundingClientRect();
+      const cv = document.querySelector('.env-canvas canvas, .home-stage canvas')?.getBoundingClientRect();
       const hasEnv = !!cv && cv.bottom > innerHeight * 0.3 && cv.top < innerHeight * 0.7;
       const go = () => { setPhase('cover'); later(() => { setPhase('hold'); router.push(p); }, COVER_MS); };
       if (hasEnv) { setPhase('exit'); later(go, EXIT_MS); } else go();
