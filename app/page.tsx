@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import homeJson from '@/content/home.json';
 import { documented, getExperiencePages, getProjects, profile, site } from '@/lib/content';
@@ -8,6 +9,8 @@ import HeroDrawing from '@/components/v2/HeroDrawing';
 import VisitKhutwa from '@/components/v2/VisitKhutwa';
 import KhutwaMap from '@/components/v2/KhutwaMap';
 import StructuredData from '@/components/StructuredData';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 interface HomeChapter { id: string; num: string; kicker: string; project?: string; experience?: string; title: string; body: string; facts: string[]; cta: string; palette: string; sceneNote?: string }
 const home = homeJson as { hero: { kicker: string; line: string; titleBlock: [string, string][] }; chapters: HomeChapter[] };
