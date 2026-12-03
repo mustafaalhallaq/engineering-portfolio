@@ -728,7 +728,7 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 .sheet-tx.has-plate.is-reveal .sheet-tx-block, .sheet-tx.has-plate.is-reveal .sheet-tx-ticks { animation: sheet-lift 320ms cubic-bezier(.4,0,1,1) forwards; }
 @keyframes sheet-dissolve { 0% { opacity: 1; } 25% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sheet-lift { to { opacity: 0; transform: translateY(-14px); } }
-@media (max-width: 699px) { .sheet-tx.has-plate .sheet-tx-block { bottom: auto; top: 5.5rem; } .sheet-tx.has-plate .sheet-tx-title { font-size: clamp(34px, 11vw, 56px); } }
+@media (max-width: 699px) { .sheet-tx.has-plate .sheet-tx-ticks { display: none; } .sheet-tx.has-plate .sheet-tx-block { bottom: auto; top: 5.5rem; } .sheet-tx.has-plate .sheet-tx-title { font-size: clamp(34px, 11vw, 56px); } }
 @media (prefers-reduced-motion: reduce) { .sheet-tx { display: none; } }
 
 /* Short laptop screens (1366x768, 1280x720, 1024x768): the station's result image becomes an
