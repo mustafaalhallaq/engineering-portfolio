@@ -4,12 +4,14 @@
 //   npm i --no-save playwright-core
 //   node scripts/perf-frames.mjs http://localhost:4322 msedge      (or chrome)
 //   GPU=high node scripts/perf-frames.mjs ...   asks a hybrid laptop for its discrete GPU
+//   WAIT=7000 ...                      starts measuring after the arrival has finished
 //
 // Prints one line per page: mean and 95th-percentile frame time while scrolling (home)
 // or orbiting (environments), draw calls per frame, and draws while left idle.
 import { chromium } from 'playwright-core';
 
 const [, , base = 'http://localhost:4322', channel = 'msedge', w = '1440', h = '900'] = process.argv;
+const WAIT = +(process.env.WAIT || 3000); // ms after load before measuring; the arrival takes about 3 s
 const ENVS = ['/projects/morphing-uav-wing/', '/projects/htu-mars-rover-arm/', '/projects/rc-car/', '/projects/adaptive-gripper/', '/projects/compressed-air-engine/', '/experience/epsilon/'];
 
 const init = () => {
@@ -40,7 +42,7 @@ const p = await ctx.newPage();
 const tier = async () => p.evaluate(() => document.documentElement.dataset.gfx || '?');
 const gpu = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl'); const e = g && g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
 console.log(`GPU: ${gpu}  viewport ${w}x${h}  browser ${channel}`);
-await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
+await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(WAIT);
 await p.evaluate(() => { window.__frames = []; window.__draws = 0; });
 const H = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
 for (let y = 0; y < H; y += 40) { await p.mouse.wheel(0, 40); await p.waitForTimeout(16); }
@@ -49,7 +51,7 @@ console.log(`home scroll: ${stats(r.f)}, draw calls per frame ${(r.d / r.f.lengt
 await p.waitForTimeout(2500); await p.evaluate(() => { window.__draws = 0; }); await p.waitForTimeout(2000);
 console.log(`home idle: ${await p.evaluate(() => window.__draws)} draw calls in 2 s`);
 for (const u of ENVS) {
-  await p.goto(base + u, { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
+  await p.goto(base + u, { waitUntil: 'networkidle' }); await p.waitForTimeout(WAIT);
   const c = await p.locator('.env-canvas').boundingBox();
   await p.evaluate(() => { window.__frames = []; window.__draws = 0; });
   await p.mouse.move(c.x + c.width * 0.85, c.y + c.height * 0.3); await p.mouse.down();

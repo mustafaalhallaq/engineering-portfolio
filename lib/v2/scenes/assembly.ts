@@ -361,6 +361,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
 
     // section plane position: sweeps through the next exhibit as the camera arrives
     introDraw = Math.min(1, introDraw + dt * 0.32);
+    stage.settling = introDraw < 1 || exitT >= 0;
     let target: Exhibit | undefined, sweep = 1;
     if (shown <= 1) { target = exhibits.find((e) => e.id === 'aero'); sweep = ease(sm(introDraw, 0.08, 1)); }
     else { const next = Math.min(n - 1, Math.floor(shown) + 1); target = exhibits.find((e) => e.at === next); sweep = shown >= n - 1 ? 1 : sm(k, 0.28, 0.9); if (!target) sweep = 1; }

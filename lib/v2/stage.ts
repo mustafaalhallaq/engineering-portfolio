@@ -113,6 +113,9 @@ export class Stage {
   pointerTarget = new THREE.Vector2();
   /** Set by scenes when nothing is animating so frames can be skipped. */
   idle = false;
+  /** True while a scene plays its arrival or exit: those first seconds also carry shader compiles
+   *  and one-off bakes, so they are not sampled for the automatic quality and resolution choice. */
+  settling = false;
 
   private frameFns = new Set<FrameFn>();
   private raf = 0;
@@ -461,6 +464,7 @@ export class Stage {
   /** Lowers the pixel ratio when frames are slow and raises it again when there is headroom. */
   private adapt(_cpuMs: number, dt: number) {
     if (dt <= 0) return;
+    if (this.settling) { this.samples.length = 0; return; }
     this.samples.push(dt * 1000);
     if (this.samples.length < 45) return;
     const avg = this.samples.reduce((a, b) => a + b, 0) / this.samples.length;

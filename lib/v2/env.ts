@@ -452,6 +452,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     }
     if (!outroDone && root.dataset.sheet === 'exit') startOutro();
     stepIntro(dt);
+    stage.settling = !!intro;
     const changed = controls.update();
     // Render only while something moves: a flight, damping, or an animation a scene reports.
     const awake = performance.now() - lastActive < PAUSE_AFTER;
