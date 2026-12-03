@@ -9,6 +9,7 @@ import QuickContent from './v2/QuickContent';
 const nav = [
   { href: '/projects/', label: 'Work' },
   { href: '/experience/', label: 'Experience' },
+  { href: '/certificates/', label: 'Certificates' },
   { href: '/about/', label: 'About' },
   { href: '/cv/', label: 'CV' },
 ];

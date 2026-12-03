@@ -45,33 +45,6 @@
     }
   ],
   "exchange": "I spent the autumn and winter semester of 2025/26 at Montanuniversität Leoben in Austria, taking courses in finite element methods, modelling and simulation, thermal analysis and computational engineering, the last using Abaqus. I began the UAV wing study the month after I returned.",
-  "awards": [
-    {
-      "title": "Best Overall Project Award",
-      "issuer": "Al Hussein Technical University",
-      "year": ""
-    },
-    {
-      "title": "ANSYS Innovation Course: External Aerodynamics of an FSAE Car",
-      "issuer": "Ansys",
-      "year": ""
-    },
-    {
-      "title": "MATLAB Onramp",
-      "issuer": "MathWorks",
-      "year": "2025"
-    },
-    {
-      "title": "Simulink Onramp",
-      "issuer": "MathWorks",
-      "year": "2025"
-    },
-    {
-      "title": "Participation, QRCE entrepreneurship programme, with Khutwa",
-      "issuer": "Queen Rania Center for Entrepreneurship",
-      "year": "2026"
-    }
-  ],
   "skills": [
     {
       "group": "Simulation and CAE",

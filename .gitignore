@@ -15,3 +15,6 @@ out-private/
 
 # July 2026 wing revision GLB: kept out of git until Mustafa approves publication
 clips/
+
+# copied from node_modules at build time
+public/vendor/

@@ -141,6 +141,8 @@ if (fs.existsSync(path.join(ROOT, 'content/skills-evidence.json'))) {
   const se = rd('content/skills-evidence.json');
   scanText('skills-evidence.json', se);
   const pages = new Set([...projects.map(([, p]) => `/projects/${p.slug}/`), ...fs.readdirSync(path.join(ROOT, 'content', 'experience')).filter((x) => x.endsWith('.json')).map((x) => `/experience/${x.replace(/\.json$/, '')}/`)]);
+  const credIds = fs.existsSync(path.join(ROOT, 'content/credentials.json')) ? rd('content/credentials.json').credentials.map((c) => c.id) : [];
+  credIds.forEach((id) => pages.add(`/certificates/#${id}`));
   for (const s of se.skills) for (const e of s.evidence) {
     if (!se.kinds[e.kind]) err('skills-evidence.json', `${s.skill}: evidence kind "${e.kind}" is not defined`);
     if (e.href && !pages.has(e.href)) err('skills-evidence.json', `${s.skill}: link ${e.href} does not match a page`);
@@ -161,6 +163,43 @@ for (const [f, p] of live) for (const r of p.related ?? []) if (projects.find(([
 const dup = (key) => { const seen = {}; for (const [f, p] of live) { if (seen[p[key]]) err(f, `${key} ${p[key]} is also used by ${seen[p[key]]}`); seen[p[key]] = f; } };
 dup('order'); dup('number'); dup('slug');
 if (!live.some(([, p]) => p.layout === 'flagship')) warn('projects', 'no published project uses the flagship layout');
+
+// Credentials (certificates, awards, programmes): one source for the archive, About, Quick view and timeline.
+if (fs.existsSync(path.join(ROOT, 'content/credentials.json'))) {
+  const { createHash } = await import('node:crypto');
+  const cr = rd('content/credentials.json');
+  scanText('credentials.json', cr);
+  const seen = new Set(), seenTitle = new Set(), seenHash = new Set();
+  const sitePages = new Set(['/', '/projects/', '/experience/', '/certificates/', '/about/', '/cv/', '/recruiter/', '/khutwa/', ...projects.map(([, p]) => `/projects/${p.slug}/`), ...fs.readdirSync(path.join(ROOT, 'content', 'experience')).filter((x) => x.endsWith('.json')).map((x) => `/experience/${x.replace(/\.json$/, '')}/`)]);
+  for (const c of cr.credentials) {
+    const w = `credentials.json ${c.id}`;
+    if (!/^[a-z0-9-]+$/.test(c.id ?? '')) err(w, 'id must be lower-case letters, digits and hyphens');
+    if (seen.has(c.id)) err(w, 'duplicate id'); seen.add(c.id);
+    const t = `${c.title}|${c.issuer}`.toLowerCase(); if (seenTitle.has(t)) err(w, 'duplicate certificate (same title and issuer)'); seenTitle.add(t);
+    if (!['certificate', 'award', 'programme'].includes(c.kind)) err(w, `unknown kind "${c.kind}"`);
+    for (const k of ['title', 'issuer', 'issuerShort', 'category', 'summary']) if (!c[k]) err(w, `missing ${k}`);
+    if (c.issued && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(c.issued)) err(w, `issued must be YYYY, YYYY-MM or YYYY-MM-DD as printed on the document`);
+    if (c.issued && !c.issuedText) err(w, 'issuedText missing');
+    if (c.verifyUrl && !/^https:\/\//.test(c.verifyUrl)) err(w, 'verifyUrl must be https');
+    for (const r of c.related ?? []) if (!sitePages.has(r.href)) err(w, `related link ${r.href} does not match a page`);
+    const d = c.document;
+    if (d) {
+      if (!d.approved) warn(w, 'document not approved: it stays off the site');
+      if (!c.issued) err(w, 'a documented credential needs the date printed on it');
+      const f = path.join(ROOT, 'public', d.pdf);
+      if (!fs.existsSync(f)) { err(w, `PDF missing: public${d.pdf}`); continue; }
+      const buf = fs.readFileSync(f);
+      const h = createHash('sha256').update(buf).digest('hex');
+      if (h !== d.sha256) err(w, `PDF has changed since it was checked (sha256 ${h.slice(0, 12)}…): re-run the certificate preparation`);
+      if (seenHash.has(h)) err(w, 'the same PDF is listed twice'); seenHash.add(h);
+      if (buf.length !== d.bytes) err(w, `bytes ${d.bytes} does not match the file (${buf.length})`);
+      for (const wd of [700, 1400]) if (!fs.existsSync(path.join(ROOT, 'public', `${d.preview}-${wd}.webp`))) err(w, `preview missing: public${d.preview}-${wd}.webp`);
+      if (!d.privacy) err(w, 'privacy review missing');
+    }
+  }
+  const dir = path.join(ROOT, 'public/documents/certificates');
+  if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) if (!cr.credentials.some((c) => c.document?.pdf === `/documents/certificates/${f}` && c.document.approved)) err('public/documents/certificates', `${f} is not an approved credential in credentials.json`);
+}
 
 for (const w of warnings) console.log(`warn  ${w}`);
 for (const e of errors) console.log(`error ${e}`);

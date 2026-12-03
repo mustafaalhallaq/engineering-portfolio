@@ -25,12 +25,13 @@ export default function SiteFooter() {
             <ul className="mt-1 footer-links">
               <li><Link href="/projects/">Work</Link></li>
               <li><Link href="/experience/">Experience</Link></li>
+              <li><Link href="/certificates/">Certificates</Link></li>
               <li><Link href="/about/">About</Link></li>
               <li><Link href="/khutwa/">Khutwa</Link></li>
             </ul>
           </nav>
         </div>
-        <p className="figure-num mt-4">All figures are my own or my teams' work unless credited. Numbers are labelled as measured, calculated, simulated or design targets.</p>
+        <p className="figure-num mt-4">Project visuals and results are based on original engineering work, team contributions and credited illustrations.</p>
       </div>
     </footer>
   );

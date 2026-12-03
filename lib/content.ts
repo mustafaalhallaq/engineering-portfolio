@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Project, Site, Role, ExperiencePage } from './types';
 import siteJson from '@/content/site.json';
 import profileJson from '@/content/profile.json';
+import credentialsJson from '@/content/credentials.json';
 
 const PROJECT_DIR = path.join(process.cwd(), 'content', 'projects');
 
@@ -15,9 +16,22 @@ export interface Venture {
   name: string; title: string; period: string; oneLine: string; body: string;
   role: string[]; competition: string; confidential: string; url?: string;
 }
-export const profile = profileJson as unknown as {
-  experience: Role[]; education: Education[]; exchange: string;
-  awards: Award[]; skills: SkillGroup[]; venture: Venture;
+export interface CredentialDocument { pdf: string; preview: string; width: number; height: number; pages: number; bytes: number; sha256: string; source: string; privacy: string; approved: boolean }
+export interface Credential {
+  id: string; kind: 'certificate' | 'award' | 'programme'; title: string; documentTitle?: string;
+  issuer: string; issuerShort: string; issued: string; issuedText: string; category: string;
+  skills: string[]; summary: string; related: { href: string; label: string; note: string }[];
+  document: CredentialDocument | null; verifyUrl: string | null; verifyNote?: string;
+}
+/** Certificates, awards and programmes: the single source for the archive, About, Quick view and the timeline. */
+export const credentials = (credentialsJson as { credentials: Credential[] }).credentials;
+/** Credentials with an approved original document on the site. */
+export const documented = credentials.filter((c) => c.document?.approved);
+const year = (c: Credential) => (c.issued ? c.issued.slice(0, 4) : '');
+export const profile = {
+  ...(profileJson as unknown as { experience: Role[]; education: Education[]; exchange: string; skills: SkillGroup[]; venture: Venture }),
+  /** Derived from credentials.json, so every page lists the same awards and certificates. */
+  awards: credentials.map((c): Award & { id: string; hasDocument: boolean } => ({ id: c.id, title: c.title, issuer: c.issuer, year: year(c), hasDocument: !!c.document?.approved })),
 };
 
 /**

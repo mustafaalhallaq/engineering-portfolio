@@ -98,9 +98,10 @@ export default function About() {
           <h2 id="aw" className="h-section lg:col-span-4">Awards and certificates</h2>
           <ul className="m-0 list-none border-t border-line p-0 lg:col-span-8">
             {awards.map((a) => (
-              <li key={a.title} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line py-3.5"><span>{a.title}</span><span className="mono text-muted">{a.issuer}{a.year ? `, ${a.year}` : ''}</span></li>
+              <li key={a.title} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line py-3.5"><span>{a.hasDocument ? <Link href={`/certificates/#${a.id}`}>{a.title}</Link> : a.title}{a.hasDocument && <span className="mono ml-2 text-[0.7rem] text-accent">PDF</span>}</span><span className="mono text-muted">{a.issuer}{a.year ? `, ${a.year}` : ''}</span></li>
             ))}
           </ul>
+          <p className="lg:col-span-8 lg:col-start-5 m-0 text-sm"><Link href="/certificates/">Open the certificate archive</Link> <span className="text-muted">to view or download the original documents.</span></p>
         </div>
       </section>
 

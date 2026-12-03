@@ -9,7 +9,7 @@
   "skills": [
     { "skill": "ANSYS Fluent", "evidence": [
       { "kind": "project", "href": "/projects/morphing-uav-wing/", "label": "Morphing UAV wing", "note": "steady RANS solution of the flying-wing configuration; its surface pressure became the structural load" },
-      { "kind": "certificate", "label": "Ansys Innovation Course", "note": "External Aerodynamics of an FSAE Car" }
+      { "kind": "certificate", "href": "/certificates/#ansys-fsae", "label": "Ansys Innovation Course", "note": "External Aerodynamics of an FSAE Car" }
     ] },
     { "skill": "ANSYS Mechanical", "evidence": [
       { "kind": "project", "href": "/projects/morphing-uav-wing/", "label": "Morphing UAV wing", "note": "static, modal, harmonic and buckling analyses on the imported Fluent pressure" },
@@ -38,10 +38,10 @@
     ] },
     { "skill": "MATLAB", "evidence": [
       { "kind": "project", "href": "/projects/htu-mars-rover-arm/", "label": "Mars rover robotic arm", "note": "forward and inverse kinematics to size the links and check reach" },
-      { "kind": "certificate", "label": "MATLAB Onramp", "note": "MathWorks, 2025" }
+      { "kind": "certificate", "href": "/certificates/#matlab-onramp", "label": "MATLAB Onramp", "note": "MathWorks, 2 March 2025, original PDF" }
     ] },
     { "skill": "Simulink", "evidence": [
-      { "kind": "certificate", "label": "Simulink Onramp", "note": "MathWorks, 2025" },
+      { "kind": "certificate", "href": "/certificates/#simulink-onramp", "label": "Simulink Onramp", "note": "MathWorks, 1 March 2025, original PDF" },
       { "kind": "project", "href": "/projects/htu-mars-rover-arm/", "label": "Mars rover robotic arm", "note": "listed among the project's tools" }
     ] },
     { "skill": "Python", "evidence": [

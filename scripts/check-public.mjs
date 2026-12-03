@@ -25,6 +25,11 @@ const textExt = /\.(html|js|txt|json|css|xml|map)$/i;
 // files that must never appear under any name: the third-party wing download excluded on 2 Dec 2026
 const blockedHashes = new Set(['8cc6cdf1c6eb924f55713719a559e30d3ef6ceeb4d8549e75d312a83309664ce']);
 
+// Certificate PDFs: only approved credentials, byte for byte. Other PDFs: only the CV.
+const creds = JSON.parse(readFileSync(new URL('../content/credentials.json', import.meta.url), 'utf8')).credentials ?? [];
+const approvedPdf = new Map(creds.filter((c) => c.document?.approved).map((c) => [c.document.pdf.replace(/^\//, ''), c.document.sha256]));
+const allowedPdf = new Set(['documents/Mustafa_Alhallaq_CV.pdf']);
+
 const problems = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
@@ -34,6 +39,12 @@ const walk = (dir) => {
     if (statSync(p).isDirectory()) { walk(p); continue; }
     if (statSync(p).size > 1e5 && blockedHashes.has(createHash('sha256').update(readFileSync(p)).digest('hex'))) { problems.push(`blocked third-party file: ${rel}`); continue; }
     if (archiveExt.test(name)) { problems.push(`archive: ${rel}`); continue; }
+    if (/\.pdf$/i.test(name)) {
+      const want = approvedPdf.get(rel);
+      if (want) { if (createHash('sha256').update(readFileSync(p)).digest('hex') !== want) problems.push(`certificate PDF differs from the approved copy: ${rel}`); }
+      else if (!allowedPdf.has(rel)) problems.push(`PDF not approved for publication: ${rel}`);
+      continue;
+    }
     if (modelExt.test(name)) {
       const hash = createHash('sha256').update(readFileSync(p)).digest('hex');
       const ok = allow.find((m) => m.path === rel && m.sha256 === hash);
