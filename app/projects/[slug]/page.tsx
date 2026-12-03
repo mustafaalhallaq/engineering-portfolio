@@ -8,7 +8,7 @@ import { media, withBase } from '@/lib/media';
 import ProjectHero, { Meta } from '@/components/ProjectHero';
 import Facts from '@/components/Facts';
 import Environment from '@/components/v2/Environment';
-import EnvTour from '@/components/v2/EnvTour';
+import EnvTour, { tourStops } from '@/components/v2/EnvTour';
 import { envFigures } from '@/lib/v2/content';
 import SectionBlock from '@/components/SectionBlock';
 import PrintButton from '@/components/PrintButton';
@@ -40,7 +40,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const p = getProject(slug);
   if (!p) notFound();
   const all = getProjects();
-  const related = (p.related ?? []).map((s) => all.find((x) => x.slug === s)).filter(Boolean) as typeof all;
+  // On an environment the drawing register already links the previous and next sheet, so those
+  // two are left out of Related work rather than offered twice.
+  const stops = tourStops().map((t) => t.path);
+  const at = stops.indexOf(`/projects/${p.slug}/`);
+  const adjacent = p.environment && at >= 0 ? [stops[(at - 1 + stops.length) % stops.length], stops[(at + 1) % stops.length]] : [];
+  const related = ((p.related ?? []).map((s) => all.find((x) => x.slug === s)).filter(Boolean) as typeof all)
+    .filter((r) => !adjacent.includes(`/projects/${r.slug}/`));
   const idx = all.findIndex((x) => x.slug === p.slug);
   const next = all[(idx + 1) % all.length];
   const prev = all[(idx - 1 + all.length) % all.length];
@@ -117,7 +123,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
             </ul>
             <div className="mt-6"><PrintButton /></div>
           </div>
-          <div className="lg:col-span-8">
+          {related.length > 0 && <div className="lg:col-span-8">
             <h2 className="h-sub">Related work</h2>
             <ul className="mt-4 border-t border-line">
               {related.map((r) => (
@@ -130,7 +136,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
                 </li>
               ))}
             </ul>
-          </div>
+          </div>}
         </div>
       </section>
 
