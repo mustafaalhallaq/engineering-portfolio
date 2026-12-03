@@ -8,8 +8,13 @@
  * the screen for that chapter, so every exhibit is framed as large as the layout allows
  * and never under its text, on any screen size or orientation.
  */
+import { reloadIfStale } from '@/lib/v2/stale';
 import { useEffect, useRef, useState } from 'react';
 import type { HomeLabel } from '@/lib/v2/scenes/assembly';
+import { withBase } from '@/lib/media';
+
+/** Chapters with a captured poster frame (scripts/capture-posters.mjs). The title sheet has its own SVG drawing. */
+const POSTERS = new Set(['aero', 'rover', 'motorsport', 'gripper', 'engine', 'bim']);
 
 export interface ChapterContent {
   id: string;
@@ -121,12 +126,21 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
 
     // Dimension labels: a fixed pool of spans moved every frame, no React re-render.
     const pool = new Map<string, HTMLSpanElement>();
+    const widths = new Map<string, number>();
     const showLabels = (list: HomeLabel[]) => {
       const seen = new Set<string>();
+      // dimension labels are centred on their lines; where two would touch, they part vertically
+      const dims = list.filter((l) => !l.id.startsWith('plate-'));
+      const wd = (l: HomeLabel) => widths.get(l.id) ?? l.text.length * 7 + 12;
+      for (let i = 0; i < dims.length; i++) for (let j = i + 1; j < dims.length; j++) {
+        const a = dims[i], b = dims[j];
+        const need = 28 - Math.abs(b.y - a.y);
+        if (Math.abs(b.x - a.x) < (wd(a) + wd(b)) / 2 + 8 && need > 0) { const s = b.y >= a.y ? 1 : -1; a.y -= (s * need) / 2; b.y += (s * need) / 2; }
+      }
       list.forEach((l) => {
         let el = pool.get(l.id);
         const cap = l.id.startsWith('plate-');
-        if (!el) { el = document.createElement('span'); el.className = cap ? 'home-plate-cap mono' : 'home-dim mono'; el.textContent = l.text; labelHost.appendChild(el); pool.set(l.id, el); }
+        if (!el) { el = document.createElement('span'); el.className = cap ? 'home-plate-cap mono' : 'home-dim mono'; el.textContent = l.text; labelHost.appendChild(el); pool.set(l.id, el); if (!cap) widths.set(l.id, el.offsetWidth); }
         el.style.transform = cap ? `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translateY(-100%)` : `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -50%)`;
         el.style.opacity = l.o.toFixed(2);
         seen.add(l.id);
@@ -135,7 +149,8 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
     };
 
     (async () => {
-      const { webglAvailable } = await import('@/lib/v2/stage');
+      let webglAvailable: () => boolean;
+      try { ({ webglAvailable } = await import('@/lib/v2/stage')); } catch (e) { if (!reloadIfStale(e)) home.classList.add('no-webgl'); return; }
       if (!webglAvailable()) { home.classList.add('no-webgl'); applyTone(0); return; }
       try {
         const { mountAssembly } = await import('@/lib/v2/scenes/assembly');
@@ -150,6 +165,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
         document.fonts?.ready.then(() => alive && reframe());
         home.classList.add('has-stage');
       } catch (e) {
+        if (reloadIfStale(e)) return;
         console.error(e);
         home.classList.add('no-webgl');
       }
@@ -170,7 +186,18 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
   const rail = chapters.filter((c) => c.label);
   return (
     <>
-      <div ref={stageRef} className="home-stage grain" aria-hidden="true" style={{ ['--home-bg' as string]: chapters[0]?.bg }}><div ref={labelsRef} className="home-labels" /></div>
+      <div ref={stageRef} className="home-stage grain" aria-hidden="true" style={{ ['--home-bg' as string]: chapters[0]?.bg }}>
+        {/* poster frames: a still of each exhibit, shown while the live scene loads, so a chapter is never empty */}
+        <div className="home-posters">
+          {chapters.map((c, i) => POSTERS.has(c.id) && (
+            <picture key={c.id} data-on={active === i || undefined}>
+              <source media="(max-width: 699px)" srcSet={withBase(`/media/home/posters/${c.id}-m.webp`)} />
+              <img src={withBase(`/media/home/posters/${c.id}-d.webp`)} alt="" decoding="async" fetchPriority={i <= 1 ? 'high' : 'low'} />
+            </picture>
+          ))}
+        </div>
+        <div ref={labelsRef} className="home-labels" />
+      </div>
       <nav className="home-rail" aria-label="Chapters">
         <ol>
           {rail.map((c) => {

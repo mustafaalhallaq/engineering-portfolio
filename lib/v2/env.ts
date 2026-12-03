@@ -4,7 +4,7 @@
  * and a controller contract the React overlay renders controls from.
  */
 import * as THREE from 'three';
-import { LITE } from './look';
+import { LITE, LOOK, setCut, clearCut } from './look';
 import { bakeWhenIdle } from './bake-ao';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Stage } from './stage';
@@ -46,6 +46,21 @@ export interface Legend {
   bands?: string[]; ticks?: string[];
   /** Short label for the on-canvas legend, such as "von Mises (MPa)" */
   short?: string;
+  /** Categorical legend (colour per class) instead of a scale */
+  swatches?: { colour: string; label: string }[];
+}
+
+/** A live engineering chart for the laboratory panel: one or more series on shared axes. */
+export interface Plot {
+  title: string;
+  x: { label: string; unit?: string; min: number; max: number; ticks?: number[] };
+  y: { label: string; unit?: string; min: number; max: number; ticks?: number[] };
+  series: { label: string; points: [number, number][]; dashed?: boolean; /** Mark each point: used where the points are solver values and the line only joins them */ dots?: boolean }[];
+  /** A vertical cursor at this x, for the current state (crank angle, time) */
+  cursor?: number;
+  /** Shaded spans along x, such as valve-open periods */
+  bands?: { from: number; to: number; label: string }[];
+  note?: string;
 }
 
 /** What a scene tells the overlay. Text that visitors read comes from content JSON, not from here. */
@@ -58,6 +73,8 @@ export interface SceneController {
   goTo: (stationId: string) => void;
   /** Live values (e.g. crank angle, torque) shown in the readout panel */
   readout?: () => [string, string][];
+  /** Live chart shown in the laboratory panel */
+  plot?: () => Plot | null;
   /** Legend shown when a field view is active */
   legend?: () => Legend | null;
   /** Fired when a part is clicked or chosen from the keyboard list */
@@ -91,7 +108,8 @@ export interface EnvOptions {
   fov?: number;
   grid?: { size: number; divisions: number; y: number; opacity?: number } | false;
   /** The surface this environment stands on, drawn instead of the plain grid */
-  ground?: { kind: GroundKind; y: number; size?: number; shadow?: { r: number; stretch?: number; x?: number; z?: number } };
+  /** solid: the scene supplies its own floor mesh that receives shadows, so no catcher or light pool is laid over it. */
+  ground?: { kind: GroundKind; y: number; size?: number; solid?: boolean; shadow?: { r: number; stretch?: number; x?: number; z?: number } };
   /** Lowest the camera may go; below the horizon is not allowed by default */
   maxPolar?: number;
   minDistance?: number;
@@ -179,8 +197,9 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     controls.minDistance = Math.max(0.2, near);
     controls.maxDistance = whole * 1.6;
   };
+  let extra: Station[] = [], viewId: string | null = null;
   const framing = (id: string) => {
-    const s = o.stations.find((x) => x.id === id) ?? first;
+    const s = o.stations.find((x) => x.id === id) ?? extra.find((x) => x.id === id) ?? first;
     const centre = modelBox.getCenter(new THREE.Vector3());
     const target = new THREE.Vector3(...s.target);
     const dir = new THREE.Vector3(...s.pos).sub(target).normalize();
@@ -217,6 +236,66 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     flight = null;
     camera.position.copy(f.pos); controls.target.copy(f.target); controls.update(); stage.invalidate();
   };
+  /*
+   * Arrival, the same move as the home page and the sheet transition: the exhibit appears as
+   * a pen drawing on its sheet, then a section plane rises through it and leaves the made
+   * object behind, its cut glowing in the accent colour. The key light comes up with the
+   * plane and the camera settles from a wider, higher bearing onto the first view, so every
+   * environment opens on the drawing the sheet transition showed. Skipped for reduced motion
+   * and the low tier. `?intro=hold` freezes the first frame (used to capture those drawings).
+   */
+  const INTRO_DUR = 2.2, INTRO_DELAY = 0.3;
+  const introN = new THREE.Vector3(0.22, 1, 0.12).normalize();
+  const introHold = typeof location !== 'undefined' && /[?&]intro=hold\b/.test(location.search);
+  let introDone = false;
+  let intro: { t: number; d0: number; d1: number; key0: number; flown: boolean; dur: number; out?: boolean } | null = null;
+  const root = document.documentElement;
+  const sheetUp = () => { const v = root.dataset.sheet; return v === 'cover' || v === 'hold'; };
+  // tells the sheet transition that the first drawing is on screen, so it can dissolve onto it
+  const announce = () => requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.envDrawn = '1'; window.dispatchEvent(new Event('env:drawn')); }));
+  const cutRange = () => {
+    let lo = Infinity, hi = -Infinity;
+    for (const p of samples) { const v = p.dot(introN); if (v < lo) lo = v; if (v > hi) hi = v; }
+    const w = Math.max(0.004, bounds.radius * 0.012);
+    LOOK.uCutW.value = w; LOOK.uCutColour.value.set(palette.accent);
+    return { d0: lo - w * 3, d1: hi + w * 3 };
+  };
+  /** Leaving for another environment: the same plane runs back down and the object returns to its drawing. */
+  let outroDone = false;
+  const startOutro = () => {
+    outroDone = true;
+    if (stage.reduced || LITE.on || !samples.length || intro) return;
+    const { d0, d1 } = cutRange();
+    intro = { t: 0, d0: d1, d1: d0, key0: stage.lights.key.intensity, flown: true, dur: 0.55, out: true };
+    stage.invalidate();
+  };
+  const startIntro = () => {
+    announce();
+    if (stage.reduced || LITE.on || !samples.length) return;
+    const { d0, d1 } = cutRange();
+    intro = { t: -INTRO_DELAY, d0, d1, key0: stage.lights.key.intensity, flown: false, dur: INTRO_DUR };
+    setCut(introN, intro.d0, 1);
+    const f = framing(current);
+    const sp = new THREE.Spherical().setFromVector3(f.pos.clone().sub(f.target));
+    sp.radius *= 1.3; sp.phi = Math.max(0.25, sp.phi - 0.18); sp.theta += 0.28;
+    controls.target.copy(f.target);
+    camera.position.copy(f.target).add(new THREE.Vector3().setFromSpherical(sp));
+    controls.update();
+    stage.lights.key.intensity = intro.key0 * 0.3;
+    stage.invalidate();
+  };
+  const stepIntro = (dt: number) => {
+    if (!intro) return;
+    if (!introHold && (intro.out || !sheetUp())) intro.t += Math.min(dt, 1 / 20);
+    const k = THREE.MathUtils.clamp(intro.t / intro.dur, 0, 1);
+    const e = intro.out ? 1 - Math.pow(1 - k, 2.2) : k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    if (intro.t >= 0 && !intro.flown && !moved) { intro.flown = true; const f = framing(current); fly(f.pos, f.target, INTRO_DUR * 1.15); }
+    setCut(introN, intro.d0 + (intro.d1 - intro.d0) * e, 1);
+    stage.lights.key.intensity = intro.key0 * (intro.out ? 1 - 0.6 * e : 0.3 + 0.7 * e);
+    // the outro stays on its drawing until the page is gone
+    if (k >= 1 && !intro.out) { clearCut(); stage.lights.key.intensity = intro.key0; intro = null; }
+    stage.invalidate();
+  };
   /** Call once the model is in the scene: measures it for framing and zoom limits. */
   const setBounds = (obj: THREE.Object3D, pad = 1) => {
     boundsObj = obj;
@@ -238,11 +317,12 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     });
     limits();
     snap(current);
+    if (!introDone) { introDone = true; startIntro(); }
   };
   /** Exploded views pull the camera back so the separated parts stay in frame. */
   let follow = false;
   const setSpread = (k: number) => { spread = THREE.MathUtils.clamp(k, 0, 1); if (!moved) follow = true; stage.invalidate(); };
-  stage.onResize(() => { applyShift(); limits(); if (!moved) snap(current); });
+  stage.onResize(() => { applyShift(); limits(); if (!moved && !intro) snap(current); });
 
   const onWheel = (e: WheelEvent) => {
     if (!(e.ctrlKey || e.metaKey || e.altKey)) return;
@@ -276,8 +356,9 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   if (o.ground) {
     const gr = ground(o.ground.kind, palette.ink, palette.accent, o.ground.y, o.ground.size ?? 10, palette.paper);
     scene.add(gr);
-    catcher = shadowCatcher(40, mood.shadow); catcher.position.y = o.ground.y + 0.003; scene.add(catcher);
-    pool = lightPool(4, palette.paper, mood.pool); pool.position.y = o.ground.y + 0.001; scene.add(pool);
+    // a flat catcher or pool over an uneven floor shows up as patches wherever the floor dips below it
+    if (!o.ground.solid) { catcher = shadowCatcher(40, mood.shadow); catcher.position.y = o.ground.y + 0.003; scene.add(catcher); }
+    pool = lightPool(4, palette.paper, mood.pool); pool.position.y = o.ground.y + 0.001; if (!o.ground.solid) scene.add(pool);
     // High and ultra blend in linear light before tone mapping, where the same pool reads far
     // brighter than on medium (it washed the floor out to white on Ultra). Scale it to match.
     const poolU = (pool.material as THREE.ShaderMaterial).uniforms.uStrength;
@@ -305,7 +386,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
    */
   const PAUSE_AFTER = 15000;
   const debug = /[?&]debug\b/.test(location.search);
-  if (debug) (window as unknown as { __scene?: THREE.Scene; __pool?: unknown; __catcher?: unknown }).__scene = scene;
+  if (debug) Object.assign(window as unknown as object, { __scene: scene, __stage: stage });
   let lastActive = performance.now();
   const wake = () => { const was = performance.now() - lastActive >= PAUSE_AFTER; lastActive = performance.now(); if (was) stage.invalidate(); };
   const wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'] as const;
@@ -321,10 +402,17 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     const boost = Math.max(0, clear - Math.min(s0.radius, s1.radius)) * Math.min(1, dTheta / 1.2 + Math.abs(s1.phi - s0.phi));
     flight = { s0, s1, tFrom: controls.target.clone(), tTo: tTo.clone(), t: 0, dur, boost };
   };
+  /** A view within the current station (such as one clash of several): it frames like a station but leaves the station unchanged */
+  const view = (s: Station) => {
+    extra = [s]; viewId = s.id; setMoved(false);
+    const f = framing(s.id);
+    if (stage.reduced) { camera.position.copy(f.pos); controls.target.copy(f.target); stage.invalidate(); return; }
+    fly(f.pos, f.target);
+  };
   let stationFns: ((id: string) => void)[] = [];
   const goTo = (id: string) => {
     const s = o.stations.find((x) => x.id === id); if (!s) return;
-    current = id;
+    current = id; viewId = null;
     stationFns.forEach((f) => f(id));
     setMoved(false);
     const f = framing(id);
@@ -335,7 +423,8 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     insets = i;
     applyShift(); limits();
     if (moved) return;
-    if (animate && !stage.reduced) { const f = framing(current); fly(f.pos, f.target, 0.8); } else snap(current);
+    const at = viewId ?? current;
+    if (animate && !stage.reduced) { const f = framing(at); fly(f.pos, f.target, 0.8); } else snap(at);
   };
   const reset = () => goTo(current);
   const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -361,10 +450,13 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       if (camera.position.distanceTo(f.pos) < 1e-3) follow = false;
       stage.invalidate();
     }
+    if (!outroDone && root.dataset.sheet === 'exit') startOutro();
+    stepIntro(dt);
+    stage.settling = !!intro;
     const changed = controls.update();
     // Render only while something moves: a flight, damping, or an animation a scene reports.
     const awake = performance.now() - lastActive < PAUSE_AFTER;
-    stage.idle = !flight && !follow && !changed && !(awake && busy.some((f) => f()));
+    stage.idle = !(intro && !(intro.out && intro.t >= intro.dur)) && !flight && !follow && !changed && !(awake && busy.some((f) => f()));
     if (debug) (window as unknown as { __env?: object }).__env = { flight: !!flight, follow, changed, awake, busy: busy.map((f) => f()), dirty: (stage as unknown as { dirty: boolean }).dirty, w: stage.width, h: stage.height };
   });
 
@@ -422,7 +514,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
 
   let valueFns: ((id: string, v: number | string | boolean) => void)[] = [];
   const base = {
-    stage, palette, controls, goTo, captureTouch, setInsets, reset, setBounds, setSpread, bounds,
+    stage, palette, controls, goTo, view, captureTouch, setInsets, reset, setBounds, setSpread, bounds,
     onMoved: (fn: (m: boolean) => void) => { movedFns.push(fn); },
     stations: o.stations,
     flying: () => !!flight,
@@ -444,6 +536,8 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       wakeEvents.forEach((ev) => window.removeEventListener(ev, wake));
       el.removeEventListener('wheel', onWheel);
       controls.dispose();
+      if (intro) { if (!intro.out) stage.lights.key.intensity = intro.key0; intro = null; }
+      clearCut(); delete root.dataset.envDrawn;
       selectFns = []; movedFns = []; valueFns = []; stationFns = [];
       stage.dispose();
     },

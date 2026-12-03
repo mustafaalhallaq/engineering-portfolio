@@ -2,6 +2,10 @@ import Link from 'next/link';
 import { getProjects, profile, site } from '@/lib/content';
 import VisitKhutwa from './VisitKhutwa';
 import { withBase } from '@/lib/media';
+import evidenceJson from '@/content/skills-evidence.json';
+
+type Ev = { kind: string; href?: string; label: string; note: string };
+const evidence = evidenceJson as { intro: string; kinds: Record<string, string>; skills: { skill: string; evidence: Ev[] }[]; none: string };
 
 /**
  * Recruiter view. Rendered from the same JSON as every other page, so there is one
@@ -42,6 +46,32 @@ export default function QuickContent({ headingLevel = 2 }: { headingLevel?: 1 | 
           <ul>{skills.map((s) => <li key={s.group}><strong className="font-[560]">{s.group}:</strong> {s.items.join(', ')}</li>)}</ul>
         </section>
       </div>
+      <section className="qv-evidence mt-10" aria-labelledby="qv-evidence-h">
+        <h3 id="qv-evidence-h">Skills and where to see them</h3>
+        <p className="mt-2 max-w-[72ch] text-muted">{evidence.intro}</p>
+        <table className="qv-ev-table mt-4">
+          <thead><tr><th scope="col">Skill</th><th scope="col">Evidence on this site</th></tr></thead>
+          <tbody>
+            {evidence.skills.map((s) => (
+              <tr key={s.skill}>
+                <th scope="row">{s.skill}</th>
+                <td>
+                  {s.evidence.length === 0 ? <span className="text-muted">{evidence.none}</span> : (
+                    <ul>
+                      {s.evidence.map((e) => (
+                        <li key={e.label + e.note}>
+                          <span className="mono qv-ev-kind">{evidence.kinds[e.kind] ?? e.kind}</span>{' '}
+                          {e.href ? <Link href={e.href}>{e.label}</Link> : <strong className="font-[560]">{e.label}</strong>}: {e.note}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

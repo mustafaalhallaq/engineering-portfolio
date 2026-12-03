@@ -8,6 +8,8 @@ import KhutwaEnvironment from './v2/KhutwaEnvironment';
 import { envFigures } from '@/lib/v2/content';
 
 /** Renders a role page from content/experience/<slug>.json. Used for Epsilon, Khutwa and future roles. */
+import EnvTour from './v2/EnvTour';
+
 export default function ExperienceView({ e, eyebrow }: { e: ExperiencePage; eyebrow: string }) {
   const items: GalleryItem[] = (e.figures ?? []).map((f, i) => {
     const m = media(f.src);
@@ -88,7 +90,7 @@ export default function ExperienceView({ e, eyebrow }: { e: ExperiencePage; eyeb
       )}
 
       <section aria-label="More">
-        <div className="wrap flex flex-wrap gap-x-8 gap-y-3 py-12 pb-24">
+        <div className={`wrap flex flex-wrap gap-x-8 gap-y-3 py-12 ${e.slug === 'epsilon' || e.slug === 'khutwa' ? 'pb-10' : 'pb-24'}`}>
           {(e.links ?? []).map((l) => /^https?:/.test(l.href)
             ? <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="link-arrow" aria-label={`${l.label} (opens in a new tab)`}>{l.label} ↗</a>
             : <Link key={l.href} href={l.href} className="link-arrow">{l.label}</Link>)}
@@ -96,6 +98,7 @@ export default function ExperienceView({ e, eyebrow }: { e: ExperiencePage; eyeb
           <Link href="/projects/" className="link-arrow">Engineering projects</Link>
         </div>
       </section>
+      {(e.slug === 'epsilon' || e.slug === 'khutwa') && <EnvTour current={e.slug === 'khutwa' ? '/khutwa/' : `/experience/${e.slug}/`} />}
     </>
   );
 }

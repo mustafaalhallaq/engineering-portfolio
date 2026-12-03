@@ -235,7 +235,7 @@
   "environment": {
     "scene": "engine",
     "kicker": "Environment 05 · Mechanical systems and energy conversion",
-    "intro": "Run the engine, stop it at any crank angle, change the supply pressure and open the cutaway. The torque readout follows the report's ideal model for this exact geometry.",
+    "intro": "Run the engine, slow it down, stop it at any crank angle, change the supply pressure and open the cutaway. The torque chart and readout follow the report's ideal model for this exact geometry.",
     "basis": [
       {
         "kind": "parametric",
@@ -243,7 +243,7 @@
       },
       {
         "kind": "illustrative",
-        "text": "Head, valves, camshaft, timing belt, flywheel, generator and its indicator LED, frame and base plate are simplified shapes, and the air path is an illustration. The LED brightens with the calculated torque only to show where the energy goes; the electrical output was not measured."
+        "text": "Head, valves and springs, camshaft, timing belt, flywheel, bearings, screws, generator and its indicator LED, frame, base plate and the air supply are simplified shapes, and the air path is an illustration. The LED brightens with the calculated torque only to show where the energy goes; the electrical output was not measured."
       },
       {
         "kind": "actual",
@@ -278,6 +278,10 @@
         "title": "Generator",
         "text": "Designed to drive a small DC generator and LED. The electrical output was predicted, not measured.",
         "evidence": "calculated"
+      },
+      "supply": {
+        "title": "Air supply",
+        "text": "Illustrative regulator, gauge and hose. The model assumes the full supply pressure acts on the piston for the whole power stroke, so the torque shown is an upper bound."
       }
     },
     "stations": {
@@ -302,6 +306,22 @@
         "evidence": "calculated",
         "figure": "compressed-air-engine/torque-angle-chart",
         "figureCaption": "Instantaneous crank torque against crank angle, from the report."
+      },
+      "supply": {
+        "caption": "Compressed air enters through the inlet port while the inlet valve is open, for the first half of each revolution. The regulator, gauge and hose are drawn to show the supply; the report does not specify them.",
+        "hotspots": [
+          "supply",
+          "valves"
+        ]
+      },
+      "exploded": {
+        "caption": "The assembly separated: head, valves and springs, camshaft and belt, cylinder, piston, rod, crank, flywheel, bearings, frame and generator.",
+        "hotspots": [
+          "piston",
+          "rod",
+          "crank",
+          "flywheel"
+        ]
       }
     },
     "fallback": "compressed-air-engine/assembly-transparent"

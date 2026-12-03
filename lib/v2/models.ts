@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three';
 import { Assembly, Palette } from './ink';
+import { ballBearing, capScrew, screwsAt, screwCircle, hexBolt, pcb, batteryPack, canMotor, spring, gauge, hose, merge as mergeP } from './parts';
 import { loftAirfoil, sectionPoint, type LoftSection, tyreGeometry, rimGeometry, gearGeometry, rod, roundedBox, lathe, pipe, duct, finger, mergeGeometries, boltCircle, actuator, tubeEnd, cable } from './geometry';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -157,7 +158,23 @@ export interface GearboxModel {
   centres: { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3 };
   body?: THREE.Object3D;
   chassis?: THREE.Object3D;
+  /** Front wheel groups (steered) and the steering rack, when the car is built */
+  front?: THREE.Object3D[];
+  rack?: THREE.Object3D;
+  /** Wheelbase and track in scene units (approximate, from the drawing) */
+  wheelbase?: number; track?: number;
+  /** How each part is made, for the manufacturing view */
+  process: (id: string) => Process;
 }
+
+export type Process = 'sla' | 'fdm' | 'bought' | 'stock' | 'unstated';
+export const PROCESS: Record<Process, { label: string; colour: string }> = {
+  sla: { label: 'SLA resin print', colour: '#8f969e' },
+  fdm: { label: 'FDM PLA print', colour: '#e0602c' },
+  bought: { label: 'Bought-in component', colour: '#3e7fd6' },
+  stock: { label: 'Stainless rod or steel stock', colour: '#d9dde1' },
+  unstated: { label: 'Process not stated in the report', colour: '#4a4d52' },
+};
 
 /**
  * Scene units: 1 = 100 mm. Tooth counts, module and the 26 and 24 mm centre distances
@@ -196,30 +213,43 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
   shaft(C, withCar ? 130 : 40, withCar ? -65 : -20, 'shaft-c', 'Shaft C, output');
   const hw = 78.5, hh = 47, hd = 35, t = 2;
   const cx = (A.x - 10 + C.x + 16) / 2, cy = 1.3;
-  const bearing = lathe([[2.6, -2], [5.5, -2], [5.5, 2], [2.6, 2]], 20); bearing.rotateX(Math.PI / 2); bearing.scale(mm, mm, mm);
+  // 625ZZ deep-groove bearings (5 mm bore, 16 mm outside, 5 mm wide, from the report) in both housing walls
   [A, B, C].forEach((c, i) => {
-    asm.add(`bearing-${i}`, 'Shaft bearing', bearing.clone().translate(c.x * mm, c.y * mm, (-hd / 2 + 1) * mm), { base: '#c7cacd', explode: V(0, 0, -0.35) });
+    const g = mergeP([-1, 1].map((sd) => ballBearing(2.5, 8, 5, 8).rotateX(Math.PI / 2).translate(c.x * mm / mm, c.y, sd * (35 / 2 - 2.5))));
+    g.scale(mm, mm, mm);
+    asm.add(`bearing-${i}`, '625ZZ bearing, 5 × 16 × 5 mm', g, { base: '#c7cacd', explode: V(0, 0, -0.35) });
   });
-  bearing.dispose();
   // housing 78.5 x 47 x 35, shown as an open shell with mounting bosses
   const shell = mergeGeometries([
     new THREE.BoxGeometry(hw * mm, t * mm, hd * mm).translate(0, -hh / 2 * mm, 0),
     new THREE.BoxGeometry(t * mm, hh * mm, hd * mm).translate(-hw / 2 * mm, 0, 0),
     new THREE.BoxGeometry(t * mm, hh * mm, hd * mm).translate(hw / 2 * mm, 0, 0),
     new THREE.BoxGeometry(hw * mm, hh * mm, t * mm).translate(0, 0, -hd / 2 * mm),
+    // front wall and lid close the box; the cutaway view sections them away
+    new THREE.BoxGeometry(hw * mm, hh * mm, t * mm).translate(0, 0, hd / 2 * mm),
+    new THREE.BoxGeometry(hw * mm, t * mm, hd * mm).translate(0, hh / 2 * mm, 0),
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => new THREE.CylinderGeometry(3.2 * mm, 3.2 * mm, 4 * mm, 14).translate(sx * (hw / 2 - 5) * mm, (-hh / 2 - 2) * mm, sz * (hd / 2 - 5) * mm)),
   ]);
   const housing = asm.add('housing', 'Gearbox housing, 78.5 × 47 × 35 mm', shell, { at: V(cx * mm, cy * mm, 0), explode: V(0, -0.7, -0.2), opacity: 0.35, hatch: 0.3 });
-  const motor = mergeGeometries([
-    lathe([[0, 0], [14, 0], [14, 30], [12, 32], [4, 33], [0, 33]], 28),
-    lathe([[0, 33], [16, 33], [16, 35], [0, 35]], 28),
+  // drive motor on a printed mount plate held by four M3 screws (motor proportions illustrative)
+  const motor = canMotor(14, 30, 1.6, 8); motor.rotateX(Math.PI / 2); motor.translate(0, 0, 0);
+  motor.scale(mm, mm, mm); motor.translate(A.x * mm, A.y * mm, -(hd / 2 + 2 + 31) * mm);
+  asm.add('motor', 'Drive motor, 1000 KV', motor, { explode: V(-0.2, 0, -0.6), base: '#6e7379' });
+  const mountG = mergeP([
+    roundedBox(34, 34, 3, 4).translate(0, 0, 0),
+    ...[[-11, -11], [11, -11], [-11, 11], [11, 11]].map(([x, y]) => capScrew(2.6, 6, 10).rotateX(-Math.PI / 2).translate(x, y, -1.5)),
   ]);
-  motor.rotateX(Math.PI / 2); motor.scale(mm, mm, mm); motor.translate(A.x * mm, A.y * mm, -(hd / 2 + 35) * mm);
-  asm.add('motor', 'Drive motor', motor, { explode: V(-0.2, 0, -0.6), base: '#6e7379' });
+  mountG.scale(mm, mm, mm); mountG.translate(A.x * mm, A.y * mm, -(hd / 2 + 2) * mm);
+  asm.add('motor-mount', 'Motor mount plate and M3 screws', mountG, { explode: V(-0.1, 0, -0.42), base: '#d9d6ce' });
+  // M3 screws into the four housing bosses
+  const bossScrews = mergeP([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => capScrew(2.6, 8, 10).rotateX(Math.PI).translate(sx * (hw / 2 - 5), -hh / 2 - 4, sz * (hd / 2 - 5))));
+  bossScrews.scale(mm, mm, mm);
+  asm.add('screws-housing', 'Housing screws, M3', bossScrews, { at: V(cx * mm, cy * mm, 0), explode: V(0, -0.95, -0.2), base: '#2b2d31' });
   const xC = C.x;
 
   const wheels: THREE.Object3D[] = [];
   let body: THREE.Object3D | undefined, chassis: THREE.Object3D | undefined;
+  let front: THREE.Object3D[] | undefined, rack: THREE.Object3D | undefined;
   if (withCar) {
     /*
      * Layout after the published dimension drawing and CAD render (front to the left in the
@@ -264,9 +294,35 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
       roundedBox(0.2, 0.38, 0.4, 0.015).translate(X(-198), yG + 0.155 + 0.19, 0),
       new THREE.BoxGeometry(0.26, 0.02, 0.5).translate(X(-198), yG + 0.155 + 0.28, 0),
       new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12).rotateZ(Math.PI / 2).translate(X(-219), yG + 0.155 + 0.3, 0),
-      rod(V(X(-240), yA + 0.1, -0.43), V(X(-240), yA + 0.1, 0.43), 0.012, 8),
     ].map((g) => g.index ? g.toNonIndexed() : g))!;
     asm.add('servo', 'Steering servo, MG995', servoGeo, { explode: V(-0.2, 0.4, 0), base: '#1d1e21' });
+    // rack and pinion (the report's steering type); tooth pitch and rack length are illustrative
+    const rackG = mergeP([
+      new THREE.BoxGeometry(0.06, 0.05, 0.9),
+      ...Array.from({ length: 22 }, (_, i) => new THREE.BoxGeometry(0.05, 0.022, 0.018).translate(0, 0.034, -0.2 + i * 0.019)),
+      ...[-1, 1].map((sd) => rod(V(0, 0, sd * 0.45), V(0.0, 0, sd * 0.43 + sd * 0.0), 0.02, 10)),
+      ...[-1, 1].map((sd) => new THREE.SphereGeometry(0.028, 12, 8).translate(0, 0, sd * 0.46)),
+    ]);
+    const rackP = asm.add('rack', 'Steering rack and tie rods', rackG, { at: V(X(-240), yA + 0.1, 0), explode: V(-0.35, 0.25, 0), base: '#c9ccd0' });
+    const pin = gearGeometry(12, 0.019, 0.05, 0.01); pin.rotateY(Math.PI / 2);
+    asm.add('steer-pinion', 'Steering pinion on the servo', pin, { at: V(X(-240), yA + 0.1 + 0.034 + 12 * 0.019 / 2, 0), explode: V(-0.35, 0.45, 0), base: '#8f969e' });
+    // electronics, packed on the chassis plate: ESP32 controller, 30 A ESC and the 7.4 V pack (positions illustrative)
+    const yTop = yG + 0.155;
+    asm.add('esp32', 'ESP32 controller board', pcb(0.52, 0.28, 3), { at: V(X(-150), yTop, -0.42), explode: V(0, 0.6, -0.4), base: '#1f5f3a', finish: 'pcb' });
+    const escG = mergeP([roundedBox(0.45, 0.14, 0.3, 0.03).translate(0, 0.07, 0), ...Array.from({ length: 7 }, (_, i) => new THREE.BoxGeometry(0.42, 0.04, 0.012).translate(0, 0.16, -0.12 + i * 0.04))]);
+    asm.add('esc', 'Speed controller (ESC), 30 A', escG, { at: V(X(-110), yTop, 0.38), explode: V(0, 0.65, 0.45), base: '#2a2c30' });
+    const bat = batteryPack(0.7, 0.35, 0.18); bat.translate(0, 0.09, 0);
+    asm.add('battery', 'Battery pack, 7.4 V', bat, { at: V(X(-128), yTop, -0.02), explode: V(0, 0.8, 0), base: '#2f62a8' });
+    const wire = (pts: THREE.Vector3[], r = 0.012) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r, 6, false);
+    const looms = mergeP([
+      wire([V(X(-93), yTop + 0.12, 0.05), V(X(-80), yTop + 0.2, 0.25), V(X(-100), yTop + 0.18, 0.38)]),
+      wire([V(X(-88), yTop + 0.08, 0.42), V(X(-60), yTop + 0.16, 0.2), V(xR - 0.24, C.y * mm, -0.25)]),
+      wire([V(X(-150), yTop + 0.05, -0.28), V(X(-180), yTop + 0.25, -0.15), V(X(-198), yTop + 0.38, -0.1)], 0.008),
+      wire([V(X(-125), yTop + 0.05, -0.42), V(X(-112), yTop + 0.18, 0.0), V(X(-110), yTop + 0.16, 0.3)], 0.008),
+    ]);
+    asm.add('wiring', 'Wiring loom (routing illustrative)', looms, { explode: V(0, 0.7, 0), base: '#c23a2a' });
+    front = [wheels[2], wheels[3]]; rack = rackP.group;
+    wheels.forEach((w) => { w.rotation.order = 'YXZ'; });
 
     // body: main box with the servo notch and side arms past the gearbox, plus the gearbox cover
     const y0 = yG + 0.155, top = y0 + 0.465;
@@ -311,9 +367,10 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     wheels.forEach((wh) => { wh.rotation.z = rC; });
   };
   turn(0);
-  asm.finishes({ '*': ['pla'], pinion: ['pla'], gear: ['pla', '#e9e6de'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], rim: ['polymer', '#1f2023'], chassis: ['pla', '#2a2c30'], steer: ['pla', '#d23a2c'], servo: ['polymer', '#1d1e21'], body: ['pla', '#d23a2c'], 'body-wing': ['pla', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
+  asm.finishes({ '*': ['pla'], pinion: ['satin', '#8f969e'], gear: ['satin', '#9aa0a6'], 'steer-pinion': ['satin', '#8f969e'], rack: ['steel', '#c9ccd0'], 'motor-mount': ['pla', '#d9d6ce'], screws: ['steel', '#3a3d42'], esp32: ['pcb', '#1f5f3a'], esc: ['anodised', '#2a2c30'], battery: ['polymer', '#2f62a8'], wiring: ['rubber', '#c23a2a'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], rim: ['polymer', '#1f2023'], chassis: ['pla', '#2a2c30'], steer: ['pla', '#d23a2c'], servo: ['polymer', '#1d1e21'], body: ['pla', '#d23a2c'], 'body-wing': ['pla', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
   return {
-    asm, turn, housing: housing.group, wheels, body, chassis,
+    asm, turn, housing: housing.group, wheels, body, chassis, front, rack, wheelbase: 2.56, track: 1.3,
+    process: (id: string): Process => /^(pinion|gear|steer-pinion)/.test(id) ? 'sla' : /^(shaft|rack)/.test(id) ? 'stock' : /^(wheel|rim)/.test(id) ? 'unstated' : /^(bearing|motor$|servo|esp32|esc|battery|wiring|screws)/.test(id) ? 'bought' : 'fdm',
     gears: { a: p1.group, b: g1.group, c: g2.group },
     centres: { a: V(A.x * mm, A.y * mm, 0.2), b: V(B.x * mm, B.y * mm, 0.2), c: V(C.x * mm, C.y * mm, 0.2) },
     anchors: {
@@ -471,6 +528,33 @@ export function buildEngine(palette: Palette): EngineModel {
   const port = (z: number) => pipe([V(0, (deck + 6) * mm, z * mm), V(0, (deck + 6) * mm, z * 2.6 * mm), V(0, (deck + 30) * mm, z * 3.4 * mm)], 4.5 * mm, 10);
   asm.add('port-in', 'Air inlet port', port(-14), { base: '#4f86b8', explode: V(0, 1.5, -0.6) });
   asm.add('port-ex', 'Exhaust port', port(14), { base: '#8e9196', explode: V(0, 1.5, 0.6) });
+  // V4 detail: crankshaft bearings in both pedestals, pedestal and flywheel screws (sizes illustrative)
+  const brgs = mergeP([-35, 14].map((z) => ballBearing(4, 10, 7, 9).rotateX(Math.PI / 2).translate(0, 0, z)));
+  brgs.scale(mm, mm, mm);
+  asm.add('bearings', 'Crankshaft ball bearings', brgs, { base: '#c4c8cd', explode: V(0, -0.6, -0.45) });
+  const fixings = mergeP([
+    ...[-35, 14].flatMap((z) => [-12, 12].map((x) => capScrew(3, 8, 10).translate(x, -53, z))),
+    screwCircle(5, 8, 1.6, 4, 0.6).rotateX(-Math.PI / 2).translate(0, 0, -22 - 7),
+  ]);
+  fixings.scale(mm, mm, mm);
+  asm.add('fixings', 'Pedestal and flywheel screws', fixings, { base: '#2b2d31', explode: V(0, -0.9, -0.3) });
+  // valve springs between the head and a retainer on each stem; they compress as the cam opens the valve
+  const springGeo = () => { const g = spring(4.2, 0.55, 7, 4); g.scale(mm, mm, mm); return g; };
+  const sIn = asm.add('spring-in', 'Inlet valve spring', springGeo(), { at: V(0, (deck + 12) * mm, -12 * mm), base: '#9aa0a6', explode: V(0, 1.3, -0.4) });
+  const sEx = asm.add('spring-ex', 'Exhaust valve spring', springGeo(), { at: V(0, (deck + 12) * mm, 12 * mm), base: '#9aa0a6', explode: V(0, 1.3, 0.4) });
+  // compressed-air supply: regulator with gauge on a bracket, and a hose to the inlet port (illustrative)
+  const portEnd = V(0, (deck + 30) * mm, -14 * 3.4 * mm);
+  const regAt = V(-0.62, (deck + 10) * mm, -0.75);
+  const supply = mergeP([
+    hose([portEnd, portEnd.clone().add(V(-0.02, -0.03, -0.18)), V(-0.12, (portEnd.y + regAt.y) / 2, -0.62), regAt.clone().add(V(0.24, 0, 0)), regAt.clone().add(V(0.08, 0, 0))], 0.022),
+    new THREE.CylinderGeometry(0.03, 0.03, 0.04, 14).rotateZ(Math.PI / 2).translate(regAt.x + 0.1, regAt.y, regAt.z),
+    new THREE.BoxGeometry(0.16, 0.2, 0.14).translate(regAt.x, regAt.y, regAt.z),
+    new THREE.CylinderGeometry(0.05, 0.06, 0.08, 20).translate(regAt.x, regAt.y + 0.14, regAt.z),
+    gauge(0.065).translate(regAt.x, regAt.y + 0.04, regAt.z + 0.13),
+    new THREE.CylinderGeometry(0.02, 0.02, 0.22, 10).rotateZ(Math.PI / 2).translate(regAt.x - 0.18, regAt.y - 0.03, regAt.z),
+    new THREE.BoxGeometry(0.04, (deck + 10) * mm + 0.56 - 0.1, 0.1).translate(regAt.x, ((deck + 10) * mm - 0.56) / 2 - 0.05, regAt.z),
+  ]);
+  asm.add('supply', 'Air supply, regulator and gauge (illustrative)', supply, { base: '#3a5f86', explode: V(-0.5, 0.3, -0.6) });
 
   const kinematics = (th: number) => {
     const s = Math.sin(th), c = Math.cos(th);
@@ -492,12 +576,15 @@ export function buildEngine(palette: Palette): EngineModel {
     const m = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     vin.rest.y = (deck - 1) * mm - (m < Math.PI ? Math.sin(m) * lift : 0);
     vex.rest.y = (deck - 1) * mm - (m >= Math.PI ? Math.sin(m - Math.PI) * lift : 0);
+    // spring from the head top (deck + 12) to the retainer on the stem (valve + 20 mm)
+    sIn.group.scale.y = Math.max(0.05, (vin.rest.y + 20 * mm - (deck + 12) * mm) / (7 * mm));
+    sEx.group.scale.y = Math.max(0.05, (vex.rest.y + 20 * mm - (deck + 12) * mm) / (7 * mm));
   };
   setAngle(0);
-  asm.finishes({ '*': ['pla'], generator: ['anodised', '#3c4046'], belt: ['rubber', '#1d1e21'], shaft: ['steel'], cylinder: ['glass', '#dfe6ea'] });
+  asm.finishes({ '*': ['pla'], generator: ['anodised', '#3c4046'], belt: ['rubber', '#1d1e21'], shaft: ['steel'], cylinder: ['glass', '#dfe6ea'], bearings: ['steel', '#c4c8cd'], fixings: ['steel', '#33363b'], spring: ['steel', '#a7adb3'], supply: ['paint', '#3a5f86'] });
   return {
     asm, setAngle, kinematics, r, l, bore, deck,
-    anchors: { piston: V(0.3, 0.75, 0), rod: V(0.12, 0.4, 0.05), crank: V(0.12, -0.05, -0.06), flywheel: V(0.45, -0.25, -0.22), valves: V(0.35, 1.15, 0), generator: V(0, -0.15, 0.6) },
+    anchors: { piston: V(0.3, 0.75, 0), rod: V(0.12, 0.4, 0.05), crank: V(0.12, -0.05, -0.06), flywheel: V(0.45, -0.25, -0.22), valves: V(0.35, 1.15, 0), generator: V(0, -0.15, 0.6), supply: V(-0.62, (deck + 26) * mm, -0.62) },
   };
 }
 
@@ -630,6 +717,9 @@ export interface GripperModel {
   anchors: Record<string, THREE.Vector3>;
   object: THREE.Mesh;
   fingerHeight: number;
+  /** Swap the mounting part between the original and the topology-optimised design */
+  setTopology: (after: boolean) => void;
+  internals: THREE.Object3D[];
 }
 
 export function buildGripper(palette: Palette): GripperModel {
@@ -663,7 +753,36 @@ export function buildGripper(palette: Palette): GripperModel {
   const plate = new THREE.Shape(); plate.moveTo(-0.45, -0.25); plate.lineTo(0.45, -0.25); plate.lineTo(0.45, 0.25); plate.lineTo(-0.45, 0.25); plate.closePath();
   [[-0.3, 0], [0.3, 0], [0, 0.13], [0, -0.13]].forEach(([x, y]) => { const h = new THREE.Path(); h.absellipse(x, y, x ? 0.08 : 0.12, x ? 0.14 : 0.06, 0, Math.PI * 2, true); plate.holes.push(h); });
   const mountGeo = new THREE.ExtrudeGeometry(plate, { depth: 0.07, bevelEnabled: false, curveSegments: 12 }).rotateX(Math.PI / 2).translate(0, 0.035, 0);
-  asm.add('mount', 'Mounting part (24 % lighter after topology study)', mergeGeometries([mountGeo, ...[[-0.39, -0.19], [0.39, -0.19], [-0.39, 0.19], [0.39, 0.19]].map(([x, z]) => new THREE.CylinderGeometry(0.022, 0.022, 0.018, 6).translate(x, 0.044, z))]), { parent: head, base: pla, explode: V(0, 0.25, 0) });
+  asm.add('linkplate', 'Linkage plate and hex bolts (illustrative)', mergeGeometries([mountGeo, ...[[-0.39, -0.19], [0.39, -0.19], [-0.39, 0.19], [0.39, 0.19]].map(([x, z]) => hexBolt(0.03, 0.06).translate(x, 0.07, z))]), { parent: head, base: '#2a2c30', explode: V(0, 0.25, 0) });
+  // The mounting part (handle) from the topology study, on the end of the enclosure: before, solid legs;
+  // after, I-section legs. Proportions follow the two published SolidWorks images, not the team's file.
+  const handleGeo = (after: boolean) => {
+    const H = 0.3, D = 0.2, t = 0.055, span = 0.42;
+    const leg = (x: number) => after
+      ? [new THREE.BoxGeometry(t, H, 0.035).translate(x, H / 2, D / 2 - 0.0175), new THREE.BoxGeometry(t, H, 0.035).translate(x, H / 2, -D / 2 + 0.0175), new THREE.BoxGeometry(t * 0.45, H, D - 0.07).translate(x, H / 2, 0)]
+      : [new THREE.BoxGeometry(t, H, D).translate(x, H / 2, 0)];
+    const g = mergeGeometries([
+      ...leg(-span / 2), ...leg(span / 2),
+      roundedBox(span + t, 0.05, D, 0.02).translate(0, H + 0.02, 0),
+      ...[-1, 1].map((sx) => new THREE.BoxGeometry(0.1, 0.03, D).translate(sx * (span / 2 + 0.06), 0.015, 0)),
+    ].map((x) => x.index ? x.toNonIndexed() : x));
+    g.rotateZ(Math.PI / 2); g.translate(-0.46, 1.12, 0);
+    return g;
+  };
+  const handle = asm.add('mount', 'Mounting part, redrawn after the topology study', handleGeo(true), { base: '#25272b', explode: V(-0.55, 0, 0) });
+  const handleBefore = handleGeo(false);
+  const handleAfter = handle.mesh.geometry;
+  const setTopology = (after: boolean) => {
+    handle.mesh.geometry = after ? handleAfter : handleBefore;
+    const old = handle.edges.geometry; handle.edges.geometry = new THREE.EdgesGeometry(handle.mesh.geometry, 28); old.dispose();
+  };
+  // Enclosure internals after the published assembly image: two cells, an Arduino Nano, two potentiometers and a rocker switch
+  const internals = [
+    asm.add('cells', 'Battery cells', mergeGeometries([0.12, -0.08].map((z) => new THREE.CylinderGeometry(0.075, 0.075, 0.42, 24).rotateZ(Math.PI / 2).translate(0.12, 1.02 + 0.06, z))), { base: '#2f3f8f', explode: V(0.2, 0.75, 0) }),
+    asm.add('nano', 'Arduino Nano', pcb(0.34, 0.14, 5).translate(-0.24, 0.95, -0.12), { base: '#1d5c8a', finish: 'pcb', explode: V(-0.2, 0.65, 0) }),
+    asm.add('pots', 'Potentiometers', mergeGeometries([-0.3, -0.12].flatMap((x) => [new THREE.CylinderGeometry(0.05, 0.05, 0.08, 20).translate(x, 1.2, 0.18), new THREE.CylinderGeometry(0.018, 0.018, 0.2, 14).translate(x, 1.36, 0.18)])), { base: '#c9a86a', explode: V(0, 1.05, 0.2) }),
+    asm.add('switch', 'Power switch', mergeGeometries([new THREE.CylinderGeometry(0.06, 0.06, 0.1, 24).translate(0.06, 1.3, 0.2), roundedBox(0.08, 0.05, 0.03, 0.01).rotateX(Math.PI / 2).translate(0.06, 1.37, 0.2)]), { base: '#c3262e', explode: V(0, 1.05, 0.25) }),
+  ];
   // Synchronising spur gears: 16 teeth, module 0.022 here, so 0.352 apart; each is fixed to its finger
   const zT = 16, mod = 0.022, cd = zT * mod; // centre distance = m z for two equal gears
   const pivY = -0.14;
@@ -685,28 +804,34 @@ export function buildGripper(palette: Palette): GripperModel {
   object.position.set(0, -0.2, 0);
   const objEdges = new THREE.LineSegments(new THREE.EdgesGeometry(object.geometry, 30), new THREE.LineBasicMaterial({ color: palette.ink }));
   object.add(objEdges);
-  // Bend is recomputed on the CPU for the illustrative deformation view.
-  let lastBend = -1;
+  // The illustrative bend is drawn from a small cache of pre-bent shapes, built once each and
+  // shared by both fingers, so closing the gripper never rebuilds geometry mid-animation
+  // (rebuilding it every frame caused visible hitches on integrated graphics).
+  const BEND_STEPS = 12;
+  const bendCache: { mesh: THREE.BufferGeometry; edges: THREE.BufferGeometry }[] = [];
+  const bent = (i: number) => {
+    if (!bendCache[i]) { const g = fGeo(-(i / BEND_STEPS) * 0.55); bendCache[i] = { mesh: g, edges: new THREE.EdgesGeometry(g, 20) }; }
+    return bendCache[i];
+  };
+  for (let i = 0; i <= BEND_STEPS; i++) bent(i);
+  let lastStep = -1;
   const setGrip = (k: number) => {
     const a = 0.28 - 0.42 * Math.min(1, k * 1.4);
     // the fingers turn with their gears, equal and opposite: the gear pair keeps them symmetric
     pivotL.rotation.z = -a; pivotR.rotation.z = a;
-    const bend = Math.max(0, (k - 0.55) / 0.45) * 0.55;
-    if (Math.abs(bend - lastBend) > 0.01) {
-      lastBend = bend;
-      [fL, fR].forEach((f) => {
-        const ng = fGeo(-bend);
-        const old = f.mesh.geometry; f.mesh.geometry = ng; old.dispose();
-        const oe = f.edges.geometry; f.edges.geometry = new THREE.EdgesGeometry(ng, 20); oe.dispose();
-      });
+    const step = Math.round(Math.max(0, (k - 0.55) / 0.45) * BEND_STEPS);
+    if (step !== lastStep) {
+      lastStep = step;
+      const b = bent(step);
+      [fL, fR].forEach((f) => { f.mesh.geometry = b.mesh; f.edges.geometry = b.edges; });
     }
   };
   const setRotation = (a: number) => { rotor.rotation.y = a; };
   setGrip(0);
-  asm.finishes({ '*': ['pla'], finger: ['tpu', '#2a2c30'], servo: ['satin', '#2f6fb3'], gear: ['pla', '#e8e4da'], plate: ['alloy', '#b9bec4'], collar: ['steel'] });
+  asm.finishes({ '*': ['pla'], finger: ['tpu', '#2a2c30'], servo: ['satin', '#2f6fb3'], gear: ['pla', '#e8e4da'], plate: ['alloy', '#b9bec4'], collar: ['steel'], linkplate: ['pla', '#2a2c30'], mount: ['pla', '#25272b'], cells: ['polymer', '#2f3f8f'], nano: ['pcb', '#1d5c8a'], pots: ['brass', '#c9a86a'], switch: ['gloss', '#c3262e'] });
   return {
-    asm, setGrip, setRotation, object, fingerHeight: H,
-    anchors: { finger: V(-0.42, -0.5, 0.15), gears: V(0.2, 0.52, 0.25), mount: V(0.45, 0.7, 0.25), enclosure: V(0.5, 1.3, 0.25), servo: V(-0.27, 0.8, 0.12) },
+    asm, setGrip, setRotation, object, fingerHeight: H, setTopology, internals: internals.map((p) => p.group),
+    anchors: { finger: V(-0.42, -0.5, 0.15), gears: V(0.2, 0.52, 0.25), mount: V(-0.78, 1.12, 0.12), enclosure: V(0.5, 1.3, 0.25), servo: V(-0.27, 0.8, 0.12) },
   };
 }
 
@@ -715,23 +840,33 @@ export interface BuildingModel {
   asm: Assembly;
   disciplines: Record<string, THREE.Object3D[]>;
   clash: { a: THREE.Object3D; b: THREE.Object3D; marker: THREE.Object3D; resolve: (k: number) => void };
+  /** The coordination register: every clash the check finds, with where to look and how it is resolved */
+  clashes: BuildingClash[];
   anchors: Record<string, THREE.Vector3>;
+  F: number; floors: number; basement: boolean;
+}
+export interface BuildingClash {
+  id: string; type: 'Hard' | 'Clearance'; level: string; title: string; fix: string;
+  part: string; at: THREE.Vector3; view: { pos: [number, number, number]; target: [number, number, number]; radius: number };
+  marker: THREE.Object3D; resolve: (k: number) => void;
 }
 
 export const MEP_COLOURS: Record<string, string> = {
-  hvac: '#4f86b8', water: '#3f9a63', hot: '#d1572b', drainage: '#8a6a45', fire: '#c3262e', sensors: '#e2b23a', structure: '#d9d5cb',
+  hvac: '#4f86b8', water: '#3f9a63', hot: '#d1572b', drainage: '#8a6a45', fire: '#c3262e', power: '#7d63a8', sensors: '#e2b23a', structure: '#d9d5cb',
 };
 
-export function buildBuilding(palette: Palette): BuildingModel {
+export function buildBuilding(palette: Palette, opts: { basement?: boolean } = {}): BuildingModel {
+  const basement = !!opts.basement;
   const asm = new Assembly(palette);
   const W = 3.6, D = 2.2, F = 0.9, floors = 3, slab = 0.06;
-  const disc: Record<string, THREE.Object3D[]> = { structure: [], hvac: [], water: [], hot: [], drainage: [], fire: [], sensors: [] };
+  const disc: Record<string, THREE.Object3D[]> = { structure: [], hvac: [], water: [], hot: [], drainage: [], fire: [], power: [], sensors: [] };
+  const B = basement ? F : 0; // depth of the basement below ground
   for (let i = 0; i <= floors; i++) {
     const p = asm.add(`slab-${i}`, i === floors ? 'Roof slab' : `Floor slab ${i}`, new THREE.BoxGeometry(W, slab, D), { at: V(0, i * F, 0), explode: V(0, i * 0.5, 0), base: MEP_COLOURS.structure, opacity: i === floors ? 0.35 : 0.9, hatch: 0.35 });
     disc.structure.push(p.group);
   }
   [[-W / 2 + 0.1, -D / 2 + 0.1], [W / 2 - 0.1, -D / 2 + 0.1], [-W / 2 + 0.1, D / 2 - 0.1], [W / 2 - 0.1, D / 2 - 0.1], [0, -D / 2 + 0.1], [0, D / 2 - 0.1]].forEach(([x, z], i) => {
-    const p = asm.add(`col-${i}`, 'Column', new THREE.BoxGeometry(0.09, F * floors, 0.09).translate(0, F * floors / 2, 0), { at: V(x, 0, z), base: MEP_COLOURS.structure, hatch: 0.3 });
+    const p = asm.add(`col-${i}`, 'Column', new THREE.BoxGeometry(0.09, F * floors + B, 0.09).translate(0, (F * floors - B) / 2, 0), { at: V(x, 0, z), base: MEP_COLOURS.structure, hatch: 0.3 });
     disc.structure.push(p.group);
   });
   // perimeter downstand beams under each floor
@@ -765,8 +900,56 @@ export function buildBuilding(palette: Palette): BuildingModel {
   disc.hvac.push(ahu.group);
   const tank = asm.add('tank', 'Water storage tank', new THREE.CylinderGeometry(0.2, 0.2, 0.42, 24).translate(0, 0.21, 0), { at: V(1.1, F * floors + slab / 2, -0.5), base: '#a8b1a6', explode: V(0, 0.8, 0) });
   disc.water.push(tank.group);
-  const pump = asm.add('pump', 'Fire pump set', new THREE.BoxGeometry(0.4, 0.22, 0.25).translate(0, 0.11, 0), { at: V(1.2, slab / 2, 0.6), base: '#b5484d', explode: V(0.4, 0, 0.4) });
+  const pump = asm.add('pump', 'Fire pump set', new THREE.BoxGeometry(0.4, 0.22, 0.25).translate(0, 0.11, 0), { at: V(1.2, slab / 2 - B, 0.6), base: '#b5484d', explode: V(0.4, basement ? -0.5 : 0, 0.4) });
   disc.fire.push(pump.group);
+  const clashes: BuildingClash[] = [];
+  const ring = (at: THREE.Vector3) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshBasicMaterial({ color: palette.accent, wireframe: true, transparent: true, opacity: 0.9, depthTest: false }));
+    m.position.copy(at); m.visible = false; m.renderOrder = 10; asm.root.add(m); return m;
+  };
+  if (basement) {
+    // basement plant room: a generic arrangement, not any real building
+    const ex = V(0, -0.5, 0), yb = -B + slab / 2;
+    disc.structure.push(asm.add('slab-b', 'Basement slab', new THREE.BoxGeometry(W, slab, D), { at: V(0, -B, 0), explode: ex, base: MEP_COLOURS.structure, hatch: 0.35 }).group);
+    disc.structure.push(asm.add('walls-b', 'Retaining walls', mergeGeometries([
+      new THREE.BoxGeometry(W + 0.12, B, 0.1).translate(0, -B / 2, -D / 2 - 0.05),
+      new THREE.BoxGeometry(0.1, B, D).translate(-W / 2 - 0.05, -B / 2, 0),
+    ]), { explode: ex, base: '#b9b6ae', opacity: 0.55, hatch: 0.4 }).group);
+    disc.hot.push(asm.add('boiler', 'Boiler (generic)', mergeGeometries([
+      roundedBox(0.5, 0.55, 0.4, 0.03).translate(0, 0.275, 0),
+      new THREE.CylinderGeometry(0.05, 0.05, 0.3, 16).translate(0.12, 0.7, 0.05),
+      new THREE.BoxGeometry(0.16, 0.1, 0.012).translate(-0.1, 0.42, 0.205),
+    ]), { at: V(-1.1, yb, -0.6), base: '#c9c3b8', explode: ex }).group);
+    const skid = mergeGeometries([
+      new THREE.BoxGeometry(0.42, 0.04, 0.3).translate(0, 0.02, 0),
+      ...[-0.1, 0.1].flatMap((x) => [new THREE.CylinderGeometry(0.055, 0.055, 0.13, 18).rotateZ(Math.PI / 2).translate(x, 0.12, 0), new THREE.BoxGeometry(0.07, 0.08, 0.09).translate(x, 0.08, 0)]),
+      new THREE.CylinderGeometry(0.06, 0.06, 0.12, 16).translate(0, 0.26, -0.08),
+    ]);
+    disc.water.push(asm.add('booster', 'Booster pump set', skid, { at: V(0.5, yb, -0.75), base: '#5f8f70', explode: ex }).group);
+    disc.water.push(asm.add('break-tank', 'Break tank', new THREE.CylinderGeometry(0.17, 0.17, 0.5, 24).translate(0, 0.25, 0), { at: V(-0.15, yb, -0.75), base: '#a8b1a6', explode: ex }).group);
+    disc.water.push(asm.add('cw-b', 'Boosted cold water main', pipe([V(0.02, yb + 0.12, -0.75), V(0.29, yb + 0.12, -0.75)], 0.025), { base: MEP_COLOURS.water, explode: ex }).group);
+    disc.power.push(asm.add('switchboard', 'Main switchboard', mergeGeometries([roundedBox(0.6, 0.6, 0.2, 0.01).translate(0, 0.3, 0), ...[-0.15, 0, 0.15].map((x) => new THREE.BoxGeometry(0.12, 0.4, 0.006).translate(x, 0.32, 0.1))]), { at: V(-0.75, yb, 0.95), base: '#9a90ae', explode: ex }).group);
+    disc.fire.push(asm.add('fp-riser', 'Fire main riser', pipe([V(1.3, yb + 0.12, 0.6), V(1.45, yb + 0.12, 0.6), V(1.45, yb + 0.12, 0.35), V(1.2, yb + 0.12, 0.35), V(1.2, slab, 0.35), V(1.2, slab, 0.6)], 0.03), { base: MEP_COLOURS.fire, explode: V(0, -0.25, 0) }).group);
+    // maintenance access zone in front of the booster set, drawn as a dashed volume
+    const zoneGeo = new THREE.BoxGeometry(0.5, 0.6, 0.4).translate(0, 0.3, 0);
+    const zone = asm.add('zone-b', 'Maintenance access zone', zoneGeo, { at: V(0.5, yb, -0.4), base: palette.accent, opacity: 0.12, explode: ex, edgeAngle: 1 });
+    disc.water.push(zone.group);
+    // C-03: the boiler's flow pipe crosses that zone; rerouted, it rises over it
+    const y0 = yb + 0.35;
+    const run = (lift: number) => pipe([V(-0.85, y0, -0.35), V(0.05, y0, -0.35), V(0.05, y0 + lift, -0.35), V(1.0, y0 + lift, -0.35), V(1.0, y0 + lift, -0.55)], 0.022);
+    const hwA = asm.add('hw-primary', 'Hot water flow pipe (in access zone)', run(0.001), { base: MEP_COLOURS.hot, explode: ex });
+    const hwB = asm.add('hw-primary-r', 'Hot water flow pipe (rerouted)', run(0.42), { base: MEP_COLOURS.hot, explode: ex });
+    hwB.group.visible = false; // the scene swaps the two runs as the clash is resolved
+    disc.hot.push(hwA.group, hwB.group);
+    disc.hot.push(asm.add('hw-riser', 'Hot water riser', pipe([V(1.0, y0, -0.55), V(1.0, F * floors, -0.55)], 0.022), { base: MEP_COLOURS.hot, explode: V(0.2, 0, 0.25) }).group);
+    const m3 = ring(V(0.5, y0, -0.35));
+    clashes.push({ id: 'C-03', type: 'Clearance', level: 'Basement', title: 'Hot water flow pipe through the booster set access zone', fix: 'Pipe raised over the zone', part: 'hw-primary', at: V(0.5, y0 + 0.1, -0.35), view: { pos: [2.4, -0.1, 1.6], target: [0.3, y0 - 0.1, -0.4], radius: 0.9 }, marker: m3,
+      resolve: (k) => { (m3.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k); m3.visible = !!m3.userData.on && k < 0.99; } });
+    // electrical containment riser and per-floor trays
+    const trayGeo = (len: number) => mergeGeometries([new THREE.BoxGeometry(0.14, 0.008, len).translate(0, -0.016, 0), new THREE.BoxGeometry(0.008, 0.04, len).translate(-0.066, 0, 0), new THREE.BoxGeometry(0.008, 0.04, len).translate(0.066, 0, 0)]);
+    disc.power.push(asm.add('tray-riser', 'Cable tray riser', trayGeo(F * floors + B - 0.5).rotateX(Math.PI / 2).translate(0, (F * floors - B) / 2 + 0.25, 0), { at: V(-0.75, 0, 1.02), base: MEP_COLOURS.power, explode: V(-0.3, 0, 0.3) }).group);
+  }
+  const trays: Record<number, ReturnType<typeof asm.add>> = {};
   for (let i = 0; i < floors; i++) {
     const y = i * F + F - 0.16;
     const hv = asm.add(`duct-${i}`, 'Supply ductwork', duct([V(-0.9, F * floors, -0.4), V(-0.9, y, -0.4), V(1.4, y, -0.4)], 0.18, 0.12), { base: MEP_COLOURS.hvac, explode: V(0, i * 0.5, -0.2), edgeAngle: 40 });
@@ -795,25 +978,40 @@ export function buildBuilding(palette: Palette): BuildingModel {
       const hd = asm.add(`spr-${i}-${k}`, 'Sprinkler head', new THREE.ConeGeometry(0.03, 0.06, 10).rotateX(Math.PI), { at: V(-1.3 + k * 0.75, y - 0.03, 0.0), base: MEP_COLOURS.fire, explode: V(0, i * 0.5, 0.1) });
       disc.fire.push(hd.group);
     }
+    if (basement) {
+      // cable tray along the floor; on level 1 it was set at the pipe level, which is clash C-02
+      const ty = i === 1 ? y + 0.04 : y - 0.07;
+      const tg = mergeGeometries([new THREE.BoxGeometry(0.14, 0.008, 0.8).translate(0, -0.016, 0), new THREE.BoxGeometry(0.008, 0.04, 0.8).translate(-0.066, 0, 0), new THREE.BoxGeometry(0.008, 0.04, 0.8).translate(0.066, 0, 0)]);
+      trays[i] = asm.add(`tray-${i}`, i === 1 ? 'Cable tray (clashing)' : 'Cable tray', tg, { at: V(-0.75, ty, 0.6), base: MEP_COLOURS.power, explode: V(-0.2, i * 0.5, 0.3) });
+      disc.power.push(trays[i].group);
+    }
     const sn = asm.add(`sensor-${i}`, 'Instrumentation family', new THREE.SphereGeometry(0.04, 14, 10), { at: V(-1.6, i * F + 0.5, -0.9), base: MEP_COLOURS.sensors, explode: V(-0.3, i * 0.5, 0) });
     disc.sensors.push(sn.group);
   }
-  disc.drainage.push(asm.add('stack', 'Soil stack', pipe([V(1.5, F * floors, 0.85), V(1.5, -0.05, 0.85)], 0.05), { base: MEP_COLOURS.drainage, explode: V(0.3, 0, 0.5) }).group);
-  disc.water.push(asm.add('riser', 'Water riser', pipe([V(1.1, F * floors + 0.2, -0.5), V(1.1, slab, -0.5)], 0.03), { base: MEP_COLOURS.water, explode: V(0.2, 0, 0.2) }).group);
+  disc.drainage.push(asm.add('stack', 'Soil stack', pipe([V(1.5, F * floors, 0.85), V(1.5, basement ? -B + 0.1 : -0.05, 0.85)], 0.05), { base: MEP_COLOURS.drainage, explode: V(0.3, 0, 0.5) }).group);
+  disc.water.push(asm.add('riser', 'Water riser', pipe(basement ? [V(0.71, -B + slab / 2 + 0.12, -0.75), V(1.1, -B + slab / 2 + 0.12, -0.75), V(1.1, -B + slab / 2 + 0.12, -0.5), V(1.1, F * floors + 0.2, -0.5)] : [V(1.1, F * floors + 0.2, -0.5), V(1.1, slab, -0.5)], 0.03), { base: MEP_COLOURS.water, explode: V(0.2, 0, 0.2) }).group);
 
   // A deliberate clash on the top floor: a drainage branch through a duct.
   const y2 = (floors - 1) * F + F - 0.16;
   const clashPipe = asm.add('clash-pipe', 'Drainage pipe (clashing)', pipe([V(0.3, y2 + 0.25, -0.9), V(0.3, y2, -0.4), V(0.3, y2 - 0.35, 0.2)], 0.035), { base: MEP_COLOURS.drainage, explode: V(0, (floors - 1) * 0.5, 0) });
   disc.drainage.push(clashPipe.group);
-  const marker = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshBasicMaterial({ color: palette.accent, wireframe: true, transparent: true, opacity: 0.9 }));
+  const marker = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshBasicMaterial({ color: palette.accent, wireframe: true, transparent: true, opacity: 0.9, depthTest: false }));
+  marker.renderOrder = 10;
   marker.position.set(0.3, y2, -0.4);
   asm.root.add(marker);
   const pipeStart = clashPipe.rest.clone();
-  const resolve = (k: number) => { clashPipe.rest.copy(pipeStart).add(V(0, 0, 0.42 * k)); clashPipe.group.position.copy(clashPipe.rest); (marker.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k); marker.visible = k < 0.99; };
-  asm.finishes({ '*': ['satin'], slab: ['concrete', '#c9c6bf'], col: ['concrete', '#bdbab2'], duct: ['steel', '#c4ccd3'], diff: ['steel', '#d9dee2'], branch: ['steel', '#c4ccd3'], ahu: ['paint', '#a9b0b6'], tank: ['paint', '#9fb0a2'], pump: ['paint', '#b5484d'], cw: ['paint'], hw: ['paint'], dr: ['satin'], fp: ['paint'], spr: ['brass'], sensor: ['polymer'], beam: ['concrete', '#c2bfb7'], facade: ['anodised', '#6f767d'], glazing: ['glass', '#a9c3d4'], hanger: ['steel'] });
+  const resolve = (k: number) => { clashPipe.rest.copy(pipeStart).add(V(0, 0, 0.42 * k)); clashPipe.group.position.copy(clashPipe.rest); (marker.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k); marker.visible = (!basement || !!marker.userData.on) && k < 0.99; };
+  clashes.unshift({ id: 'C-01', type: 'Hard', level: 'Level 2', title: 'Drainage branch through the supply duct', fix: 'Pipe rerouted beside the duct', part: 'clash-pipe', at: V(0.3, y2 + 0.15, -0.4), view: { pos: [2.3, 3.3, 1.5], target: [0.3, 2.55, -0.4], radius: 0.7 }, marker, resolve });
+  if (basement) {
+    const t1 = trays[1], ty0 = t1.rest.clone(), y1 = F + F - 0.16;
+    const m2 = ring(V(-0.75, y1 + 0.04, 0.7));
+    clashes.splice(1, 0, { id: 'C-02', type: 'Hard', level: 'Level 1', title: 'Cable tray through the cold water main', fix: 'Tray dropped below the pipework', part: 'tray-1', at: V(-0.75, y1 + 0.12, 0.7), view: { pos: [1.2, 2.6, 4.2], target: [-0.7, y1, 0.6], radius: 1.1 }, marker: m2,
+      resolve: (k) => { t1.rest.copy(ty0).add(V(0, -0.11 * k, 0)); t1.group.position.copy(t1.rest); (m2.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k); m2.visible = !!m2.userData.on && k < 0.99; } });
+  }
+  asm.finishes({ '*': ['satin'], 'walls-b': ['concrete', '#bdbab2'], boiler: ['paint', '#cfc9be'], booster: ['paint', '#5f8f70'], 'break-tank': ['paint', '#9fb0a2'], switchboard: ['paint', '#9a90ae'], tray: ['steel', '#9a8fb0'], 'zone-b': ['glass'], 'hw-primary': ['paint'], 'hw-riser': ['paint'], 'fp-riser': ['paint'], 'cw-b': ['paint'], slab: ['concrete', '#c9c6bf'], col: ['concrete', '#bdbab2'], duct: ['steel', '#c4ccd3'], diff: ['steel', '#d9dee2'], branch: ['steel', '#c4ccd3'], ahu: ['paint', '#a9b0b6'], tank: ['paint', '#9fb0a2'], pump: ['paint', '#b5484d'], cw: ['paint'], hw: ['paint'], dr: ['satin'], fp: ['paint'], spr: ['brass'], sensor: ['polymer'], beam: ['concrete', '#c2bfb7'], facade: ['anodised', '#6f767d'], glazing: ['glass', '#a9c3d4'], hanger: ['steel'] });
   return {
     asm, disciplines: disc,
-    clash: { a: disc.hvac[0], b: clashPipe.group, marker, resolve },
-    anchors: { ahu: V(-0.9, F * floors + 0.45, -0.4), duct: V(1.2, F - 0.16, -0.4), water: V(-1.2, F + 0.1, 0.7), drainage: V(1.5, 0.4, 0.85), fire: V(1.2, 0.3, 0.6), sensors: V(-1.6, 0.5, -0.9), clash: V(0.3, y2 + 0.15, -0.4) },
+    clash: { a: disc.hvac[0], b: clashPipe.group, marker, resolve }, clashes, F, floors, basement,
+    anchors: { ahu: V(-0.9, F * floors + 0.45, -0.4), duct: V(1.2, F - 0.16, -0.4), water: V(-1.2, F + 0.1, 0.7), drainage: V(1.5, 0.4, 0.85), fire: V(1.2, 0.3, 0.6), ...(basement ? { plantroom: V(-1.1, -B + 0.75, -0.6), power: V(-0.75, -B + 0.7, 0.95), fire: V(1.2, -B + 0.4, 0.6) } : {}), sensors: V(-1.6, 0.5, -0.9), clash: V(0.3, y2 + 0.15, -0.4) },
   };
 }

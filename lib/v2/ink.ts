@@ -62,6 +62,7 @@ export class Part {
   readonly material!: InkMaterial;
   readonly edgeMaterial: EdgeMaterial;
   readonly rest = new THREE.Vector3();
+  private tiny = false;
   /** Direction and distance the part travels when the assembly is exploded. */
   explode = new THREE.Vector3();
   id: string;
@@ -77,7 +78,11 @@ export class Part {
     const eg = opts.edges ?? new THREE.EdgesGeometry(geometry, opts.edgeAngle ?? 28);
     this.edgeCount = eg.index ? eg.index.count : eg.attributes.position.count;
     this.edgeMaterial = edgeMaterial(mat.uniforms.uInk.value, opts.edgeOpacity ?? 0.9);
-    this.mesh.castShadow = true; this.mesh.receiveShadow = true;
+    // parts smaller than a few centimetres in scene units (screws, LEDs, pins) cast shadows too
+    // small to see, so they skip the shadow pass: fewer draws on integrated graphics
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    this.tiny = (geometry.boundingSphere?.radius ?? 1) < 0.03;
+    this.mesh.castShadow = !this.tiny; this.mesh.receiveShadow = true;
     this.edges = new THREE.LineSegments(eg, this.edgeMaterial);
     this.group.add(this.mesh, this.edges);
     this.group.name = id;
@@ -110,7 +115,7 @@ export class Part {
     const u = this.material.uniforms;
     u.uOpacity.value = k;
     this.material.transparent = k < 0.999 || this.material.finish === 'glass';
-    this.mesh.castShadow = k > 0.6;
+    this.mesh.castShadow = k > 0.6 && !this.tiny;
     this.material.depthWrite = k > 0.5;
     this.mesh.visible = k > 0.001;
   }

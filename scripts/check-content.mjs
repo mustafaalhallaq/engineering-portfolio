@@ -116,7 +116,15 @@ function checkEnv(file, env) {
   if (!env.basis?.length) err(file, 'environment.basis must say what the 3D model is (parametric, illustrative or actual)');
   for (const [id, st] of Object.entries(env.stations ?? {})) if (st.figure && !manifest[st.figure]) err(file, `environment.stations.${id}.figure "${st.figure}" is not in the media manifest`);
   if (env.fallback && !manifest[env.fallback]) err(file, `environment.fallback "${env.fallback}" is not in the media manifest`);
+  // evidence classes: every claim on a 3D page says what kind of evidence it is
+  for (const b of env.basis ?? []) if (!BASIS.includes(b.kind)) err(file, `environment.basis kind "${b.kind}" must be one of ${BASIS.join(', ')}`);
+  for (const [id, st] of Object.entries(env.stations ?? {})) {
+    if (st.evidence && !EVIDENCE.includes(st.evidence)) err(file, `environment.stations.${id}.evidence "${st.evidence}" is not one of ${EVIDENCE.join(', ')}`);
+    for (const h of st.hotspots ?? []) if (!env.hotspots?.[h]) err(file, `environment.stations.${id} shows hotspot "${h}", which has no text in environment.hotspots`);
+  }
+  for (const [id, h] of Object.entries(env.hotspots ?? {})) if (h.evidence && !EVIDENCE.includes(h.evidence)) err(file, `environment.hotspots.${id}.evidence "${h.evidence}" is not one of ${EVIDENCE.join(', ')}`);
 }
+const BASIS = ['parametric', 'illustrative', 'actual'];
 for (const [f, p] of projects) checkEnv(f, p.environment);
 const home = rd('content/home.json');
 scanText('home.json', home);
@@ -124,6 +132,28 @@ for (const c of home.chapters ?? []) if (c.project && !projects.some(([, p]) => 
 for (const f of fs.readdirSync(path.join(ROOT, 'content', 'experience')).filter((x) => x.endsWith('.json') && !x.startsWith('_'))) {
   const e = rd(`content/experience/${f}`); scanText(f, e); checkEnv(f, e.environment);
 }
+// Publication permissions: media may only come from approved sources. Team CAD (no consent yet),
+// third-party downloads, client or Epsilon documents and private Khutwa material never go public.
+const BLOCKED_SOURCE = /grabcad|third-party|private\/|epsilon-(client|project)|team-cad|khutwa-(financ|model|internal)/i;
+for (const [k, m] of Object.entries(manifest)) if (m && typeof m === 'object' && m.source && BLOCKED_SOURCE.test(m.source)) err('media/manifest.json', `${k} comes from a source that is not approved for publication: ${m.source}`);
+// Skills evidence map (recruiter view): links must resolve, and every CV skill must be listed
+if (fs.existsSync(path.join(ROOT, 'content/skills-evidence.json'))) {
+  const se = rd('content/skills-evidence.json');
+  scanText('skills-evidence.json', se);
+  const pages = new Set([...projects.map(([, p]) => `/projects/${p.slug}/`), ...fs.readdirSync(path.join(ROOT, 'content', 'experience')).filter((x) => x.endsWith('.json')).map((x) => `/experience/${x.replace(/\.json$/, '')}/`)]);
+  for (const s of se.skills) for (const e of s.evidence) {
+    if (!se.kinds[e.kind]) err('skills-evidence.json', `${s.skill}: evidence kind "${e.kind}" is not defined`);
+    if (e.href && !pages.has(e.href)) err('skills-evidence.json', `${s.skill}: link ${e.href} does not match a page`);
+    if (/\b(expert|advanced|proficien|\d+\s*%|\d\s*\/\s*(5|10))\b/i.test(e.note)) err('skills-evidence.json', `${s.skill}: the map gives evidence, not self-ratings ("${e.note}")`);
+  }
+  const norm = (x) => x.toLowerCase().replace(/ \(.*\)$/, '').replace(/ printing$/, '').trim();
+  const listed = new Set(se.skills.map((s) => norm(s.skill)));
+  for (const g of rd('content/profile.json').skills ?? []) if (g.group !== 'Languages') for (const it of g.items) {
+    if (!listed.has(norm(it))) warn('skills-evidence.json', `CV skill "${it}" is not in the evidence map`);
+  }
+}
+// Home poster frames: each 3D chapter needs a desktop and a phone still
+for (const c of home.chapters ?? []) for (const k of ['d', 'm']) if (!fs.existsSync(path.join(ROOT, 'public/media/home/posters', `${c.id}-${k}.webp`))) warn('home.json', `chapter ${c.id} has no poster frame ${c.id}-${k}.webp; run scripts/capture-posters.mjs`);
 const live = projects.filter(([, p]) => !p.draft);
 const slugs = new Set(projects.map(([, p]) => p.slug));
 for (const [f, p] of projects) for (const r of p.related ?? []) if (!slugs.has(r)) err(f, `related project "${r}" does not exist`);

@@ -4,16 +4,18 @@
  *
  * Two levels of interaction share one canvas:
  *  - Explore: camera views, a few visual tools and the numbered markers on the model.
- *  - Technical: a drawer with every parameter, live values and the part list.
+ *  - Laboratory: a drawer with every parameter, live values and the part list.
  *
  * The overlay measures what it covers and tells the scene, which frames the model in
  * the space that is left, so text and controls never sit on top of the subject.
  * Without WebGL a still image and the same text are shown.
  */
+import { reloadIfStale } from '@/lib/v2/stale';
 import QualityPicker from './QualityPicker';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EnvironmentContent, Evidence } from '@/lib/types';
-import type { SceneController, Control, Legend, Insets } from '@/lib/v2/env';
+import type { SceneController, Control, Legend, Insets, Plot } from '@/lib/v2/env';
+import LivePlot from './LivePlot';
 import { Icon } from './Icons';
 
 const LOADERS: Record<EnvironmentContent['scene'], () => Promise<{ mount: (h: HTMLElement, ctx: { data?: Record<string, unknown> }) => Promise<SceneController> }>> = {
@@ -53,6 +55,10 @@ export default function Environment(p: EnvironmentProps) {
   const headRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const techRef = useRef<HTMLElement>(null);
+  // a fade on the right edge says the station strip scrolls, until its end is reached
+  const viewsRef = useRef<HTMLElement>(null);
+  const viewsEdge = () => { const n = viewsRef.current; if (n) n.dataset.more = String(n.scrollWidth - n.clientWidth - n.scrollLeft > 4); };
+  useEffect(() => { viewsEdge(); window.addEventListener('resize', viewsEdge); return () => window.removeEventListener('resize', viewsEdge); });
   const ctl = useRef<SceneController | null>(null);
   const qualityNow = useCallback(() => ctl.current?.stage.quality, []);
   const hotWrap = useRef<HTMLDivElement>(null);
@@ -67,14 +73,21 @@ export default function Environment(p: EnvironmentProps) {
   const [controls, setControls] = useState<Control[]>([]);
   const [values, setValues] = useState<Record<string, number | string | boolean>>({});
   const [station, setStation] = useState<string>('');
+  // keep the current station visible in the strip on narrow screens
+  useEffect(() => { const n = viewsRef.current; const b = n?.querySelector<HTMLElement>('button[aria-pressed="true"]'); if (n && b) n.scrollTo({ left: Math.max(0, b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2), behavior: 'smooth' }); viewsEdge(); }, [station]);
   const stationRef = useRef('');
   stationRef.current = station;
   const [stations, setStations] = useState<{ id: string; label: string }[]>([]);
   const [readout, setReadout] = useState<[string, string][]>([]);
   const [legend, setLegend] = useState<Legend | null>(null);
+  const [plot, setPlot] = useState<Plot | null>(null);
   const [hot, setHot] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ id: string; label: string } | null>(null);
   const [tech, setTech] = useState(false);
+  const techOpen = useRef(false);
+  techOpen.current = tech;
+  // opening the laboratory shows current values at once, even while the scene is idle
+  useEffect(() => { if (tech && ctl.current) { setReadout(ctl.current.readout?.() ?? []); setPlot(ctl.current.plot?.() ?? null); } }, [tech]);
   const [full, setFull] = useState(false);
   const [moved, setMoved] = useState(false);
   const [figOpen, setFigOpen] = useState(false);
@@ -93,6 +106,12 @@ export default function Environment(p: EnvironmentProps) {
       if (!r.width || !r.height) return null;
       return new DOMRect(r.left - R.left, r.top - R.top, r.width, r.height);
     };
+    // On a short window the text column can reach the control row. It then tightens (shorter intro, no
+    // station label) and stays tight until the window itself changes size, so it never flickers.
+    const size = `${Math.round(W)}x${Math.round(H)}`;
+    if (sec.dataset.size !== size) { sec.dataset.size = size; delete sec.dataset.crowd; }
+    const hd0 = rel(headRef.current), dk0 = rel(dockRef.current);
+    if (W >= 700 && hd0 && dk0 && hd0.bottom > dk0.top - 16 && !sec.dataset.crowd) sec.dataset.crowd = 'true';
     const head = rel(headRef.current), dock = rel(dockRef.current), drawer = tech ? rel(techRef.current) : null;
     if (head) sec.style.setProperty('--head-b', `${Math.round(head.bottom)}px`);
     blockers.current = [head, dock, drawer].filter(Boolean) as DOMRect[];
@@ -117,7 +136,8 @@ export default function Environment(p: EnvironmentProps) {
 
   const load = useCallback(async () => {
     if (ctl.current || !host.current) return;
-    const { webglAvailable } = await import('@/lib/v2/stage');
+    let webglAvailable: () => boolean;
+    try { ({ webglAvailable } = await import('@/lib/v2/stage')); } catch (e) { if (!reloadIfStale(e)) setState('fallback'); return; }
     if (!webglAvailable()) { setState('fallback'); return; }
     setState('loading');
     try {
@@ -134,7 +154,7 @@ export default function Environment(p: EnvironmentProps) {
       c.onMoved?.((m) => setMoved(m));
       c.onValue?.((id, v) => setValues((s) => ({ ...s, [id]: v })));
       c.onStation?.((id) => setStation(id));
-      let frame = 0;
+      let frame = 0, lastRead = "", lastPlot = "";
       const pts: { id: string; ax: number; ay: number; x: number; y: number; vis: boolean }[] = [];
       c.onFrame(() => {
         // a hotspot pressed mid-flight opens once the camera has landed, so the note never chases a moving marker
@@ -183,18 +203,28 @@ export default function Environment(p: EnvironmentProps) {
               const w = n.offsetWidth, h = n.offsetHeight;
               let x = q.x + 24, y = q.y - 12;
               if (x + w > sec.clientWidth - 16) x = q.x - 24 - w;
-              y = Math.min(Math.max(16, y), sec.clientHeight - h - 90);
+              // keep clear of the control row and station strip: open above the label when there is no room below
+              const floor = sec.clientHeight - h - 140;
+              if (y > floor) y = q.y - h - 28;
+              y = Math.min(Math.max(16, y), floor);
               n.style.transform = `translate(${Math.max(16, x)}px, ${y}px)`;
             } else n.style.transform = '';
           }
         });
         // the legend is a stored object, so this is cheap and React skips unchanged ones
         setLegend(c.legend?.() ?? null);
-        if (++frame % 12 === 0) setReadout(c.readout?.() ?? []);
+        // live values only matter while the laboratory panel is open; unchanged values do not re-render
+        if (++frame % 12 === 0 && techOpen.current) {
+          const r = c.readout?.() ?? []; const rk = JSON.stringify(r);
+          if (rk !== lastRead) { lastRead = rk; setReadout(r); }
+          const pl = c.plot?.() ?? null; const pk = JSON.stringify(pl);
+          if (pk !== lastPlot) { lastPlot = pk; setPlot(pl); }
+        }
       });
       setReadout(c.readout?.() ?? []);
       setState('ready');
     } catch (e) {
+      if (reloadIfStale(e)) return;
       console.error(e);
       setState('fallback');
     }
@@ -206,6 +236,15 @@ export default function Environment(p: EnvironmentProps) {
     io.observe(el);
     return () => { io.disconnect(); ctl.current?.dispose(); ctl.current = null; };
   }, [load]);
+
+  // Without 3D the still image sits just under the text column, so phones show no empty band above it.
+  useEffect(() => {
+    if (state !== 'fallback') return;
+    const sec = wrap.current, hd = headRef.current; if (!sec || !hd) return;
+    const set = () => sec.style.setProperty('--head-b', `${Math.round(hd.getBoundingClientRect().bottom - sec.getBoundingClientRect().top)}px`);
+    set(); const ro = new ResizeObserver(set); ro.observe(hd); ro.observe(sec);
+    return () => ro.disconnect();
+  }, [state]);
 
   // Re-frame when the layout changes: ready, drawer, full screen, resize, orientation.
   useLayoutEffect(() => { if (state === 'ready') measure(false); }, [state, measure, full]);
@@ -233,7 +272,7 @@ export default function Environment(p: EnvironmentProps) {
   const set = (id: string, v: number | string | boolean) => {
     setValues((s) => ({ ...s, [id]: v })); ctl.current?.set(id, v);
     // an idle scene draws no frames, so refresh the live values straight after a change
-    setTimeout(() => { setReadout(ctl.current?.readout?.() ?? []); setLegend(ctl.current?.legend?.() ?? null); }, 0);
+    setTimeout(() => { setReadout(ctl.current?.readout?.() ?? []); setLegend(ctl.current?.legend?.() ?? null); setPlot(ctl.current?.plot?.() ?? null); }, 0);
   };
   useEffect(() => { if (hot) setPendingId(null); }, [hot]);
   const go = (id: string) => { pendingHot.current = null; setPendingId(null); setStation(id); setFigOpen(false); ctl.current?.goTo(id); setHot(null); setTimeout(() => setReadout(ctl.current?.readout?.() ?? []), 0); };
@@ -256,7 +295,7 @@ export default function Environment(p: EnvironmentProps) {
     if (c.kind === 'slider') return (
       <label key={c.id} className={`env-slider ${compact ? 'is-compact' : ''}`}>
         <span className="mono"><span>{c.label}</span><output>{fmt(c, values[c.id])}</output></span>
-        <input type="range" min={c.min} max={c.max} step={c.step} value={Number(values[c.id] ?? c.min)} onChange={(e) => set(c.id, Number(e.target.value))}
+        <input type="range" aria-label={c.label} aria-valuetext={fmt(c, values[c.id]) || undefined} min={c.min} max={c.max} step={c.step} value={Number(values[c.id] ?? c.min)} onChange={(e) => set(c.id, Number(e.target.value))}
           style={{ ['--k' as string]: `${((Number(values[c.id] ?? c.min) - (c.min ?? 0)) / ((c.max ?? 1) - (c.min ?? 0))) * 100}%` }} />
       </label>
     );
@@ -343,6 +382,12 @@ export default function Environment(p: EnvironmentProps) {
                 <p className="env-note-foot">{hotInfo.evidence ? <span className="ev" data-ev={hotInfo.evidence as Evidence}>{hotInfo.evidence}</span> : <span />}<button type="button" className="mono" onClick={() => setHot(null)}>Close</button></p>
               </div>
             )}
+            {legend?.swatches && !tech && (
+              <div className="env-legend-float" aria-label={`Legend: ${legend.title}`}>
+                <p className="mono">{legend.short ?? legend.title}</p>
+                <Swatches legend={legend} />
+              </div>
+            )}
             {legend?.bands && legend.ticks && !tech && (
               <div className="env-legend-float" aria-label={`Legend: ${legend.title}`}>
                 <p className="mono">{legend.short ?? legend.title}</p>
@@ -354,7 +399,7 @@ export default function Environment(p: EnvironmentProps) {
             <div ref={dockRef} className="env-dock">
               {explore.length > 0 && <div className="env-explore" aria-label="Explore">{explore.map((c) => renderControl(c, true))}</div>}
               <div className="env-dock-row">
-                <nav className="env-views" aria-label="Camera views">
+                <nav className="env-views" aria-label="Camera views" onScroll={viewsEdge} ref={viewsRef}>
                   {stations.map((s, i) => (
                     <button key={s.id} type="button" aria-pressed={station === s.id} onClick={() => go(s.id)}>
                       <span className="mono">{String(i + 1).padStart(2, '0')}</span> {s.label}
@@ -368,13 +413,13 @@ export default function Environment(p: EnvironmentProps) {
                   )}
                   <button type="button" className="env-icon" data-tip="Reset view" aria-label="Reset view" disabled={!moved} onClick={() => { ctl.current?.reset?.(); }}><Icon name="reset" /></button>
                   <button type="button" className="env-icon" data-tip={full ? 'Exit full screen' : 'Full screen'} aria-label={full ? 'Exit full screen' : 'Full screen'} onClick={toggleFull}><Icon name={full ? 'shrink' : 'expand'} /></button>
-                  <button type="button" className="env-tech-btn mono" aria-expanded={tech} aria-controls="env-tech" onClick={() => setTech((t) => !t)}><Icon name="sliders" /><span>Technical</span></button>
+                  <button type="button" className="env-tech-btn mono" aria-expanded={tech} aria-controls="env-tech" onClick={() => setTech((t) => !t)}><Icon name="sliders" /><span>Laboratory</span></button>
                 </div>
               </div>
             </div>
 
-            <aside ref={techRef} id="env-tech" className="env-tech" hidden={!tech} aria-label="Technical controls and values">
-              <header><p className="mono m-0">Technical</p><button type="button" className="env-icon" aria-label="Close technical panel" onClick={() => setTech(false)}><Icon name="close" /></button></header>
+            <aside ref={techRef} id="env-tech" className="env-tech" hidden={!tech} aria-label="Engineering laboratory: controls, live values and components">
+              <header><p className="mono m-0">Engineering laboratory</p><button type="button" className="env-icon" aria-label="Close laboratory panel" onClick={() => setTech(false)}><Icon name="close" /></button></header>
               <div className="env-tech-body">
                 <QualityPicker current={qualityNow} />
                 {modes.map((c) => (
@@ -384,13 +429,14 @@ export default function Environment(p: EnvironmentProps) {
                   </fieldset>
                 ))}
                 {rest.map((c) => renderControl(c))}
+                {plot && <LivePlot plot={plot} />}
                 {(readout.length > 0 || legend) && (
                   <section className="env-readout" aria-label="Live values">
                     {readout.length > 0 && <dl>{readout.map(([k, v]) => <div key={k}><dt className="mono">{k}</dt><dd>{v}</dd></div>)}</dl>}
                     {legend && (
                       <div className="env-legend">
                         <p className="mono">{legend.title}</p>
-                        {legend.bands && legend.ticks ? <BandLegend legend={legend} /> : (
+                        {legend.swatches ? <Swatches legend={legend} /> : legend.bands && legend.ticks ? <BandLegend legend={legend} /> : (
                           <>
                             <div className="env-legend-bar" aria-hidden="true" />
                             <div className="mono env-legend-ends"><span>{legend.min}</span><span>{legend.max}</span></div>
@@ -402,13 +448,14 @@ export default function Environment(p: EnvironmentProps) {
                   </section>
                 )}
                 {ctl.current?.parts && (
-                  <label className="env-slider">
-                    <span className="mono"><span>Highlight a component</span></span>
-                    <select value={selected?.id ?? ''} onChange={(e) => { const id = e.target.value || null; const part = ctl.current?.parts?.().find((x) => x.id === id) ?? null; setSelected(part); ctl.current?.select?.(id); }}>
-                      <option value="">None</option>
-                      {ctl.current.parts().map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-                    </select>
-                  </label>
+                  <fieldset className="env-parts">
+                    <legend className="mono">Components</legend>
+                    <ul>
+                      {ctl.current.parts().map((x) => (
+                        <li key={x.id}><button type="button" aria-pressed={selected?.id === x.id} onClick={() => { const on = selected?.id === x.id; const part = on ? null : x; setSelected(part); ctl.current?.select?.(part?.id ?? null); }}>{x.label}</button></li>
+                      ))}
+                    </ul>
+                  </fieldset>
                 )}
               </div>
             </aside>
@@ -429,4 +476,9 @@ function BandLegend({ legend }: { legend: Legend }) {
       <ol className="mono env-bands-ticks">{[...ticks].reverse().map((t, i) => <li key={i}>{t}</li>)}</ol>
     </div>
   );
+}
+
+/** A categorical legend: one colour per class. */
+function Swatches({ legend }: { legend: Legend }) {
+  return <ul className="env-swatches mono">{legend.swatches!.map((s) => <li key={s.label}><i style={{ background: s.colour }} aria-hidden="true" />{s.label}</li>)}</ul>;
 }

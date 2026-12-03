@@ -564,7 +564,7 @@
   "environment": {
     "scene": "motorsport",
     "kicker": "Environment 03 · Motorsport and vehicle engineering",
-    "intro": "Lift the body off, follow the power from the motor to the wheels, and explode the two-stage gearbox. The gears turn with the design's exact tooth counts.",
+    "intro": "Lift the body off, steer the front wheels, follow the power from the motor to the wheels, cut the gearbox open and see how each part was made. The gears turn with the design's exact tooth counts.",
     "basis": [
       {
         "kind": "parametric",
@@ -572,7 +572,11 @@
       },
       {
         "kind": "illustrative",
-        "text": "The body, chassis plate, steering and rear wing are redrawn by hand to the outline and overall sizes in the published dimension drawing (157 mm wide, 46.5 mm tall body); they are not the team's SolidWorks parts, and their details are approximate. The power-path animation is illustrative. The report gives the shaft centre distances, not where the shafts sit, so the angled three-shaft layout, bearings and housing bosses are illustrative. Face widths are assumed."
+        "text": "The body, chassis plate, steering linkage, rear wing and the placement of the electronics are redrawn by hand to the outline and overall sizes in the published dimension drawing (157 mm wide, 46.5 mm tall body); they are not the team's SolidWorks parts, and their details are approximate. Steering angles are ideal Ackermann geometry, not measurements. The power-flow animation is illustrative. The report gives the shaft centre distances, not where the shafts sit, so the angled three-shaft layout and housing bosses are illustrative. Face widths are assumed."
+      },
+      {
+        "kind": "parametric",
+        "text": "Components named in the report are modelled at their catalogue sizes: 625ZZ bearings (5 × 16 × 5 mm), 5 mm stainless shafts, M3 screws, the MG995 servo, ESP32 board, 30 A ESC and 7.4 V pack."
       }
     ],
     "hotspots": {
@@ -628,6 +632,12 @@
           "g2"
         ]
       },
+      "steering": {
+        "caption": "An MG995 servo drives a rack and pinion that steers the front wheels. The wheel angles shown are the ideal Ackermann angles for the drawing's wheelbase and track; the prototype linkage was not measured.",
+        "hotspots": [
+          "motor"
+        ]
+      },
       "drivetrain": {
         "caption": "Speed falls and torque rises through each stage. The readout lists the calculated speed and torque on each shaft.",
         "evidence": "calculated",
@@ -644,7 +654,27 @@
         "caption": "Shaft B was checked for fatigue with the modified Goodman criterion, giving a factor of safety of 33.2.",
         "evidence": "calculated",
         "figure": "rc-car/drawing-gearbox",
-        "figureCaption": "Gearbox housing and cover drawing, 78.5 × 47 × 35 mm, with the 26 and 24 mm shaft centres."
+        "figureCaption": "Gearbox housing and cover drawing, 78.5 × 47 × 35 mm, with the 26 and 24 mm shaft centres.",
+        "hotspots": [
+          "p1",
+          "g1",
+          "p2",
+          "g2"
+        ]
+      },
+      "exploded": {
+        "caption": "Every part separated along its assembly direction: body and wing, electronics, chassis plate, steering, and the gearbox with its shafts, bearings and screws.",
+        "hotspots": [
+          "housing",
+          "motor"
+        ]
+      },
+      "build": {
+        "caption": "Coloured by how each part was made: body and structure in PLA by FDM with M3 heat-set inserts, gears in grey resin by SLA, 5 mm stainless rods in nine 625ZZ bearings, bought-in electronics.",
+        "evidence": "reported",
+        "hotspots": [
+          "housing"
+        ]
       }
     },
     "fallback": "rc-car/cad-assembly"

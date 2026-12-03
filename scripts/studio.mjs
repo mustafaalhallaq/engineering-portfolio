@@ -52,6 +52,7 @@ function state() {
     site: readJson(rel('content/site.json')),
     profile: readJson(rel('content/profile.json')),
     home: readJson(rel('content/home.json')),
+    'skills-evidence': readJson(rel('content/skills-evidence.json')),
     experience: fs.readdirSync(rel('content/experience')).filter((f) => f.endsWith('.json') && !f.startsWith('_')).map((file) => ({ file, json: readJson(rel('content/experience', file)) })),
     media: Object.keys(readJson(rel('public/media/manifest.json'))),
     preview: preview ? `http://localhost:${PREVIEW_PORT}` : null,
@@ -123,7 +124,7 @@ async function api(req, res, url) {
     writeJson(rel('content/experience', file), data);
     return send(res, 200, { saved: file });
   }
-  if (m === 'PUT' && (p === '/api/site' || p === '/api/profile' || p === '/api/home')) {
+  if (m === 'PUT' && (p === '/api/site' || p === '/api/profile' || p === '/api/home' || p === '/api/skills-evidence')) {
     const data = JSON.parse((await body(req)).toString('utf8'));
     writeJson(rel(`content/${p.slice(5)}.json`), data);
     return send(res, 200, { saved: p.slice(5) });

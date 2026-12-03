@@ -12,6 +12,7 @@
 import { useState } from 'react';
 import localFont from 'next/font/local';
 import KhutwaMap from './KhutwaMap';
+import KhutwaMethod from './KhutwaMethod';
 import VisitKhutwa from './VisitKhutwa';
 
 const display = localFont({
@@ -114,6 +115,7 @@ export default function KhutwaEnvironment() {
               ))}
             </div>
             <p className="k-stream-text" role="tabpanel">{s.text}</p>
+            <KhutwaMethod active={stream} />
             <p className="mono k-src">Financial models, ownership and internal documents are confidential and are not published.</p>
           </div>
           <div>
