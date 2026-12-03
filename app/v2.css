@@ -800,8 +800,12 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 .env-tour li[aria-current] a { box-shadow: inset 0 3px 0 var(--accent); }
 .env-tour li[aria-current] .mono { color: var(--accent); }
 @media (max-width: 899px) {
-  .env-tour ol { grid-template-columns: 1fr; }
-  .env-tour li + li { border-left: 0; border-top: 1px solid var(--line); }
-  .env-tour a { flex-direction: row; align-items: baseline; gap: 10px; padding: 10px 12px; }
+  /* two columns on phones and tablets: the seven stops take four short rows instead of seven */
+  .env-tour ol { grid-template-columns: 1fr 1fr; }
+  .env-tour li + li { border-left: 0; }
+  .env-tour li:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .env-tour li:nth-child(odd) { border-right: 1px solid var(--line); }
+  .env-tour li:last-child:nth-child(odd) { grid-column: span 2; border-right: 0; }
+  .env-tour ol a { flex-direction: row; align-items: baseline; gap: 8px; padding: 10px 10px; }
   .env-tour-k { display: none; }
 }
