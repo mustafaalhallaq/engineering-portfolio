@@ -105,6 +105,12 @@ export default function Environment(p: EnvironmentProps) {
       if (!r.width || !r.height) return null;
       return new DOMRect(r.left - R.left, r.top - R.top, r.width, r.height);
     };
+    // On a short window the text column can reach the control row. It then tightens (shorter intro, no
+    // station label) and stays tight until the window itself changes size, so it never flickers.
+    const size = `${Math.round(W)}x${Math.round(H)}`;
+    if (sec.dataset.size !== size) { sec.dataset.size = size; delete sec.dataset.crowd; }
+    const hd0 = rel(headRef.current), dk0 = rel(dockRef.current);
+    if (W >= 700 && hd0 && dk0 && hd0.bottom > dk0.top - 16 && !sec.dataset.crowd) sec.dataset.crowd = 'true';
     const head = rel(headRef.current), dock = rel(dockRef.current), drawer = tech ? rel(techRef.current) : null;
     if (head) sec.style.setProperty('--head-b', `${Math.round(head.bottom)}px`);
     blockers.current = [head, dock, drawer].filter(Boolean) as DOMRect[];

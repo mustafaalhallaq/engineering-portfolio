@@ -125,12 +125,21 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
 
     // Dimension labels: a fixed pool of spans moved every frame, no React re-render.
     const pool = new Map<string, HTMLSpanElement>();
+    const widths = new Map<string, number>();
     const showLabels = (list: HomeLabel[]) => {
       const seen = new Set<string>();
+      // dimension labels are centred on their lines; where two would touch, they part vertically
+      const dims = list.filter((l) => !l.id.startsWith('plate-'));
+      const wd = (l: HomeLabel) => widths.get(l.id) ?? l.text.length * 7 + 12;
+      for (let i = 0; i < dims.length; i++) for (let j = i + 1; j < dims.length; j++) {
+        const a = dims[i], b = dims[j];
+        const need = 28 - Math.abs(b.y - a.y);
+        if (Math.abs(b.x - a.x) < (wd(a) + wd(b)) / 2 + 8 && need > 0) { const s = b.y >= a.y ? 1 : -1; a.y -= (s * need) / 2; b.y += (s * need) / 2; }
+      }
       list.forEach((l) => {
         let el = pool.get(l.id);
         const cap = l.id.startsWith('plate-');
-        if (!el) { el = document.createElement('span'); el.className = cap ? 'home-plate-cap mono' : 'home-dim mono'; el.textContent = l.text; labelHost.appendChild(el); pool.set(l.id, el); }
+        if (!el) { el = document.createElement('span'); el.className = cap ? 'home-plate-cap mono' : 'home-dim mono'; el.textContent = l.text; labelHost.appendChild(el); pool.set(l.id, el); if (!cap) widths.set(l.id, el.offsetWidth); }
         el.style.transform = cap ? `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translateY(-100%)` : `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -50%)`;
         el.style.opacity = l.o.toFixed(2);
         seen.add(l.id);

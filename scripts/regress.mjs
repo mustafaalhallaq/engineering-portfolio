@@ -183,6 +183,8 @@ for (const u of ['/projects/compressed-air-engine/', '/projects/adaptive-gripper
 {
   await b.close(); b = await launch(true);
   const p = await page();
+  // WebKit has no switch to turn WebGL off, so there the page is told no WebGL context can be made
+  if (which === 'webkit') await p.context().addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/i.test(t) ? null : g.call(this, t, ...a); }; });
   await p.goto(B + '/projects/compressed-air-engine/', { waitUntil: 'load' }); await p.waitForTimeout(4000);
   const env = await p.evaluate(() => ({ status: document.querySelector('.env-status')?.textContent ?? '', img: !!document.querySelector('.env-fallback') && document.querySelector('.env-fallback').naturalWidth > 0 }));
   await p.screenshot({ path: `${OUT}/${which}-nowebgl-engine.png` });
