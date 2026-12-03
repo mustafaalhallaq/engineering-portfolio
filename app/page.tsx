@@ -134,7 +134,7 @@ export default function Home() {
             </ol>
           </div>
         </div>
-        <div className="border-t border-line bg-paper-2">
+        <div className="index-strip border-t border-line">
           <div className="wrap grid gap-10 py-16 md:grid-cols-3">
             <div>
               <h2 className="h-sub">Now</h2>

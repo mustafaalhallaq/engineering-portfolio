@@ -203,7 +203,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
         </div>
         <div ref={labelsRef} className="home-labels" />
       </div>
-      <nav className="home-rail" aria-label="Chapters">
+      <nav className="home-rail" aria-label="Chapters" data-off={chapters[active]?.id === "index" || undefined}>
         <ol>
           {rail.map((c) => {
             const i = chapters.indexOf(c);

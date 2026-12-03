@@ -437,7 +437,7 @@ html[data-home-tone="oxide"] .home-rail { --rail: #3a2016; --accent: #f4ead9; }
 .no-webgl .hero-inner { min-height: 0; gap: 48px; }
 .no-webgl .chapter-copy { background: none; }
 
-.index-sheet { background: var(--paper); color: var(--ink); position: relative; z-index: 1; }
+.index-sheet { background: var(--home-bgc, var(--paper)); color: var(--ink); position: relative; z-index: 1; transition: background-color .6s var(--ease-io); }
 
 /* Header: compact on phones, and it takes on the colour of the chapter you are in */
 .site-header { transition: background-color .6s var(--ease-io), color .6s, border-color .6s; }
@@ -832,7 +832,7 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 .reg-n { font-size: .68rem; color: var(--muted); }
 .reg-t { font-size: .88rem; font-weight: 560; line-height: 1.2; }
 .reg-tabs a[aria-current="page"] { background: var(--ink); color: var(--paper); }
-.reg-tabs a[aria-current="page"] .reg-n { color: var(--accent); }
+.reg-tabs a[aria-current="page"] .reg-n { color: color-mix(in srgb, var(--accent) 55%, var(--paper)); }
 /* a pointer under the inked tab, like a revision triangle on a title block */
 .reg-tabs a[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: var(--ink); transform: rotate(45deg); z-index: 1; }
 .reg-here { display: none; }
@@ -1030,4 +1030,22 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 @media print {
   .rec-jump { display: none; }
   .evc-project { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: reduce) { .index-sheet, .home { transition: none; } }
+.index-strip { background: color-mix(in srgb, var(--paper) 94%, var(--ink)); }
+.home-rail { transition: opacity .4s var(--ease-io), visibility 0s; }
+.home-rail[data-off] { opacity: 0; visibility: hidden; transition: opacity .4s var(--ease-io), visibility 0s .4s; }
+/* the title sheet on tablets in portrait and on phones held sideways */
+@media (min-width: 700px) and (max-width: 899px) { .hero-inner { padding: 72px 40px 40px; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero-inner { padding: 40px 24px 18px; }
+  .hero-kicker { font-size: .68rem; }
+  .hero-low { max-width: 58vw; gap: 10px; }
+  .hero-name { font-size: clamp(2.2rem, 10.5vh + .4rem, 3.4rem); }
+  .hero-side { display: block; }
+  .hero-side .title-block { display: none; }
+  .hero-line { font-size: .84rem; line-height: 1.4; max-width: 54ch; }
+  .hero-links { margin-top: 10px; gap: 6px; }
+  .hero-links .btn { height: 34px; padding: 0 10px; font-size: .76rem; }
+  .has-stage .hero::before { background: linear-gradient(90deg, color-mix(in srgb, var(--home-bgc, #0b0e12) 90%, transparent) 0%, color-mix(in srgb, var(--home-bgc, #0b0e12) 60%, transparent) 45%, transparent 70%); }
 }

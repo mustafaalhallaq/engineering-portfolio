@@ -46,6 +46,18 @@ const PAGES = ['/', '/projects/', '/projects/morphing-uav-wing/', '/projects/htu
 const ENVS = ['/projects/morphing-uav-wing/', '/projects/htu-mars-rover-arm/', '/projects/rc-car/', '/projects/adaptive-gripper/', '/projects/compressed-air-engine/', '/experience/epsilon/', '/khutwa/'];
 const slow = (u) => /projects\/.|epsilon/.test(u);
 
+// 0. no horizontal scroll at the in-between sizes: tablet portrait, phone landscape, short laptop
+{
+  const sizes = [[768, 1024], [844, 390], [1024, 768], [1366, 680]];
+  const over = [];
+  for (const [w, h] of sizes) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } }); const p = await ctx.newPage();
+    for (const u of PAGES) { await p.goto(B + u, { waitUntil: 'domcontentloaded', timeout: 120000 }); const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > w) over.push(`${w}x${h} ${u} ${sw}`); }
+    await ctx.close();
+  }
+  ok('no horizontal scroll at 768x1024, 844x390, 1024x768, 1366x680', !over.length, over.slice(0, 4).join(' | '));
+}
+
 // 1. every page, desktop and phone
 for (const [w, h, mobile] of [[1440, 900, false], [390, 844, true]]) {
   const p = await page(w, h, { mobile });
