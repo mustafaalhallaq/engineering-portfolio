@@ -10,6 +10,7 @@ import { createEnv, wireSelection, SceneController, Plot } from '../env';
 import { buildGearbox, PROCESS, type Process } from '../models';
 import { flowLines, flowMaterial } from '../flow';
 import { arcArrow } from '../parts';
+import { printLayers } from '../detail';
 import type { ViewMode, Finish } from '../ink';
 import { setSection } from '../look';
 
@@ -35,6 +36,8 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
   const gb = buildGearbox(palette, true);
   stage.scene.add(gb.asm.root);
   gb.asm.setMode('solid');
+  // FDM-printed parts show their layers (pitch exaggerated)
+  printLayers(gb.asm, ['body', 'chassis', 'housing', 'motor-mount'], 0.007);
   const sel = wireSelection(env, gb.asm);
   const stages = (ctx.data?.stages as Stage_[]) ?? [];
   const housing = gb.asm.find('housing')!;
@@ -45,8 +48,8 @@ export async function mount(host: HTMLElement, ctx: { data?: Record<string, unkn
   const flowMat = flowMaterial(palette.accent, 10, 1, 0.4);
   const { a: cA, b: cB, c: cC } = gb.centres;
   const at = (c: THREE.Vector3, z: number) => new THREE.Vector3(c.x, c.y, z);
-  const path = [at(cA, -0.55), at(cA, -6 * mm), at(cB, -6 * mm), at(cB, 6 * mm), at(cC, 6 * mm), at(cC, 0.55)];
-  const power = flowLines([path, [at(cC, 6 * mm), at(cC, -0.55)]], flowMat);
+  const path = [at(cA, -0.55), at(cA, -7.9 * mm), at(cB, -7.9 * mm), at(cB, 7.9 * mm), at(cC, 7.9 * mm), at(cC, 0.55)];
+  const power = flowLines([path, [at(cC, 7.9 * mm), at(cC, -0.55)]], flowMat);
   power.visible = false; stage.scene.add(power);
 
   // Rotation-direction cues on each gear: A and C turn the same way, B the opposite way.

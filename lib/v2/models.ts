@@ -13,8 +13,10 @@
  */
 import * as THREE from 'three';
 import { Assembly, Palette } from './ink';
-import { ballBearing, capScrew, screwsAt, screwCircle, hexBolt, pcb, batteryPack, canMotor, spring, gauge, hose, merge as mergeP } from './parts';
-import { loftAirfoil, sectionPoint, type LoftSection, tyreGeometry, rimGeometry, gearGeometry, rod, roundedBox, lathe, pipe, duct, finger, mergeGeometries, boltCircle, actuator, tubeEnd, cable } from './geometry';
+import { LITE } from './look';
+import { ductFlanges, trapeze, pipeFittings, valve, diffuser, sprinkler, trayRungs, mergeAll } from './bim-detail';
+import { ballBearing, capScrew, screwsAt, screwCircle, hexBolt, hexNut, plate, pcb, batteryPack, canMotor, spring, gauge, hose, merge as mergeP } from './parts';
+import { loftAirfoil, sectionPoint, type LoftSection, treadTyre, circleEdges, joinLines, ringY, rimGeometry, gearGeometry, rod, roundedBox, lathe, pipe, duct, finger, mergeGeometries, boltCircle, actuator, tubeEnd, cable } from './geometry';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -185,13 +187,13 @@ export const PROCESS: Record<Process, { label: string; colour: string }> = {
 export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
   const asm = new Assembly(palette);
   const mm = 0.01;
-  const w = 6; // face width, mm (illustrative)
+  const w = 15; // face width, mm (report: module 1, 20 degree pressure angle, 15 mm face width)
   const accent = palette.accent;
   const al = (20 * Math.PI) / 180;
   const A = new THREE.Vector2(-23.5, -4.5);
   const B = A.clone().add(new THREE.Vector2(Math.cos(al), Math.sin(al)).multiplyScalar(26));
   const C = B.clone().add(new THREE.Vector2(Math.cos(al), -Math.sin(al)).multiplyScalar(24));
-  const zP1 = -6, zG1 = -6, zP2 = 6, zG2 = 6; // two planes of meshing
+  const zP1 = -7.9, zG1 = -7.9, zP2 = 7.9, zG2 = 7.9; // two planes of meshing, 15 mm faces inside the 31 mm cavity
   const mk = (teeth: number, c: THREE.Vector2, zOff: number, id: string, label: string, base?: string) => {
     const g = gearGeometry(teeth, 1, w, 5.3);
     g.scale(mm, mm, mm);
@@ -213,9 +215,9 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
   shaft(C, withCar ? 130 : 40, withCar ? -65 : -20, 'shaft-c', 'Shaft C, output');
   const hw = 78.5, hh = 47, hd = 35, t = 2;
   const cx = (A.x - 10 + C.x + 16) / 2, cy = 1.3;
-  // 625ZZ deep-groove bearings (5 mm bore, 16 mm outside, 5 mm wide, from the report) in both housing walls
+  // 625ZZ deep-groove bearings (5 mm bore, 16 mm outside, 5 mm wide, from the report), seated in bosses on both housing walls
   [A, B, C].forEach((c, i) => {
-    const g = mergeP([-1, 1].map((sd) => ballBearing(2.5, 8, 5, 8).rotateX(Math.PI / 2).translate(c.x * mm / mm, c.y, sd * (35 / 2 - 2.5))));
+    const g = mergeP([-1, 1].map((sd) => ballBearing(2.5, 8, 5, 8).rotateX(Math.PI / 2).translate(c.x * mm / mm, c.y, sd * 17.75)));
     g.scale(mm, mm, mm);
     asm.add(`bearing-${i}`, '625ZZ bearing, 5 × 16 × 5 mm', g, { base: '#c7cacd', explode: V(0, 0, -0.35) });
   });
@@ -229,17 +231,19 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     new THREE.BoxGeometry(hw * mm, hh * mm, t * mm).translate(0, 0, hd / 2 * mm),
     new THREE.BoxGeometry(hw * mm, t * mm, hd * mm).translate(0, hh / 2 * mm, 0),
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => new THREE.CylinderGeometry(3.2 * mm, 3.2 * mm, 4 * mm, 14).translate(sx * (hw / 2 - 5) * mm, (-hh / 2 - 2) * mm, sz * (hd / 2 - 5) * mm)),
+    // bearing seats: a boss on the outside of each wall around every shaft, bored to the 16 mm bearing outside diameter
+    ...[A, B, C].flatMap((c) => [-1, 1].map((sd) => ringY(8 * mm, 10.5 * mm, 2.5 * mm, 28).rotateX(Math.PI / 2).translate((c.x - cx) * mm, (c.y - cy) * mm, sd * (hd / 2 + 1.25) * mm))),
   ]);
   const housing = asm.add('housing', 'Gearbox housing, 78.5 × 47 × 35 mm', shell, { at: V(cx * mm, cy * mm, 0), explode: V(0, -0.7, -0.2), opacity: 0.35, hatch: 0.3 });
   // drive motor on a printed mount plate held by four M3 screws (motor proportions illustrative)
   const motor = canMotor(14, 30, 1.6, 8); motor.rotateX(Math.PI / 2); motor.translate(0, 0, 0);
-  motor.scale(mm, mm, mm); motor.translate(A.x * mm, A.y * mm, -(hd / 2 + 2 + 31) * mm);
+  motor.scale(mm, mm, mm); motor.translate(A.x * mm, A.y * mm, -(hd / 2 + 4 + 31) * mm);
   asm.add('motor', 'Drive motor, 1000 KV', motor, { explode: V(-0.2, 0, -0.6), base: '#6e7379' });
   const mountG = mergeP([
     roundedBox(34, 34, 3, 4).translate(0, 0, 0),
     ...[[-11, -11], [11, -11], [-11, 11], [11, 11]].map(([x, y]) => capScrew(2.6, 6, 10).rotateX(-Math.PI / 2).translate(x, y, -1.5)),
   ]);
-  mountG.scale(mm, mm, mm); mountG.translate(A.x * mm, A.y * mm, -(hd / 2 + 2) * mm);
+  mountG.scale(mm, mm, mm); mountG.translate(A.x * mm, A.y * mm, -(hd / 2 + 4) * mm);
   asm.add('motor-mount', 'Motor mount plate and M3 screws', mountG, { explode: V(-0.1, 0, -0.42), base: '#d9d6ce' });
   // M3 screws into the four housing bosses
   const bossScrews = mergeP([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => capScrew(2.6, 8, 10).rotateX(Math.PI).translate(sx * (hw / 2 - 5), -hh / 2 - 4, sz * (hd / 2 - 5))));
@@ -259,12 +263,15 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
      */
     const xR = xC * mm; // rear axle, on output shaft C
     const yG = C.y * mm - 0.325; // ground under 65 mm wheels
-    const tyreGeo = () => { const g = tyreGeometry(32.5, 26, 10, 30); g.scale(mm, mm, mm); return g; };
+    const tyreGeo = () => { const g = treadTyre(32.5, 26, 10, 26, LITE.on); g.scale(mm, mm, mm); return g; };
     const rimGeo = (side: number) => { const g = rimGeometry(22.8, 22, 12); if (side < 0) g.rotateY(Math.PI); g.scale(mm, mm, mm); return g; };
     const trackHalf = 0.65, wb = 2.56;
     const pts: [number, number, string][] = [[xR, trackHalf, 'rl'], [xR, -trackHalf, 'rr'], [xR - wb, trackHalf, 'fl'], [xR - wb, -trackHalf, 'fr']];
     pts.forEach(([x, z, id]) => {
-      const pt = asm.add(`wheel-${id}`, 'Wheel, 65 mm diameter', tyreGeo(), { at: V(x, C.y * mm, z), explode: V(0, 0, z > 0 ? 0.6 : -0.6), base: '#2b2d31', edgeAngle: 50 });
+      const tg = tyreGeo();
+      // sidewall circles plus only the steepest tread walls, so the pattern reads without a mesh of lines
+      const tyreEdges = joinLines([circleEdges([[32.2, 9.5], [32.2, -9.5], [23.6, 12.6], [23.6, -12.6]]).scale(mm, mm, mm), new THREE.EdgesGeometry(tg, 72)]);
+      const pt = asm.add(`wheel-${id}`, 'Wheel, 65 mm diameter', tg, { at: V(x, C.y * mm, z), explode: V(0, 0, z > 0 ? 0.6 : -0.6), base: '#2b2d31', edges: tyreEdges });
       const rim = asm.add(`rim-${id}`, 'Wheel rim (approximate)', rimGeo(z > 0 ? 1 : -1), { at: V(x, C.y * mm, z), explode: V(0, 0, 0), base: '#1f2023' });
       pt.group.add(rim.group); rim.rest.set(0, 0, 0); rim.group.position.set(0, 0, 0);
       wheels.push(pt.group);
@@ -308,7 +315,7 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     asm.add('steer-pinion', 'Steering pinion on the servo', pin, { at: V(X(-240), yA + 0.1 + 0.034 + 12 * 0.019 / 2, 0), explode: V(-0.35, 0.45, 0), base: '#8f969e' });
     // electronics, packed on the chassis plate: ESP32 controller, 30 A ESC and the 7.4 V pack (positions illustrative)
     const yTop = yG + 0.155;
-    asm.add('esp32', 'ESP32 controller board', pcb(0.52, 0.28, 3), { at: V(X(-150), yTop, -0.42), explode: V(0, 0.6, -0.4), base: '#1f5f3a', finish: 'pcb' });
+    asm.add('esp32', 'ESP32 controller board', pcb(0.52, 0.28, 3), { at: V(X(-150), yTop + 0.045, -0.42), explode: V(0, 0.6, -0.4), base: '#1f5f3a', finish: 'pcb' });
     const escG = mergeP([roundedBox(0.45, 0.14, 0.3, 0.03).translate(0, 0.07, 0), ...Array.from({ length: 7 }, (_, i) => new THREE.BoxGeometry(0.42, 0.04, 0.012).translate(0, 0.16, -0.12 + i * 0.04))]);
     asm.add('esc', 'Speed controller (ESC), 30 A', escG, { at: V(X(-110), yTop, 0.38), explode: V(0, 0.65, 0.45), base: '#2a2c30' });
     const bat = batteryPack(0.7, 0.35, 0.18); bat.translate(0, 0.09, 0);
@@ -321,6 +328,37 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
       wire([V(X(-125), yTop + 0.05, -0.42), V(X(-112), yTop + 0.18, 0.0), V(X(-110), yTop + 0.16, 0.3)], 0.008),
     ]);
     asm.add('wiring', 'Wiring loom (routing illustrative)', looms, { explode: V(0, 0.7, 0), base: '#c23a2a' });
+    if (!LITE.on) {
+      // V5 hardware (generic, positions illustrative): M3 standoffs under the controller, chassis and servo
+      // screws, kingpin nuts, a battery strap, a second (black) conductor on each lead and the plugs
+      const S = (x: number, y: number, z: number, d = 0.026, len = 0.05) => capScrew(d, len, 10).translate(x, y, z);
+      const fix: THREE.BufferGeometry[] = [];
+      [[-0.23, -0.11], [0.23, -0.11], [-0.23, 0.11], [0.23, 0.11]].forEach(([dx, dz]) => {
+        fix.push(new THREE.CylinderGeometry(0.018, 0.018, 0.045, 6).translate(X(-150) + dx, yTop + 0.0225, -0.42 + dz));
+        fix.push(S(X(-150) + dx, yTop + 0.045 + 0.012, -0.42 + dz, 0.022, 0.03));
+      });
+      for (let x = -200; x <= 0; x += 50) [-0.74, 0.74].forEach((z) => fix.push(S(X(x), yG + 0.155, z)));
+      [[-0.1, -0.2], [0.1, -0.2], [-0.1, 0.2], [0.1, 0.2]].forEach(([dx, dz]) => fix.push(S(X(-198) + dx, yG + 0.155 + 0.29, dz, 0.022, 0.04)));
+      [-1, 1].forEach((sd) => [1, -1].forEach((up) => fix.push(hexNut(0.03).translate(X(-256), yA + up * 0.122, sd * 0.46))));
+      [[-0.17, -0.12], [0.17, -0.12], [-0.17, 0.12], [0.17, 0.12]].forEach(([dx, dz]) => fix.push(S(X(-110) + dx, yTop + 0.01, 0.38 + dz, 0.02, 0.03)));
+      asm.add('fixings-car', 'M3 screws, standoffs and nuts', mergeP(fix), { explode: V(0, 0.35, 0), base: '#3a3d42' });
+      const strap = mergeP([-0.2, 0.2].flatMap((dx) => [
+        new THREE.BoxGeometry(0.06, 0.008, 0.37).translate(X(-128) + dx, yTop + 0.184, -0.02),
+        ...[-1, 1].map((sd) => new THREE.BoxGeometry(0.06, 0.18, 0.008).translate(X(-128) + dx, yTop + 0.09, -0.02 + sd * 0.181)),
+      ]));
+      asm.add('strap', 'Battery strap', strap, { explode: V(0, 0.85, 0), base: '#18191c' });
+      const neg = mergeP([
+        wire([V(X(-93), yTop + 0.12, 0.08), V(X(-78), yTop + 0.2, 0.27), V(X(-100), yTop + 0.18, 0.41)]),
+        wire([V(X(-88), yTop + 0.08, 0.45), V(X(-58), yTop + 0.16, 0.23), V(xR - 0.24, C.y * mm, -0.22)]),
+      ]);
+      asm.add('wiring-b', 'Negative leads', neg, { explode: V(0, 0.7, 0), base: '#18191c' });
+      const plugs = mergeP([
+        roundedBox(0.09, 0.05, 0.07, 0.012).translate(X(-79), yTop + 0.2, 0.26),
+        roundedBox(0.06, 0.03, 0.035, 0.006).translate(X(-181), yTop + 0.25, -0.155),
+        ...[-0.22, -0.25].map((z) => new THREE.CylinderGeometry(0.013, 0.013, 0.07, 10).rotateZ(Math.PI / 2).translate(xR - 0.31, C.y * mm + 0.02, z)),
+      ]);
+      asm.add('plugs', 'Battery, motor and servo connectors', plugs, { explode: V(0, 0.75, 0), base: '#e2b23a' });
+    }
     front = [wheels[2], wheels[3]]; rack = rackP.group;
     wheels.forEach((w) => { w.rotation.order = 'YXZ'; });
 
@@ -367,10 +405,10 @@ export function buildGearbox(palette: Palette, withCar = false): GearboxModel {
     wheels.forEach((wh) => { wh.rotation.z = rC; });
   };
   turn(0);
-  asm.finishes({ '*': ['pla'], pinion: ['satin', '#8f969e'], gear: ['satin', '#9aa0a6'], 'steer-pinion': ['satin', '#8f969e'], rack: ['steel', '#c9ccd0'], 'motor-mount': ['pla', '#d9d6ce'], screws: ['steel', '#3a3d42'], esp32: ['pcb', '#1f5f3a'], esc: ['anodised', '#2a2c30'], battery: ['polymer', '#2f62a8'], wiring: ['rubber', '#c23a2a'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#202226'], rim: ['polymer', '#1f2023'], chassis: ['pla', '#2a2c30'], steer: ['pla', '#d23a2c'], servo: ['polymer', '#1d1e21'], body: ['pla', '#d23a2c'], 'body-wing': ['pla', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
+  asm.finishes({ '*': ['pla'], pinion: ['satin', '#8f969e'], gear: ['satin', '#9aa0a6'], 'steer-pinion': ['satin', '#8f969e'], rack: ['steel', '#c9ccd0'], 'motor-mount': ['pla', '#d9d6ce'], screws: ['steel', '#3a3d42'], esp32: ['pcb', '#1f5f3a'], 'fixings-car': ['steel', '#3a3d42'], strap: ['rubber', '#18191c'], 'wiring-b': ['rubber', '#18191c'], plugs: ['polymer', '#e2b23a'], esc: ['anodised', '#2a2c30'], battery: ['polymer', '#2f62a8'], wiring: ['rubber', '#c23a2a'], shaft: ['steel'], bearing: ['steel', '#c9ccd0'], motor: ['anodised', '#55595f'], wheel: ['rubber', '#2e3034'], rim: ['polymer', '#1f2023'], chassis: ['pla', '#2a2c30'], steer: ['pla', '#d23a2c'], servo: ['polymer', '#1d1e21'], body: ['pla', '#d23a2c'], 'body-wing': ['pla', '#1c1d20'], housing: ['pla', '#d9d6ce'] });
   return {
     asm, turn, housing: housing.group, wheels, body, chassis, front, rack, wheelbase: 2.56, track: 1.3,
-    process: (id: string): Process => /^(pinion|gear|steer-pinion)/.test(id) ? 'sla' : /^(shaft|rack)/.test(id) ? 'stock' : /^(wheel|rim)/.test(id) ? 'unstated' : /^(bearing|motor$|servo|esp32|esc|battery|wiring|screws)/.test(id) ? 'bought' : 'fdm',
+    process: (id: string): Process => /^(pinion|gear|steer-pinion)/.test(id) ? 'sla' : /^(shaft|rack)/.test(id) ? 'stock' : /^(wheel|rim)/.test(id) ? 'unstated' : /^(bearing|motor$|servo|esp32|esc|battery|wiring|screws|fixings|strap|plugs)/.test(id) ? 'bought' : 'fdm',
     gears: { a: p1.group, b: g1.group, c: g2.group },
     centres: { a: V(A.x * mm, A.y * mm, 0.2), b: V(B.x * mm, B.y * mm, 0.2), c: V(C.x * mm, C.y * mm, 0.2) },
     anchors: {
