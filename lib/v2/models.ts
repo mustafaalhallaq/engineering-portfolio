@@ -806,7 +806,7 @@ export interface GripperModel {
   internals: THREE.Object3D[];
 }
 
-export function buildGripper(palette: Palette): GripperModel {
+export function buildGripper(palette: Palette, opts: { detail?: boolean } = {}): GripperModel {
   const asm = new Assembly(palette);
   const pla = '#d8d4ca', tpu = palette.accent, dark = '#3a3d42';
   const rotor = new THREE.Group(); asm.root.add(rotor);
@@ -879,15 +879,40 @@ export function buildGripper(palette: Palette): GripperModel {
   gearR.mesh.rotation.z = Math.PI + Math.PI / zT; gearR.edges.rotation.z = Math.PI + Math.PI / zT;
   [pivotL, pivotR].forEach((pv) => { const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.5, 12).rotateX(Math.PI / 2), asm.material('#9aa0a6')); pv.add(pin); });
   asm.add('servo-grip', 'Grip servo', servo(0.3, 0.16, 0.2).rotateX(-Math.PI / 2), { parent: head, at: V(0, -0.1, -0.16), base: dark, explode: V(0, 0, -0.6) });
+  if (opts.detail && !LITE.on) {
+    // V5 detail (illustrative): cover screws into heat-set inserts, a flanged bearing and an
+    // e-clip on each finger pivot, and the two servo leads routed to the controller
+    asm.add('fixings', 'Cover screws, M3', screwsAt([[-0.4, -0.24], [0.4, -0.24], [-0.4, 0.24], [0.4, 0.24]], 0.03, 0.06), { at: V(0, 0.92 + 0.45, 0), base: '#2b2d31', explode: V(0, 1.1, 0) });
+    asm.add('pivot-brg', 'Finger pivot bearings and clips', mergeP([-1, 1].flatMap((sx) => [
+      ballBearing(0.018, 0.042, 0.026, 8).rotateX(Math.PI / 2).translate(sx * cd / 2, pivY, 0.24),
+      new THREE.TorusGeometry(0.024, 0.004, 6, 18).translate(sx * cd / 2, pivY, -0.245),
+    ])), { parent: head, base: '#c4c8cd', explode: V(0, 0, 0.6) });
+    asm.add('leads', 'Servo leads (routing illustrative)', cable([V(0.18, 0.86, 0.08), V(0.26, 0.9, 0.1), V(0.3, 0.98, 0.04), V(0.28, 1.04, -0.04)], 0.012, 6), { base: '#1b1c1f', explode: V(0, 0.4, 0.3) });
+    asm.add('leads-grip', 'Servo leads (routing illustrative)', cable([V(-0.16, 0.53, -0.15), V(-0.22, 0.6, -0.2), V(-0.14, 0.72, -0.16), V(-0.06, 0.79, -0.11)], 0.012, 6), { parent: rotor, base: '#1b1c1f', explode: V(0, 0.4, -0.3) });
+  }
   const H = 0.9;
   const fGeo = (bend: number) => { const g = finger(H, 0.3, 0.28, 6, bend); g.rotateZ(Math.PI); return g; };
   const fL = asm.add('finger-l', 'TPU finger, fin-ray ribs', fGeo(0), { parent: pivotL, at: V(-0.02, -0.02, 0), base: tpu, explode: V(-0.4, -0.2, 0), edgeAngle: 20 });
   const fR = asm.add('finger-r', 'TPU finger, fin-ray ribs', fGeo(0), { parent: pivotR, at: V(0.02, -0.02, 0), base: tpu, explode: V(0.4, -0.2, 0), edgeAngle: 20 });
   fR.mesh.scale.x = -1; fR.edges.scale.x = -1;
-  const object = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.22, 36).rotateX(Math.PI / 2), asm.material('#8e9196'));
+  // the test object from the report: a reel of solder wire (reel proportions generic)
+  const reel = opts.detail && !LITE.on;
+  const object = new THREE.Mesh(reel
+    ? mergeP([
+      lathe([[0.045, -0.11], [0.17, -0.11], [0.17, -0.088], [0.075, -0.082], [0.075, 0.082], [0.17, 0.088], [0.17, 0.11], [0.045, 0.11], [0.045, -0.11]], 48),
+      ...Array.from({ length: 6 }, (_, i) => new THREE.BoxGeometry(0.012, 0.004, 0.05).translate(0.12, 0.112, 0).rotateY((i / 6) * Math.PI * 2)),
+    ]).rotateX(Math.PI / 2)
+    : new THREE.CylinderGeometry(0.17, 0.17, 0.22, 36).rotateX(Math.PI / 2), asm.material(reel ? '#26282c' : '#8e9196', reel ? { finish: 'polymer' } : {}));
   object.position.set(0, -0.2, 0);
   const objEdges = new THREE.LineSegments(new THREE.EdgesGeometry(object.geometry, 30), new THREE.LineBasicMaterial({ color: palette.ink }));
   object.add(objEdges);
+  if (reel) {
+    // the wound wire: close turns between the flanges
+    const turns: [number, number][] = [];
+    for (let i = 0; i <= 40; i++) { const z = -0.08 + (0.16 * i) / 40; turns.push([0.142 + (i % 2) * 0.003, z]); }
+    const wound = new THREE.Mesh(lathe([[0.076, -0.08], ...turns, [0.076, 0.08]], 48).rotateX(Math.PI / 2), asm.material('#b9bcc0', { finish: 'alloy' }));
+    wound.castShadow = true; object.add(wound);
+  }
   // The illustrative bend is drawn from a small cache of pre-bent shapes, built once each and
   // shared by both fingers, so closing the gripper never rebuilds geometry mid-animation
   // (rebuilding it every frame caused visible hitches on integrated graphics).
@@ -912,7 +937,7 @@ export function buildGripper(palette: Palette): GripperModel {
   };
   const setRotation = (a: number) => { rotor.rotation.y = a; };
   setGrip(0);
-  asm.finishes({ '*': ['pla'], finger: ['tpu', '#2a2c30'], servo: ['satin', '#2f6fb3'], gear: ['pla', '#e8e4da'], plate: ['alloy', '#b9bec4'], collar: ['steel'], linkplate: ['pla', '#2a2c30'], mount: ['pla', '#25272b'], cells: ['polymer', '#2f3f8f'], nano: ['pcb', '#1d5c8a'], pots: ['brass', '#c9a86a'], switch: ['gloss', '#c3262e'] });
+  asm.finishes({ '*': ['pla'], finger: ['tpu', '#2a2c30'], fixings: ['steel', '#2b2d31'], 'pivot-brg': ['steel', '#c4c8cd'], leads: ['rubber', '#1b1c1f'], servo: ['satin', '#2f6fb3'], gear: ['pla', '#e8e4da'], plate: ['alloy', '#b9bec4'], collar: ['steel'], linkplate: ['pla', '#2a2c30'], mount: ['pla', '#25272b'], cells: ['polymer', '#2f3f8f'], nano: ['pcb', '#1d5c8a'], pots: ['brass', '#c9a86a'], switch: ['gloss', '#c3262e'] });
   return {
     asm, setGrip, setRotation, object, fingerHeight: H, setTopology, internals: internals.map((p) => p.group),
     anchors: { finger: V(-0.42, -0.5, 0.15), gears: V(0.2, 0.52, 0.25), mount: V(-0.78, 1.12, 0.12), enclosure: V(0.5, 1.3, 0.25), servo: V(-0.27, 0.8, 0.12) },
