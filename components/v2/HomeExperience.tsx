@@ -13,8 +13,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { HomeLabel } from '@/lib/v2/scenes/assembly';
 import { withBase } from '@/lib/media';
 
-/** Chapters with a captured poster frame (scripts/capture-posters.mjs). The title sheet has its own SVG drawing. */
-const POSTERS = new Set(['aero', 'rover', 'motorsport', 'gripper', 'engine', 'bim']);
+/** Chapters with a captured poster frame (scripts/capture-posters.mjs). The SVG drawing on the title sheet is only for browsers without WebGL. */
+const POSTERS = new Set(['intro', 'aero', 'rover', 'motorsport', 'gripper', 'engine', 'bim']);
 
 export interface ChapterContent {
   id: string;

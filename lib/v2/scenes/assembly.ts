@@ -355,6 +355,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const cutN = new THREE.Vector3(1, 0.22, 0.32).normalize();
   // on the title sheet the plane travels down the aisle instead
   const hallN = new THREE.Vector3(0.18, 0.2, -1).normalize();
+  const cutTmp = new THREE.Vector3();
   const L = stage.lights;
   const mixMood = (a: typeof MOODS.bone, b: typeof MOODS.bone, k: number) => {
     const lerp = (x: number, y: number) => x + (y - x) * k;
@@ -406,7 +407,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     ink.copy(ca.set(a.ink).lerp(cb.set(b.ink), kc));
     accent.copy(ca.set(a.accent).lerp(cb.set(b.accent), kc));
     fmat.color.copy(ink);
-    line.setColours(ink, accent, 1 - sm(shown, 0.35, 0.95) * 0.85);
+    line.setColours(ink, accent, 1 - sm(shown, 0.35, 0.95) * 0.94);
     const shadowO = mixMood(MOODS[CHAPTERS[i0].palette] ?? MOODS.bone, MOODS[CHAPTERS[i0 + 1].palette] ?? MOODS.bone, kc);
 
     // section plane position: sweeps through the next exhibit as the camera arrives
@@ -428,7 +429,14 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       // on the title sheet the section plane carries on down the whole hall, so the drawings
       // become objects one after another, wing first
       const far = shown < 1 && exitT < 0 ? (1 - sm(shown, 0.3, 0.9)) * SPACING * 6.4 : 0;
-      const n = far > 0 ? hallN : cutN;
+      // between chapters the plane travels from the exhibit being left towards the next one, so the
+      // exhibit in view is always on the finished side, whichever aisle each one stands in
+      let n = far > 0 ? hallN : cutN;
+      const prev = exitT < 0 && shown > 1 ? exhibits.find((e) => e.at === target!.at - 1) : undefined;
+      if (prev && far === 0) {
+        n = cutTmp.copy(target.centre).sub(prev.centre).setY(0).normalize();
+        n.y = 0.2; n.normalize();
+      }
       setCut(n, n.dot(c) + THREE.MathUtils.lerp(-R, R + far, sweep), 1);
       LOOK.uCutW.value = Math.max(0.006, target.radius * 0.012);
       const fi = exhibits.indexOf(target);
@@ -470,15 +478,19 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       const hn = stage.reduced ? ht : hk + (ht - hk) * Math.min(1, dt * 8); hoverK.set(e.id, hn);
       if (Math.abs(ht - hn) > 1e-3) stage.invalidate();
       e.plinth.setHighlight(hn);
-      e.plinth.setColours(paper, ink, accent, focus0(d));
+      e.plinth.setColours(paper, ink, accent, e.id === 'aero' ? 1 - sm(shown, 0.25, 0.85) : focus0(d));
       e.asm.setInk(paper, ink, accent);
       e.update(stage.reduced ? 0 : t, shown);
       e.asm.setExplode(explode);
-      e.asm.draw(draw);
-      e.asm.fill(1);
+      // the exhibit being left dissolves back into pen lines before the camera walks past it,
+      // so it never fills the frame on the way to the next plinth
+      const leave = d > 0 && exitT < 0 ? 1 - sm(d, 0.1, 0.4) : 1;
+      e.root.visible = leave > 0.01;
+      e.asm.draw(Math.min(draw, 0.15 + 0.85 * leave) * (leave > 0.01 ? 1 : 0));
+      e.asm.fill(leave);
       // casings are drawn as see-through sections so the mechanism inside reads
       const g = GHOST[e.id];
-      if (g) e.asm.parts.forEach((pt) => { const kk = g[pt.id]; if (kk !== undefined) pt.fill(kk); });
+      if (g) e.asm.parts.forEach((pt) => { const kk = g[pt.id]; if (kk !== undefined) pt.fill(kk * leave); });
       e.root.position.y = hallPos(e.at).y + lift;
       e.root.rotation.y = -d * 0.5 + stage.pointer.x * 0.04;
       const so = e.shadow.material as THREE.MeshBasicMaterial;
@@ -486,10 +498,11 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       (e.catcher.material as THREE.ShadowMaterial).opacity = shadowO;
       const pm = e.pool.material as THREE.ShaderMaterial;
       (pm.uniforms.uCol.value as THREE.Color).copy(paper).offsetHSL(0, -0.02, paper.getHSL({ h: 0, s: 0, l: 0 }).l < 0.5 ? 0.07 : 0.04);
-      const focus = Math.max(0, 1 - Math.abs(d) * 2.2);
+      // the wing hangs over the title sheet too, but its dimensions belong to its own chapter
+      const dp = e.id === 'aero' ? shown - 1 : d;
+      const focus = Math.max(0, 1 - Math.abs(dp) * 2.2);
       const pl = PLATES[e.id];
       if (pl) {
-        const dp = e.id === 'aero' ? shown - 1 : d;
         // phones have no free area beside the object, so the plates stay in the project pages there
         const po = mobilePlates() ? 0 : Math.max(0, 1 - Math.abs(dp) * 2.6) * draw;
         if (po > 0 || (!mobilePlates() && dp > -1.2 && dp < 1)) pl.load(stage.quality === 'high' || stage.quality === 'ultra');

@@ -28,7 +28,14 @@ const blockedHashes = new Set(['8cc6cdf1c6eb924f55713719a559e30d3ef6ceeb4d8549e7
 // Certificate PDFs: only approved credentials, byte for byte. Other PDFs: only the CV.
 const creds = JSON.parse(readFileSync(new URL('../content/credentials.json', import.meta.url), 'utf8')).credentials ?? [];
 const approvedPdf = new Map(creds.filter((c) => c.document?.approved).map((c) => [c.document.pdf.replace(/^\//, ''), c.document.sha256]));
-const allowedPdf = new Set(['documents/Mustafa_Alhallaq_CV.pdf']);
+// the CV named in site.json, and any PDF a published project links in its documents list
+const siteCv = JSON.parse(readFileSync(new URL('../content/site.json', import.meta.url), 'utf8')).cv ?? '/documents/Mustafa_Alhallaq_CV.pdf';
+const projDir = new URL('../content/projects/', import.meta.url);
+const linkedPdfs = readdirSync(projDir).filter((f) => f.endsWith('.json') && !f.startsWith('_'))
+  .map((f) => JSON.parse(readFileSync(new URL(f, projDir), 'utf8')))
+  .filter((j) => !j.draft)
+  .flatMap((j) => (j.documents ?? []).map((d) => d.href).filter((h) => typeof h === 'string' && /^\/documents\/[^/]+\.pdf$/i.test(h)));
+const allowedPdf = new Set([siteCv, ...linkedPdfs].map((h) => h.replace(/^\//, '')));
 
 const problems = [];
 const walk = (dir) => {

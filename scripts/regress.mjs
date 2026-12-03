@@ -42,7 +42,7 @@ const page = async (w = 1440, h = 900, opts = {}) => {
   return p;
 };
 const clean = (p) => { p.errs.length = 0; p.bad.length = 0; };
-const PAGES = ['/', '/projects/', '/projects/morphing-uav-wing/', '/projects/htu-mars-rover-arm/', '/projects/rc-car/', '/projects/adaptive-gripper/', '/projects/compressed-air-engine/', '/experience/', '/experience/epsilon/', '/khutwa/', '/about/', '/cv/', '/recruiter/'];
+const PAGES = ['/', '/projects/', '/projects/morphing-uav-wing/', '/projects/htu-mars-rover-arm/', '/projects/rc-car/', '/projects/adaptive-gripper/', '/projects/compressed-air-engine/', '/experience/', '/experience/epsilon/', '/khutwa/', '/about/', '/cv/', '/recruiter/', '/certificates/'];
 const ENVS = ['/projects/morphing-uav-wing/', '/projects/htu-mars-rover-arm/', '/projects/rc-car/', '/projects/adaptive-gripper/', '/projects/compressed-air-engine/', '/experience/epsilon/', '/khutwa/'];
 const slow = (u) => /projects\/.|epsilon/.test(u);
 
@@ -166,6 +166,29 @@ for (const u of ['/projects/compressed-air-engine/', '/projects/adaptive-gripper
   }
   const allOk = Object.values(links).every((l) => l.length > 0 && l.every((x) => x.startsWith('_blank') && /noopener/.test(x)));
   ok('Khutwa links on home, Khutwa, About, Recruiter, Experience and CV open khutwajo.com in a new tab', allOk, JSON.stringify(Object.fromEntries(Object.entries(links).map(([k, v]) => [k, v.length]))));
+  await p.context().close();
+}
+
+// 6b. V5: certificate archive, PDF viewer, evidence centre, structured data
+{
+  const p = await page();
+  const creds = JSON.parse((await import('fs')).readFileSync(new URL('../content/credentials.json', import.meta.url), 'utf8')).credentials.filter((c) => c.document?.approved);
+  const served = await Promise.all(creds.map(async (c) => { const r = await p.request.get(B + c.document.pdf); const body = await r.body(); return r.status() === 200 && body.length === c.document.bytes; }));
+  ok('certificates: every approved PDF served byte for byte in size', served.length > 0 && served.every(Boolean), `${served.filter(Boolean).length}/${served.length}`);
+  await p.goto(B + '/certificates/', { waitUntil: 'load' }); await p.waitForTimeout(800);
+  await p.getByRole('button', { name: 'View certificate' }).first().click();
+  let drawn = false;
+  for (let i = 0; i < 20 && !drawn; i++) { await p.waitForTimeout(500); drawn = await p.evaluate(() => { const c = document.querySelector('dialog.pdfv[open] canvas'); return !!c && !c.hidden && c.width > 200; }); }
+  await p.screenshot({ path: `${OUT}/${which}-certificate-viewer.png` });
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  const closed = await p.evaluate(() => !document.querySelector('dialog.pdfv[open]'));
+  ok('certificates: PDF viewer renders the original and closes with Esc', drawn && closed && !p.errs.length, p.errs.slice(0, 2).join(' | '));
+  await p.goto(B + '/recruiter/', { waitUntil: 'load' });
+  const ev = await p.evaluate(() => ({ projects: document.querySelectorAll('.evc-project').length, rows: document.querySelectorAll('.evc-table tbody tr').length, basis: [...document.querySelectorAll('.evc-table .ev')].every((e) => e.textContent.trim().length > 0) }));
+  ok('recruiter: evidence centre lists every project and the basis of each figure', ev.projects >= 5 && ev.rows > 20 && ev.basis, JSON.stringify(ev));
+  await p.goto(B + '/', { waitUntil: 'domcontentloaded' });
+  const ld = await p.evaluate(() => { try { const j = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent); return (j['@graph'] || []).map((x) => x['@type']).join(','); } catch (e) { return 'invalid ' + e.message; } });
+  ok('structured data: Person and WebSite JSON-LD parse', /Person/.test(ld) && /WebSite/.test(ld), ld);
   await p.context().close();
 }
 

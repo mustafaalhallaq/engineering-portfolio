@@ -58,7 +58,7 @@
     <h2>New project</h2>
     <div class="row"><input type="text" id="newSlug" placeholder="slug, e.g. wind-tunnel-rig" style="flex:1"><button id="create">Create draft</button></div>
     <h2>Site</h2>
-    <div class="row"><button data-open="site">Name, intro, contact</button><button data-open="profile">Experience, awards, skills</button><button data-open="home">Home page chapters</button><button data-open="skills-evidence">Skills and evidence (recruiter view)</button></div>
+    <div class="row"><button data-open="site">Name, intro, contact</button><button data-open="profile">Experience, awards, skills</button><button data-open="home">Home page chapters</button><button data-open="skills-evidence">Skills and evidence (recruiter view)</button><button data-open="credentials">Certificates and awards</button><button data-open="timeline">Timeline</button></div>
     <div class="row" id="expButtons" style="margin-top:6px"></div>
     <p class="small">Each project and role can carry an <span class="mono">environment</span> block: the 3D scene, its markers, camera-view captions and the result image for each view. See docs/V2-ENVIRONMENTS.md.</p>
   </aside>
@@ -97,6 +97,15 @@
           <div><label for="dFile">File (PDF, STEP, STL, ZIP)</label><input type="file" id="dFile" accept=".pdf,.step,.stp,.stl,.zip"></div>
           <div><label>&nbsp;</label><button id="dUpload">Upload</button></div>
         </div>
+      </fieldset>
+      <fieldset>
+        <legend>Add an original certificate</legend>
+        <div class="row">
+          <div><label for="certName">File name</label><input type="text" id="certName" placeholder="e.g. ansys-fsae-2025"></div>
+          <div><label for="certFile">Original PDF from the issuer</label><input type="file" id="certFile" accept="application/pdf"></div>
+          <div><label>&nbsp;</label><button id="certUpload">Add certificate</button></div>
+        </div>
+        <p class="small">The PDF is copied unchanged and its SHA-256 recorded. It is not published until its entry in Certificates and awards has <span class="mono">"approved": true</span>; the build refuses any certificate whose bytes differ. Never edit or recreate a certificate. Redact with a proper PDF redaction tool first if it shows an ID number or QR code.</p>
       </fieldset>
       <fieldset>
         <legend>Replace the CV</legend>
@@ -205,6 +214,7 @@ async function upload(kind, fileInput, params = {}) {
 $('#mUpload').onclick = () => upload('media', '#mFile', { slug: $('#mSlug').value, name: $('#mName').value.trim() });
 $('#dUpload').onclick = () => upload('document', '#dFile', { name: $('#dName').value.trim() });
 $('#cvUpload').onclick = () => upload('cv', '#cvFile');
+$('#certUpload').onclick = () => upload('certificate', '#certFile', { name: $('#certName').value.trim() });
 $('#mSlug').onchange = renderMedia;
 $('#check').onclick = async () => { tab('checks'); $('#checkOut').textContent = 'Running...'; const r = await call('POST', '/api/check'); $('#checkOut').textContent = r.output; msg(r.ok ? 'Checks passed' : 'Checks found errors', r.ok); };
 $('#preview').onclick = async () => { const r = await call('POST', '/api/preview'); msg(`Preview starting at ${r.url}. The first page can take a few seconds.`); setTimeout(() => window.open(r.url, '_blank', 'noopener'), 4000); };

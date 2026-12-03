@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { optimise } from './optimise-media.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -53,6 +54,8 @@ function state() {
     profile: readJson(rel('content/profile.json')),
     home: readJson(rel('content/home.json')),
     'skills-evidence': readJson(rel('content/skills-evidence.json')),
+    credentials: readJson(rel('content/credentials.json')),
+    timeline: readJson(rel('content/timeline.json')),
     experience: fs.readdirSync(rel('content/experience')).filter((f) => f.endsWith('.json') && !f.startsWith('_')).map((file) => ({ file, json: readJson(rel('content/experience', file)) })),
     media: Object.keys(readJson(rel('public/media/manifest.json'))),
     preview: preview ? `http://localhost:${PREVIEW_PORT}` : null,
@@ -124,7 +127,7 @@ async function api(req, res, url) {
     writeJson(rel('content/experience', file), data);
     return send(res, 200, { saved: file });
   }
-  if (m === 'PUT' && (p === '/api/site' || p === '/api/profile' || p === '/api/home' || p === '/api/skills-evidence')) {
+  if (m === 'PUT' && (p === '/api/site' || p === '/api/profile' || p === '/api/home' || p === '/api/skills-evidence' || p === '/api/credentials' || p === '/api/timeline')) {
     const data = JSON.parse((await body(req)).toString('utf8'));
     writeJson(rel(`content/${p.slice(5)}.json`), data);
     return send(res, 200, { saved: p.slice(5) });
@@ -175,6 +178,31 @@ async function api(req, res, url) {
         const dest = rel('public/documents', `${name}${ext}`);
         backup(dest); fs.copyFileSync(tmp, dest);
         return send(res, 200, { message: `Saved. Link it with "href": "/documents/${name}${ext}" in a project's documents. Anything in public/ is downloadable by visitors once deployed.` });
+      }
+      if (kind === 'certificate') {
+        // an original certificate PDF, copied byte for byte; it stays unpublished until you set "approved": true
+        if (!SAFE_NAME.test(name)) throw new Error('Choose a file name (lowercase, hyphens), e.g. ansys-fsae-2025.');
+        if (ext !== '.pdf' || buf.subarray(0, 5).toString() !== '%PDF-') throw new Error('Certificates must be the original PDF from the issuer.');
+        const dest = rel('public/documents/certificates', `${name}.pdf`);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        backup(dest); fs.copyFileSync(tmp, dest);
+        const sha256 = createHash('sha256').update(buf).digest('hex');
+        let pages = 1, width = 0, height = 0, previewNote = '';
+        const info = spawnSync('pdfinfo', [dest]);
+        if (info.status === 0) { const mm = /Pages:\s+(\d+)/.exec(String(info.stdout)); if (mm) pages = Number(mm[1]); }
+        const png = path.join(ROOT, 'private', `cert-${Date.now()}`);
+        const r = spawnSync('pdftoppm', ['-png', '-r', '200', '-f', '1', '-l', '1', '-singlefile', dest, png]);
+        if (r.status === 0 && fs.existsSync(`${png}.png`)) {
+          const sharp = (await import('sharp')).default;
+          const outDir = rel('public/media/certificates'); fs.mkdirSync(outDir, { recursive: true });
+          for (const w of [1400, 700]) {
+            const o = await sharp(`${png}.png`).resize({ width: w }).webp({ quality: 82 }).toFile(path.join(outDir, `${name}-${w}.webp`));
+            if (w === 1400) { width = o.width; height = o.height; }
+          }
+          fs.rmSync(`${png}.png`, { force: true });
+        } else previewNote = ' pdftoppm (Poppler) was not found, so make the two previews by hand: public/media/certificates/NAME-1400.webp and NAME-700.webp.';
+        const doc = { pdf: `/documents/certificates/${name}.pdf`, preview: `/media/certificates/${name}`, width, height, pages, bytes: buf.length, sha256, source: original, privacy: 'Describe what the document shows and confirm there are no ID numbers, QR codes, contact details or metadata you would not publish.', approved: false };
+        return send(res, 200, { message: `Certificate copied unchanged (SHA-256 ${sha256.slice(0, 12)}...).${previewNote} Paste this as the "document" of its entry in credentials.json, check it, then set "approved": true: ${JSON.stringify(doc)}` });
       }
       if (kind === 'cv') {
         if (ext !== '.pdf' || buf.subarray(0, 5).toString() !== '%PDF-') throw new Error('The CV must be a PDF.');

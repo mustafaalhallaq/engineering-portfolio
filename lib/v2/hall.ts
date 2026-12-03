@@ -97,7 +97,8 @@ export function suspension(points: THREE.Vector3[], height: number): Plinth {
   let hi = 0;
   return {
     group,
-    setColours: (_paper, ink, accent) => { mat.color.copy(ink).lerp(accent, hi); mat.opacity = 0.35 + 0.4 * hi; },
+    // lit fades the cables: they belong to the hall, not to the wing's own chapter
+    setColours: (_paper, ink, accent, lit) => { mat.color.copy(ink).lerp(accent, hi); mat.opacity = (0.35 + 0.4 * hi) * lit; group.visible = lit > 0.01; },
     setHighlight: (k) => { hi = k; },
   };
 }

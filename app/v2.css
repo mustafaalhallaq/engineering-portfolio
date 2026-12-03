@@ -392,11 +392,13 @@ html[data-home-tone="oxide"] .home-rail { --rail: #3a2016; --accent: #f4ead9; }
 
 /* Title sheet */
 .hero { align-items: stretch; }
-.hero-inner { display: flex; flex-direction: column; justify-content: space-between; min-height: 100svh; padding-top: 96px; padding-bottom: 72px; }
+.hero-inner { display: flex; flex-direction: column; justify-content: space-between; min-height: calc(100svh - 4rem); padding-top: 96px; padding-bottom: 72px; }
+.chapter.hero { min-height: calc(100svh - 4rem); }
+@media (max-width: 699px) { .hero-inner, .chapter.hero { min-height: calc(100svh - 3.5rem); } }
 .hero-kicker { margin: 0; }
 .hero-low { display: grid; gap: 28px; align-items: end; }
 @media (min-width: 1100px) {
-  .hero-low { max-width: min(50vw, 52rem); gap: 26px; }
+  .hero-low { max-width: min(57vw, 52rem); gap: 26px; }
   .hero-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: 28px; align-items: start; }
   .hero-side .title-block { margin-top: 0; grid-column: 2; grid-row: 1 / span 2; }
   .hero-side .hero-line, .hero-side .hero-links { grid-column: 1; }
@@ -543,7 +545,7 @@ dialog.qv::backdrop { background: rgba(10, 10, 12, .55); }
 .hero-drawing .hd-dim { opacity: 0; animation: hd-fade .4s ease .25s forwards; }
 @keyframes hd-draw { to { stroke-dashoffset: 0; } }
 @keyframes hd-fade { to { opacity: 1; } }
-.home.has-stage .hero-drawing { opacity: 0; transform: translateY(-14px) scale(.98); }
+.home:not(.no-webgl) .hero-drawing { opacity: 0; transform: translateY(-14px) scale(.98); }
 .home.no-webgl .hero-drawing { opacity: 1; transform: none; }
 @media (max-width: 1099px) { .hero-drawing { left: 6%; width: 88%; top: 130px; } }
 @media (max-width: 699px) { .hero-drawing { left: 4%; width: 92%; top: 22%; } }
@@ -889,10 +891,20 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 .hall-index .hall-kind { grid-column: 2; font-size: .62rem; letter-spacing: .02em; color: var(--muted); }
 .hall-index a:hover, .hall-index a:focus-visible { color: var(--accent); padding-left: 6px; }
 .hall-index a:hover .mono, .hall-index a:focus-visible .mono { color: var(--accent); }
-@media (min-width: 1100px) and (min-height: 700px) {
+@media (min-width: 1100px) and (min-height: 600px) {
   .hero .hall-index { display: block; position: absolute; right: 150px; bottom: 64px; width: 15rem; z-index: 2; backdrop-filter: blur(6px); background: color-mix(in srgb, var(--home-bgc, #0b0e12) 55%, transparent); padding: 10px 14px 12px; }
   .hero .hall-index::before { content: "In this hall"; display: block; font-family: var(--font-mono); font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
   .hero .scroll-cue { right: 150px; bottom: 26px; }
+}
+@media (min-width: 1100px) and (max-height: 760px) {
+  .hero .hall-index { bottom: 52px; padding: 8px 12px 10px; }
+  .hero .hall-index a { padding: 3px 0; font-size: .84rem; }
+  .hero .scroll-cue { bottom: 18px; }
+  .hero-inner { padding-top: 40px; padding-bottom: 40px; }
+  .hero-name { font-size: clamp(3.2rem, 1rem + 6vw, 8.2rem); }
+  .hero-side { row-gap: 0; }
+  .hero-line { max-width: 46ch; font-size: .98rem; }
+  .hero-links { margin-top: 16px; }
 }
 /* a soft scrim under the title sheet's text, so the hall behind it never fights the name */
 .has-stage .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
@@ -983,3 +995,39 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 .tl-title { font-weight: 560; }
 .tl-text { color: var(--ink-2); font-size: .92rem; }
 .tl-pdf { font-size: .7rem; margin-left: 4px; }
+
+/* ---------------- V5: recruiter evidence centre ---------------- */
+.rec-jump { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--font-mono); font-size: .75rem; }
+.rec-jump a { color: var(--ink-2); }
+.evc-key { list-style: none; margin: 16px 0 0; padding: 12px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 6px 24px; border: 1px solid var(--line); font-size: .84rem; color: var(--ink-2); }
+.evc-key li { display: grid; grid-template-columns: 7.8rem minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.evc-list { display: grid; gap: 0; margin-top: 28px; }
+.evc-project { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 8px 32px; padding: 22px 0; border-top: 1px solid var(--line-strong); }
+.evc-project > header { grid-row: span 3; }
+.evc-project h3 { font-size: 1.12rem; font-weight: 580; margin-top: 4px; }
+.evc-project h3 a { text-decoration: none; color: var(--ink); }
+.evc-project h3 a:hover { color: var(--accent); }
+.evc-role { margin: 8px 0 0; font-size: .88rem; color: var(--ink-2); }
+.evc-role .mono, .evc-lim .mono, .evc-docs .mono { display: block; font-size: .62rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
+.evc-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.evc-table th, .evc-table td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); }
+.evc-table thead th { font-family: var(--font-mono); font-size: .62rem; font-weight: 400; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.evc-table tbody th { font-weight: 500; }
+.evc-table small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; margin-top: 1px; }
+.evc-val { font-family: var(--font-mono); white-space: nowrap; }
+.evc-val span { color: var(--muted); }
+.evc-none { margin: 0; color: var(--muted); font-size: .9rem; }
+.evc-lim, .evc-docs { margin: 4px 0 0; font-size: .84rem; color: var(--ink-2); }
+.evc-lim ul { margin: 0; padding-left: 1.1em; }
+.evc-creds { margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
+.evc-creds h3 { font-size: 1.12rem; font-weight: 580; margin: 0 0 10px; }
+@media (max-width: 799px) {
+  .evc-project { grid-template-columns: minmax(0, 1fr); }
+  .evc-project > header { grid-row: auto; }
+  .evc-table { font-size: .84rem; }
+  .evc-val { white-space: normal; }
+}
+@media print {
+  .rec-jump { display: none; }
+  .evc-project { break-inside: avoid; }
+}

@@ -6,7 +6,7 @@
  *
  * Run against a local build or dev server after any change to the home exhibits:
  *   node scripts/capture-posters.mjs http://localhost:3100/
- * Needs Playwright (global install is fine: NODE_PATH=$(npm root -g)) and sharp.
+ * Needs Playwright (global install is fine: NODE_PATH=$(npm root -g)) and sharp. SwiftShader is slow, so the waits are long.
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -29,7 +29,8 @@ for (const s of sizes) {
   for (const id of ids) {
     if (id === 'index') continue;
     await page.evaluate((id) => { const e = document.getElementById(`ch-${id}`); window.scrollTo(0, e.offsetTop + e.offsetHeight / 2 - innerHeight / 2); }, id);
-    await page.waitForTimeout(3500);
+    // the title sheet draws the hall in over a few seconds of wall-clock time
+    await page.waitForTimeout(id === 'intro' ? 9000 : 6500);
     const buf = await page.screenshot({ type: 'png' });
     await sharp(buf).webp({ quality: 74 }).toFile(`${out}${id}-${s.key}.webp`);
     console.log('poster', id, s.key);
