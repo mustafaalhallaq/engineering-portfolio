@@ -34,6 +34,14 @@ export default function KhutwaMap({ compact = false }: { compact?: boolean }) {
         </defs>
         <rect width="100" height="100" fill="url(#kgrid)" />
         <rect className="k-border" x="2" y="2" width="96" height="96" />
+        {/* V5, Khutwa page only (the home page shows the compact sheet unchanged): an inner frame and zone ticks */}
+        {!compact && <rect className="k-border" x="4" y="4" width="92" height="92" style={{ strokeWidth: 0.15 }} />}
+        {!compact && <g className="k-border" style={{ strokeWidth: 0.15 }}>
+          {[1, 2, 3].map((i) => {
+            const t = 2 + (96 * i) / 4;
+            return <g key={i}><line x1={t} y1="2" x2={t} y2="4" /><line x1={t} y1="96" x2={t} y2="98" /><line x1="2" y1={t} x2="4" y2={t} /><line x1="96" y1={t} x2="98" y2={t} /></g>;
+          })}
+        </g>}
         {/* construction: the two axes the audiences sit on */}
         <g className="k-con"><line x1="50" y1="6" x2="50" y2="94" /><line x1="6" y1="50" x2="94" y2="50" /><circle cx="50" cy="50" r="17" /></g>
         {NODES.map((n) => (
@@ -42,6 +50,8 @@ export default function KhutwaMap({ compact = false }: { compact?: boolean }) {
             <path className="k-flow" d={route(n)} />
           </g>
         ))}
+        {/* connection dots where each route enters the core */}
+        {!compact && NODES.map((n) => <circle key={`j-${n.id}`} cx={n.x < 50 ? 38 : 62} cy={n.y < 50 ? 46 : 54} r="0.65" fill="currentColor" opacity={node && node !== n.id ? 0.2 : 0.8} />)}
         <g className="k-core">
           <rect x="38" y="43" width="24" height="14" fill="url(#khatch)" />
           <rect x="38" y="43" width="24" height="14" className="k-core-box" />
