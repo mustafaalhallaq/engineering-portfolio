@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import data from '@/content/timeline.json';
 
-type Item = { id: string; lane: string; title: string; when: string; from: string; to: string; state: 'done' | 'ongoing' | 'expected'; text: string; href?: string; certificate?: string; basis?: string };
+type Item = { id: string; lane: string; title: string; when: string; from: string; to: string; state: 'done' | 'ongoing' | 'expected'; text: string; href?: string; certificate?: string; certificateLabel?: string; basis?: string };
 const T = data as { axis: { from: string; to: string }; lanes: Record<string, string>; items: Item[] };
 const STATE = { done: 'Completed', ongoing: 'Ongoing', expected: 'Expected' };
 const m = (s: string) => { const [y, mo] = s.split('-').map(Number); return y * 12 + (mo - 1); };
@@ -62,7 +62,7 @@ export default function CareerTimeline({ compact = false }: { compact?: boolean 
             <span className="mono tl-when">{it.when}</span>
             <span className="tl-state mono">{STATE[it.state]}</span>
             <span className="tl-title">{link(it) ? <Link href={link(it)!}>{it.title}</Link> : it.title}</span>
-            <span className="tl-text">{it.text}{it.certificate && <> <Link href={`/certificates/#${it.certificate}`} className="mono tl-pdf">Original PDF</Link></>}</span>
+            <span className="tl-text">{it.text}{it.certificate && <> <Link href={`/certificates/#${it.certificate}`} className="mono tl-pdf">{it.certificateLabel ?? 'Original PDF'}</Link></>}</span>
           </li>
         ))}
       </ol>

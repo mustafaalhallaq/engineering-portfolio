@@ -70,7 +70,7 @@ export default function EvidenceCentre() {
               <tr key={c.id}>
                 <th scope="row">{c.title}<small>{c.issuer}</small></th>
                 <td>{c.issuedText || <span className="text-muted">Not stated</span>}</td>
-                <td>{c.document ? <Link href={`/certificates/#${c.id}`}>Original PDF</Link> : <span className="text-muted">Listed on the CV; document not on this site yet</span>}</td>
+                <td>{c.document ? <Link href={`/certificates/#${c.id}`}>{c.document.redacted ? 'Redacted PDF' : 'Original PDF'}</Link> : <span className="text-muted">Listed on the CV; document not on this site yet</span>}</td>
               </tr>
             ))}
           </tbody>

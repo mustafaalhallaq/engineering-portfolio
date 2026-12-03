@@ -18,9 +18,9 @@ export default function Certificates() {
     <>
       <section className="cred-head border-b border-line">
         <div className="wrap py-14 sm:py-20">
-          <p className="mono m-0 text-muted">Credential archive · {documented.length} original documents · {credentials.length} entries</p>
+          <p className="mono m-0 text-muted">Credential archive · {documented.length} documents · {credentials.length} entries</p>
           <h1 className="display mt-4 max-w-[16ch] text-[clamp(2.6rem,1.6rem+4vw,5rem)]">Certificates and achievements</h1>
-          <p className="mt-5 max-w-[60ch] text-ink-2">Each certificate below is the issuer&apos;s original PDF, unchanged. Dates are the ones printed on the document. Where a certificate supports a skill, the project where I used that skill is linked beside it.</p>
+          <p className="mt-5 max-w-[60ch] text-ink-2">Each certificate below is the issuer&apos;s original PDF, unchanged. The two exchange documents from Montanuniversität Leoben are redacted copies: my home address and other personal details are blacked out, and nothing else is changed. Dates are the ones printed on the document. Where a certificate supports a skill, the project where I used that skill is linked beside it.</p>
           <div className="mt-6 flex flex-wrap gap-3"><Link className="btn btn-ghost" href="/recruiter/">Recruiter view</Link><a className="btn btn-ghost" href={withBase(site.cv)} download>Download CV</a></div>
         </div>
       </section>

@@ -42,8 +42,24 @@ function frameFor(id: string, W: number, H: number): Rect {
       return { top: Math.max(header + 20, kickB + 6), right: 8, bottom: Math.max(H * 0.3, H - nameT + 10), left: 8 };
     }
     if (W >= 1100) {
-      const lowR = low ? low.getBoundingClientRect().right + 24 : W * 0.5;
-      return { top: header + 24, right: 150, bottom: 64, left: Math.min(W * 0.6, Math.max(W * 0.5, lowR)) };
+      // the right edge of what is actually drawn on the left (name, lead, buttons, title block),
+      // not of the column that holds them, so the wing can use all the empty sheet beside them
+      let lowR = W * 0.5;
+      if (low) {
+        lowR = 0;
+        const rg = document.createRange();
+        low.querySelectorAll('.hero-name > span, .hero-line, a, .title-block').forEach((el) => {
+          if (el.closest('.hall-index')) return;
+          // text is measured by its glyphs, boxes by their border
+          if (el.matches('a, .title-block')) { const b = el.getBoundingClientRect(); if (b.width > 0) lowR = Math.max(lowR, b.right); return; }
+          rg.selectNodeContents(el); const b = rg.getBoundingClientRect(); if (b.width > 0) lowR = Math.max(lowR, b.right);
+        });
+        lowR = (lowR || low.getBoundingClientRect().right) + 40;
+      }
+      // the hall's key runs along the lower edge on the right: the exhibits stand above it
+      const key = sec.querySelector('.hall-index') as HTMLElement | null;
+      const keyT = key && key.offsetParent ? key.getBoundingClientRect().top + window.scrollY - sec.offsetTop : H - 64;
+      return { top: header + 24, right: 150, bottom: Math.max(64, H - keyT + 20), left: Math.min(W * 0.6, Math.max(W * 0.46, lowR)) };
     }
     return { top: header + 36, right: 32, bottom: Math.min(H * 0.6, lowH + 48), left: 32 };
   }

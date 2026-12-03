@@ -11,7 +11,7 @@ Static Next.js 15 site (React 19, TypeScript, Tailwind 4, three.js 0.170), expor
 ## Content rules
 - All visible text comes from `content/*.json` and `content/projects/*.json`. `content/credentials.json` is the single source for certificates, awards and programmes; `profile.awards` is derived from it.
 - Every quoted figure carries an `evidence` basis (measured, calculated, simulated, reported, design target, from CAD). Never upgrade a basis, never invent a value, never add velocity or pressure fields that were not solved.
-- Certificates: only unchanged original PDFs, listed in credentials.json with their SHA-256. `check-content` and `check-public` reject any other PDF. No generated or recreated certificates.
+- Certificates: only unchanged original PDFs, listed in credentials.json with their SHA-256. The one exception is a redacted copy the owner has approved (true redaction, image only, no text layer), marked with `document.redacted` saying what was removed. `check-content` and `check-public` reject any other PDF. No generated or recreated certificates.
 - Natural British English. No em dashes in visible text. No marketing superlatives.
 
 ## Never publish

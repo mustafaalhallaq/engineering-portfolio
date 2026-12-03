@@ -17,7 +17,7 @@ export default function StructuredData() {
         address: { '@type': 'PostalAddress', addressLocality: 'Amman', addressCountry: 'JO' },
         alumniOf: profile.education.map((e) => ({ '@type': 'CollegeOrUniversity', name: e.institution })),
         knowsAbout: ['Aerodynamics', 'Computational fluid dynamics', 'Finite element analysis', 'Mechanical design', 'Robotics', 'Additive manufacturing', 'Building services engineering'],
-        hasCredential: documented.map((c) => ({
+        hasCredential: documented.filter((c) => c.kind === 'certificate').map((c) => ({
           '@type': 'EducationalOccupationalCredential', name: c.title, credentialCategory: c.documentTitle ?? 'certificate',
           recognizedBy: { '@type': 'Organization', name: c.issuer }, dateCreated: c.issued, url: `${base}${c.document!.pdf}`,
         })),

@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 export interface Plinth {
   group: THREE.Group;
-  setColours: (paper: THREE.Color, ink: THREE.Color, accent: THREE.Color, lit: number) => void;
+  setColours: (paper: THREE.Color, ink: THREE.Color, accent: THREE.Color, lit: number, haze?: number) => void;
   setHighlight: (k: number) => void;
 }
 
@@ -73,7 +73,7 @@ export function plinth(cx: number, cz: number, top: number, floor: number, w: nu
   const tmp = new THREE.Color();
   return {
     group,
-    setColours: (paper, ink, accent, lit) => {
+    setColours: (paper, ink, accent, lit, haze = 0) => {
       const dark = paper.getHSL({ h: 0, s: 0, l: 0 }).l < 0.4;
       // gallery plinths are painted a warm bone; on a dark sheet they read as lit stone
       // dark stone plinths on a dark sheet, pale card on a light one; the edges carry the drawing
@@ -83,6 +83,13 @@ export function plinth(cx: number, cz: number, top: number, floor: number, w: nu
       const txt = dark ? paper : ink;
       cardMat.color.copy(txt).lerp(tmp.copy(accent), hi);
       bandMat.color.copy(accent); bandMat.opacity = hi; band.visible = hi > 0.01;
+      // further down the hall the plinth recedes with its exhibit (a highlight brings it back)
+      const hz = haze * (1 - hi);
+      if (hz > 0) {
+        tmp.copy(paper).convertSRGBToLinear();
+        body.color.lerp(tmp, hz); capMat.color.lerp(tmp, hz);
+        edgeMat.opacity *= 1 - hz * 0.8; cardMat.opacity = 1 - hz * 0.85;
+      } else cardMat.opacity = 1;
     },
     setHighlight: (k) => { hi = k; },
   };

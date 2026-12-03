@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { withBase } from '@/lib/media';
 
-export interface ViewerDoc { title: string; issuer: string; pdf: string; pages: number }
+export interface ViewerDoc { title: string; issuer: string; pdf: string; pages: number; redacted?: boolean }
 
 type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage>; destroy: () => Promise<void> };
 type PdfPage = { getViewport: (o: { scale: number }) => { width: number; height: number }; render: (o: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void>; cancel: () => void } };
@@ -24,6 +24,7 @@ function pdfjs() {
 
 export default function PdfViewer({ doc, onClose }: { doc: ViewerDoc | null; onClose: () => void }) {
   const dlg = useRef<HTMLDialogElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [pdf, setPdf] = useState<PdfDoc | null>(null);
@@ -90,15 +91,16 @@ export default function PdfViewer({ doc, onClose }: { doc: ViewerDoc | null; onC
     else if (e.key === '-') { step(0.8); e.preventDefault(); }
     else if (e.key === '0') { setZoom(0); e.preventDefault(); }
   };
-  const full = () => { const d = dlg.current as (HTMLDialogElement & { webkitRequestFullscreen?: () => void }) | null; if (!d) return; if (document.fullscreenElement) document.exitFullscreen(); else (d.requestFullscreen?.() ?? d.webkitRequestFullscreen?.()); };
+  // Chromium refuses full screen on a <dialog> itself ("Dialog elements are invalid"), so the frame inside it goes full screen
+  const full = () => { const d = frame.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (!d) return; if (document.fullscreenElement) document.exitFullscreen(); else (d.requestFullscreen?.() ?? d.webkitRequestFullscreen?.()); };
   const href = doc ? withBase(doc.pdf) : '#';
 
   return (
     <dialog ref={dlg} className="pdfv" aria-labelledby="pdfv-title" onClose={onClose} onKeyDown={onKey} onClick={(e) => { if (e.target === dlg.current) onClose(); }}>
       {doc && (
-        <div className="pdfv-frame">
+        <div ref={frame} className="pdfv-frame">
           <header className="pdfv-bar">
-            <div className="pdfv-name"><h2 id="pdfv-title">{doc.title}</h2><p className="mono">{doc.issuer} · original PDF</p></div>
+            <div className="pdfv-name"><h2 id="pdfv-title">{doc.title}</h2><p className="mono">{doc.issuer} · {doc.redacted ? 'redacted copy' : 'original PDF'}</p></div>
             <div className="pdfv-tools" role="toolbar" aria-label="Document controls">
               {pages > 1 && <>
                 <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} aria-label="Previous page">‹</button>

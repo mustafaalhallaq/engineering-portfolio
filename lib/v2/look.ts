@@ -99,6 +99,8 @@ export interface ExhibitUniforms {
   uSecOn: THREE.IUniform<number>;
   /** 1 darkens the surface near the floor height (contact shading); 0 for the floor itself. */
   uGroundAo: THREE.IUniform<number>;
+  /** 0 to 1: fades the part into the sheet colour, for exhibits further down the hall. */
+  uHaze: THREE.IUniform<number>;
 }
 
 export type ExhibitMaterial = THREE.MeshPhysicalMaterial & { uniforms: ExhibitUniforms; finish: Finish };
@@ -143,6 +145,7 @@ uniform vec3 uCutColour;
 uniform float uSection;
 uniform float uSecOn;
 uniform float uGroundAo;
+uniform float uHaze;
 uniform vec3 uSecN;
 uniform float uSecD;
 varying float vS;
@@ -229,6 +232,7 @@ export function exhibitMaterial(o: {
     uDrawLocal: { value: 0 },
     uSecOn: { value: 1 },
     uGroundAo: { value: 1 },
+    uHaze: { value: 0 },
     uGrain: { value: o.grain ?? (finish === 'concrete' || finish === 'regolith' ? 0.18 : finish === 'pla' || finish === 'tpu' ? 0.05 : 0.025) },
   };
   m.onBeforeCompile = (shader) => {
@@ -330,6 +334,8 @@ export function exhibitMaterial(o: {
           vec3 face = mix(uBase * 0.82, uCutColour, 0.18);
           col = mix(face, uInk, sh * 0.7);
         }
+        // distance haze: exhibits further down the hall recede into the sheet
+        col = mix(col, uPaper, uHaze);
         gl_FragColor = vec4(col, diffuseColor.a);`);
   };
   m.customProgramCacheKey = () => 'exhibit-' + finish;

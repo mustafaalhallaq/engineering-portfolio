@@ -16,7 +16,9 @@ export interface Venture {
   name: string; title: string; period: string; oneLine: string; body: string;
   role: string[]; competition: string; confidential: string; url?: string;
 }
-export interface CredentialDocument { pdf: string; preview: string; width: number; height: number; pages: number; bytes: number; sha256: string; source: string; privacy: string; approved: boolean }
+export interface CredentialDocument { pdf: string; preview: string; width: number; height: number; pages: number; bytes: number; sha256: string; source: string; privacy: string; approved: boolean;
+  /** set on a redacted copy: what was removed, shown beside the document */
+  redacted?: string }
 export interface Credential {
   id: string; kind: 'certificate' | 'award' | 'programme'; title: string; documentTitle?: string;
   issuer: string; issuerShort: string; issued: string; issuedText: string; category: string;

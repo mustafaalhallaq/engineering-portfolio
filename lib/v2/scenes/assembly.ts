@@ -45,6 +45,10 @@ interface Exhibit {
   dir: THREE.Vector3;
   update: (t: number, focus: number) => void;
   points: THREE.Vector3[];
+  /** points the camera keeps in frame: the exhibit and the top of its plinth */
+  framePts: THREE.Vector3[];
+  /** how far the exhibit has receded into the sheet, 0 to 1 (shared with its light pools) */
+  hz: { v: number };
   centre: THREE.Vector3;
   shadow: THREE.Mesh;
   catcher: THREE.Mesh;
@@ -109,7 +113,9 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
     const catcher = shadowCatcher(radius * 8, 0.4); catcher.position.set(centre.x, gy - 0.002, centre.z); scene.add(catcher);
     const pool = lightPool(radius * 2.2, base.paper, 0.3); pool.position.set(centre.x, gy - 0.003, centre.z); scene.add(pool);
-    { const u = (pool.material as THREE.ShaderMaterial).uniforms.uStrength; stage.onFrame(() => { u.value = 0.3 * (stage.quality === 'high' || stage.quality === 'ultra' ? 0.3 : 1); }); }
+    // light pools fade with the exhibit when it recedes into the hall
+    const hz = { v: 0 };
+    { const u = (pool.material as THREE.ShaderMaterial).uniforms.uStrength; stage.onFrame(() => { u.value = 0.3 * (stage.quality === 'high' || stage.quality === 'ultra' ? 0.3 : 1) * (1 - hz.v * 0.85); }); }
     const sting = id === 'aero';
     const fw = sting ? 1.0 : Math.max(0.8, Math.min(1.9, (box.max.x - box.min.x) * 0.92)), fd = sting ? 0.62 : Math.max(0.8, Math.min(1.7, (box.max.z - box.min.z) * 0.92));
     const [num, name] = PLACARD[id] ?? ['', id];
@@ -119,11 +125,16 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       ? suspension([new THREE.Vector3(box.min.x + (box.max.x - box.min.x) * 0.3, box.max.y - 0.02, box.min.z + (box.max.z - box.min.z) * 0.25), new THREE.Vector3(box.min.x + (box.max.x - box.min.x) * 0.3, box.max.y - 0.02, box.max.z - (box.max.z - box.min.z) * 0.25), new THREE.Vector3(box.max.x - (box.max.x - box.min.x) * 0.25, box.max.y - 0.02, centre.z)].map(toLocal), 6)
       : plinth(centre.x, centre.z, box.min.y - 0.004, FLOOR, fw, fd, num, name);
     (sting ? asm.root : scene).add(pl.group);
-    if (!sting) { const floorPool = lightPool(Math.max(fw, fd) * 1.5, base.paper, 0.5); floorPool.position.set(centre.x, FLOOR + 0.001, centre.z); pl.group.add(floorPool); }
+    // framing keeps the top of the plinth and its placard in view, so an exhibit never stands on a
+    // cut-off block. Measured before the floor's light pool joins the group, and in proportion to the
+    // exhibit, so a small model is not framed as if it were its whole plinth.
+    const drop = Math.min(0.32, (box.max.y - box.min.y) * 0.3);
+    const framePts = sting ? pts : pts.concat(samplePoints(pl.group, 40).filter((q) => q.y > box.min.y - drop));
+    if (!sting) { const floorPool = lightPool(Math.max(fw, fd) * 1.5, base.paper, 0.5); floorPool.position.set(centre.x, FLOOR + 0.001, centre.z); pl.group.add(floorPool); const u = (floorPool.material as THREE.ShaderMaterial).uniforms.uStrength; stage.onFrame(() => { u.value = 0.5 * (1 - hz.v * 0.85); }); }
     // parts too small to read from the next plinth (screws, pins, LEDs) are left out of the hall view
     const ws = asm.root.getWorldScale(new THREE.Vector3()).x;
     const small = asm.parts.filter((pt) => { pt.mesh.geometry.computeBoundingSphere(); return (pt.mesh.geometry.boundingSphere?.radius ?? 1) * ws < radius * 0.05; });
-    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, centre, shadow, catcher, pool, radius, dims, baseRot, plinth: pl, small });
+    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, framePts, centre, shadow, catcher, pool, radius, dims, baseRot, plinth: pl, small, hz });
   };
 
   // 1 wing: the hero and the aerospace chapter share it. It is the surface of the structural
@@ -146,8 +157,8 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   add('aero', 1, wingAsm, [-0.32, 0.36, 1], -0.35, (t, f) => {
     air.setOpacity(f <= 1 ? 0.08 + 0.92 * THREE.MathUtils.smoothstep(f, 0.3, 0.95) : Math.max(0, 1 - (f - 1) * 1.4)); air.setTime(stage.reduced ? 0 : t);
     // in the hall the wing turns its planform to the aisle; it swings round as the camera walks in
-    const hallRot = (window as unknown as { __wr?: number }).__wr ?? -0.9;
-    const kw = THREE.MathUtils.smoothstep(f, 0.15, 0.95), tilt = (window as unknown as { __wt?: number }).__wt ?? 0.6;
+    const hallRot = -0.9;
+    const kw = THREE.MathUtils.smoothstep(f, 0.15, 0.95), tilt = 0.6;
     wingAsm.root.rotation.y = THREE.MathUtils.lerp(hallRot, -0.35, kw) + Math.sin(t * 0.25) * 0.05;
     // hung nose-down and banked a little, so the planform faces the visitor walking in
     wingAsm.root.rotation.z = -tilt * (1 - kw); wingAsm.root.rotation.x = 0.12 * (1 - kw);
@@ -283,24 +294,30 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
         return { pos: last.pos.clone().addScaledVector(ROW, SPACING * 0.9).add(new THREE.Vector3(0, 1.2, 1.5)), look: last.look.clone().addScaledVector(ROW, SPACING * 0.9), shift: sh };
       }
       if (c.id === 'intro') {
-        // The establishing shot: a long raking view down the hall, the wing nearest and the
-        // other five receding along the datum line, so the whole body of work is on screen.
+        // The establishing shot: the wing hung in the free part of the sheet, the rest of the hall
+        // receding behind it into the sheet's colour, so the first exhibit has the frame to itself.
         stage.setShift(sh.x, sh.y);
-        const dbg = (window as unknown as { __hall?: number[] }).__hall;
-        const portrait = W < H;
-        // [x, height, z, look z, look height]: standing at the head of the aisle, looking down it
-        const P = dbg ?? (portrait ? [0.4, 1.0, 7.5, -12, 1.2] : [0.3, 1.2, 5.5, -12, 0.9]);
-        const pos = new THREE.Vector3(P[0], P[1], P[2]);
-        const look = new THREE.Vector3(P[0] * 0.3, P[4], P[3]);
-        return { pos, look, shift: sh };
+        const wing = exhibits.find((x) => x.id === 'aero')!;
+        // [dx, dy, dz, size]: direction from the wing to the camera, and how much room it keeps
+        const P = (W < H ? [0.05, 0.14, 1, 1.08] : [0.06, 0.1, 1, 1.05]);
+        const dir = new THREE.Vector3(P[0], P[1], P[2]).normalize();
+        // fit the wing as it hangs on the title sheet (turned and banked), not in its rest pose
+        wing.update(0, 0);
+        // the wing's own surfaces only: the hanger wires run up out of the frame by design
+        const hung = wing.asm.parts.flatMap((pt) => samplePoints(pt.mesh, 90));
+        wing.update(0, 1);
+        // aimed at the middle of the hung wing, so it sits centred in its window
+        const mid = new THREE.Box3().setFromPoints(hung).getCenter(new THREE.Vector3());
+        const dist = fitPoints(camera, W, H, hung, mid, dir, f, W < 700 ? 10 : 28, P[3]);
+        return { pos: mid.clone().addScaledVector(dir, dist), look: mid, shift: sh };
       }
       const e = exhibits.find((x) => x.at === i)!;
       const dir = e.dir;
-      const world = e.points; // sampled in world space at rest
       const centre = e.centre;
       stage.setShift(sh.x, sh.y);
       // the opening shot is framed tighter so the wing fills its side of the screen
-      const d = fitPoints(camera, W, H, world, centre, dir, f, W < 700 ? 6 : 14, 1.04);
+      // a margin of free sheet around every exhibit, wider on large screens
+      const d = fitPoints(camera, W, H, e.framePts, centre, dir, f, W < 700 ? 12 : 34, 1.05);
       return { pos: centre.clone().addScaledVector(dir, d), look: centre, shift: sh };
     });
     // hang each plate behind and to the side of its object, turned to face its station
@@ -488,8 +505,13 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       const hn = stage.reduced ? ht : hk + (ht - hk) * Math.min(1, dt * 8); hoverK.set(e.id, hn);
       if (Math.abs(ht - hn) > 1e-3) stage.invalidate();
       e.plinth.setHighlight(hn);
-      e.plinth.setColours(paper, ink, accent, e.id === 'aero' ? 1 - sm(shown, 0.25, 0.85) : focus0(d));
+      // further down the hall an exhibit recedes into the sheet, so the one in focus has the frame to itself
+      const dh = e.id === 'aero' && shown < 1 ? 0 : Math.abs(d);
+      const haze = Math.max(e.id === 'aero' ? 0 : hall * Math.min(0.9, 0.78 + 0.03 * (e.at - 2)), sm(dh, 0.35, 1.0) * 0.6);
+      e.plinth.setColours(paper, ink, accent, e.id === 'aero' ? 1 - sm(shown, 0.25, 0.85) : focus0(d), haze);
       e.asm.setInk(paper, ink, accent);
+      e.asm.parts.forEach((pt) => { pt.material.uniforms.uHaze.value = haze; if (haze > 0) pt.edgeMaterial.color.lerp(paper, Math.min(1, haze * 1.15)); });
+      e.hz.v = haze;
       e.update(stage.reduced ? 0 : t, shown);
       e.asm.setExplode(explode);
       // the exhibit being left is lowered into its plinth by a falling section line before the
@@ -508,7 +530,7 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       e.root.position.y = hallPos(e.at).y + lift;
       e.root.rotation.y = -d * 0.5 + stage.pointer.x * 0.04;
       const so = e.shadow.material as THREE.MeshBasicMaterial;
-      so.color.copy(ink); so.opacity = 0.2;
+      so.color.copy(ink); so.opacity = 0.2 * (1 - e.hz.v * 0.7);
       (e.catcher.material as THREE.ShadowMaterial).opacity = shadowO;
       const pm = e.pool.material as THREE.ShaderMaterial;
       (pm.uniforms.uCol.value as THREE.Color).copy(paper).offsetHSL(0, -0.02, paper.getHSL({ h: 0, s: 0, l: 0 }).l < 0.5 ? 0.07 : 0.04);
