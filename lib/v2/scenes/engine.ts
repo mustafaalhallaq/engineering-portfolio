@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { createEnv, wireSelection, SceneController, Plot } from '../env';
 import { buildEngine } from '../models';
 import { flowLines, flowMaterial } from '../flow';
+import { printLayers } from '../detail';
 import type { ViewMode } from '../ink';
 import { setSection } from '../look';
 
@@ -26,9 +27,11 @@ export async function mount(host: HTMLElement): Promise<SceneController> {
     minDistance: 1.0, maxDistance: 8,
   });
   const { stage, palette } = env;
-  const eng = buildEngine(palette);
+  const eng = buildEngine(palette, { detail: true });
   stage.scene.add(eng.asm.root);
   eng.asm.setMode('solid');
+  // printed PLA frame and head show their layers (pitch exaggerated)
+  printLayers(eng.asm, ['frame', 'head'], 0.007);
   const sel = wireSelection(env, eng.asm);
 
   const mm = 0.01;

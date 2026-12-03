@@ -464,7 +464,7 @@ export interface EngineModel {
 }
 
 /** Scene units: 1 = 100 mm. Vertical cylinder above the crank, as in the September design. */
-export function buildEngine(palette: Palette): EngineModel {
+export function buildEngine(palette: Palette, opts: { detail?: boolean } = {}): EngineModel {
   const asm = new Assembly(palette);
   const mm = 0.01;
   const r = 15, l = 66.67, bore = 50.33, piston = 50;
@@ -483,6 +483,15 @@ export function buildEngine(palette: Palette): EngineModel {
     roundedBox(70, 11, 70, 3).translate(0, deck + 6.5, 0),
     roundedBox(64, 1.2, 64, 1).translate(0, deck + 0.6, 0),
     ...[[-26, -26], [26, -26], [-26, 26], [26, 26]].flatMap(([x, z]) => [washer(x, z, deck + 12.4), hex(x, z, deck + 14.2)]),
+    // valve guides on the head top, and two pillow blocks carrying the camshaft (illustrative)
+    ...[-12, 12].map((z) => lathe([[2.1, deck + 12], [3.4, deck + 12], [3.4, deck + 15.4], [2.9, deck + 16], [2.1, deck + 16]], 18).translate(0, 0, z)),
+    ...[-24, 24].flatMap((z) => [
+      roundedBox(18, 10, 7, 1.5).translate(0, deck + 17, z),
+      ringY(4.2, 8.5, 7, 28).rotateX(Math.PI / 2).translate(0, deck + 22, z),
+      ...[-6.5, 6.5].map((x) => new THREE.CylinderGeometry(1.6, 1.6, 1.6, 6).translate(x, deck + 22.8, z)),
+    ]),
+    // port bosses where the inlet and exhaust pipes leave the head
+    ...[-1, 1].map((sd) => new THREE.CylinderGeometry(6.5, 6.5, 3, 20).rotateX(Math.PI / 2).translate(0, deck + 6, sd * 36.5)),
   ]);
   headG.scale(mm, mm, mm);
   const head = headG;
@@ -512,14 +521,17 @@ export function buildEngine(palette: Palette): EngineModel {
   ]);
   crankGeo.scale(mm, mm, mm);
   const crankPart = asm.add('crank', 'Crank, 15 mm radius', crankGeo, { at: V(0, 0, -6 * mm), base: steel, explode: V(-0.2, -0.35, -0.5) });
-  // Spoked flywheel
-  const flyRim = lathe([[38, -4], [45, -4], [45, -9], [50, -9], [50, 9], [45, 9], [45, 4], [38, 4]], 56);
+  // Spoked rim flywheel, 58.33 mm diameter (report); rim section, hub, key and set screw illustrative
+  const RF = 58.33 / 2;
+  const flyRim = lathe([[RF - 5, -3.2], [RF - 0.8, -4], [RF, -3.2], [RF, 3.2], [RF - 0.8, 4], [RF - 5, 3.2]], 64);
   flyRim.rotateX(Math.PI / 2);
-  const hub = lathe([[5, -7], [11, -7], [11, 7], [5, 7]], 28); hub.rotateX(Math.PI / 2);
-  const spokes = Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * Math.PI * 2; return new THREE.BoxGeometry(5, 29, 5).translate(0, 24.5, 0).rotateZ(a); });
-  const fly = mergeGeometries([flyRim, hub, ...spokes]);
+  const hub = lathe([[4, -6], [8.5, -6], [9.5, -5], [9.5, 5], [8.5, 6], [4, 6]], 32); hub.rotateX(Math.PI / 2);
+  const spokes = Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * Math.PI * 2; return roundedBox(4.2, RF - 13.5, 3.2, 1).translate(0, 9 + (RF - 13.5) / 2, 0).rotateZ(a); });
+  const flyKey = new THREE.BoxGeometry(2, 1.6, 12).translate(0, 4.4, 0);
+  const setScrew = new THREE.CylinderGeometry(1.4, 1.4, 3, 6).translate(0, 10.2, 0).rotateZ(Math.PI / 5);
+  const fly = mergeGeometries([flyRim, hub, ...spokes, flyKey, setScrew]);
   fly.scale(mm, mm, mm);
-  const flyPart = asm.add('flywheel', 'Flywheel', fly, { at: V(0, 0, -22 * mm), base: '#d9d4c8', explode: V(0, 0, -0.9) });
+  const flyPart = asm.add('flywheel', 'Flywheel, 58.33 mm rim', fly, { at: V(0, 0, -22 * mm), base: '#d9d4c8', explode: V(0, 0, -0.9) });
   const shaftGeo = new THREE.CylinderGeometry(4 * mm, 4 * mm, 82 * mm, 16).rotateX(Math.PI / 2).translate(0, 0, -4 * mm);
   asm.add('shaft', 'Crankshaft', shaftGeo, { base: steel, explode: V(0, -0.6, -0.2) });
   // Frame: base plate and two bearing pedestals carrying the crankshaft (illustrative)
@@ -528,16 +540,26 @@ export function buildEngine(palette: Palette): EngineModel {
     lathe([[4.2, z - 4], [9, z - 4], [9, z + 4], [4.2, z + 4]], 24).rotateX(Math.PI / 2),
   ]);
   const frame = mergeGeometries([
-    roundedBox(120, 6, 96, 2.5).translate(0, -56, 0), ped(-35), ped(14),
-    ...[[-52, -40], [52, -40], [-52, 40], [52, 40]].flatMap(([x, z]) => [new THREE.CylinderGeometry(4, 4, 0.8, 20).translate(x, -52.6, z), new THREE.CylinderGeometry(3, 3, 2.6, 6).translate(x, -51, z)]),
+    roundedBox(120, 6, 136, 2.5).translate(0, -56, 10), ped(-35), ped(14),
+    ...[[-52, -48], [52, -48], [-52, 68], [52, 68]].flatMap(([x, z]) => [new THREE.CylinderGeometry(4, 4, 0.8, 20).translate(x, -52.6, z), new THREE.CylinderGeometry(3, 3, 2.6, 6).translate(x, -51, z)]),
     new THREE.BoxGeometry(70, 116, 4).translate(0, 5, -40),
     new THREE.BoxGeometry(20, 10, 10).translate(0, (l - r) - 6 + 5, -34),
+    // cylinder base plate, bored for the piston, tied back to the frame plate (illustrative)
+    plate(70, 70, 5, 4, [[0, 0, 25.4], ...[[-26, -26], [26, -26], [-26, 26], [26, 26]].map(([x, z]) => [x, z, 2.2] as [number, number, number])]).translate(0, y0 - 5, 0),
+    new THREE.BoxGeometry(70, 5, 4).translate(0, y0 - 2.5, -37),
+    ...[-1, 1].map((sx) => new THREE.BoxGeometry(4, 22, 14).translate(sx * 31, y0 - 16, -31)),
+    // generator cradle: two uprights from the base plate with a saddle under the generator
+    ...[50, 68].map((z) => {
+      const sh = new THREE.Shape(); sh.moveTo(-18, -53); sh.lineTo(18, -53); sh.lineTo(18, -2); sh.lineTo(16.6, -2);
+      sh.absarc(0, 0, 16.6, -0.12, -Math.PI + 0.12, true); sh.lineTo(-18, -2); sh.closePath();
+      return new THREE.ExtrudeGeometry(sh, { depth: 5, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.6, bevelSegments: 1, curveSegments: 18 }).translate(0, 0, z - 2.5);
+    }),
   ]);
   frame.scale(mm, mm, mm);
   asm.add('frame', 'Frame and bearing pedestals (illustrative)', frame, { base: '#bdb7aa', explode: V(0, -0.8, 0), hatch: 0.5 });
   // Generator on the shaft end
   const gen = mergeGeometries([lathe([[0, 0], [16, 0], [16, 28], [12, 30], [0, 30]], 28), lathe([[0, -3], [6, -3], [6, 0], [0, 0]], 16)]);
-  gen.rotateX(-Math.PI / 2); gen.scale(mm, mm, mm); gen.translate(0, 0, 44 * mm);
+  gen.rotateX(Math.PI / 2); gen.scale(mm, mm, mm); gen.translate(0, 0, 44 * mm);
   asm.add('generator', 'DC generator (LED output predicted, not measured)', gen, { base: '#55595f', explode: V(0, -0.2, 0.9) });
   // Overhead camshaft driven 1 : 1 by a timing belt from the crankshaft
   const camGeo = new THREE.CylinderGeometry(4 * mm, 4 * mm, 76 * mm, 16).rotateX(Math.PI / 2).translate(0, 0, 6 * mm);
@@ -548,7 +570,11 @@ export function buildEngine(palette: Palette): EngineModel {
   const lobeIn = new THREE.Mesh(lobeGeo, cam.material); lobeIn.position.set(0, 0, -12 * mm); lobeIn.rotation.z = Math.PI / 2;
   const lobeEx = new THREE.Mesh(lobeGeo, cam.material); lobeEx.position.set(0, 0, 12 * mm); lobeEx.rotation.z = -Math.PI / 2;
   lobes.add(lobeIn, lobeEx);
-  const pulley = () => { const g = lathe([[3, -3], [10, -3], [11, -2.2], [9.4, 0], [11, 2.2], [10, 3], [3, 3]], 32); g.rotateX(Math.PI / 2); g.scale(mm, mm, mm); return g; };
+  // toothed timing pulleys with flanges (tooth form generic)
+  const pulley = () => {
+    const g = mergeGeometries([gearGeometry(28, 0.68, 5, 6), ...[-2.9, 2.9].map((z) => ringY(3, 11, 0.8, 36).rotateX(Math.PI / 2).translate(0, 0, z)), ringY(3, 6.2, 9, 24).rotateX(Math.PI / 2)]);
+    g.scale(mm, mm, mm); return g;
+  };
   const pulC = asm.add('pulley-crank', 'Timing pulley', pulley(), { at: V(0, 0, 36 * mm), base: '#9aa0a6', explode: V(0, -0.2, 0.5) });
   const pulK = asm.add('pulley-cam', 'Timing pulley', pulley(), { at: V(0, (deck + 22) * mm, 36 * mm), base: '#9aa0a6', explode: V(0, 1.9, 0.5) });
   const beltH = (deck + 22) * mm, br = 9.6 * mm;
@@ -594,6 +620,26 @@ export function buildEngine(palette: Palette): EngineModel {
   ]);
   asm.add('supply', 'Air supply, regulator and gauge (illustrative)', supply, { base: '#3a5f86', explode: V(-0.5, 0.3, -0.6) });
 
+  if (opts.detail && !LITE.on) {
+  // V5 detail (illustrative): four tie rods clamp the cylinder between its base plate and the head,
+  // a shaft coupling drives the generator, and push-in fittings finish both ports
+  const tie = mergeP([
+    ...[[-26, -26], [26, -26], [-26, 26], [26, 26]].flatMap(([x, z]) => [
+      new THREE.CylinderGeometry(2, 2, deck + 16 - (y0 - 9), 10).translate(x, (deck + 16 + y0 - 9) / 2, z),
+      hexNut(4).translate(x, y0 - 6.8, z),
+    ]),
+    lathe([[4, 37], [7.5, 37], [8, 37.6], [8, 40.4], [7.5, 41], [4, 41]], 24).rotateX(Math.PI / 2),
+  ]);
+  tie.scale(mm, mm, mm);
+  asm.add('tierods', 'Tie rods, nuts and generator coupling', tie, { base: '#a7adb3', explode: V(0.5, 0.4, 0.35) });
+  const fit = (end: THREE.Vector3, dir: THREE.Vector3) => mergeP([
+    new THREE.CylinderGeometry(5.6, 5.6, 4, 6), new THREE.CylinderGeometry(4.8, 4.8, 3, 20).translate(0, 3.5, 0), new THREE.CylinderGeometry(5.2, 5.2, 1.2, 20).translate(0, 5.6, 0),
+  ].map((g) => { g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.clone().normalize())); return g.translate(end.x, end.y, end.z); }));
+  const fittings = mergeP([-14, 14].map((z) => fit(V(0, deck + 30, z * 3.4), V(0, 24, z * 0.8))));
+  fittings.scale(mm, mm, mm);
+  asm.add('fittings', 'Push-in air fittings', fittings, { base: brass, explode: V(0, 1.6, 0) });
+  }
+
   const kinematics = (th: number) => {
     const s = Math.sin(th), c = Math.cos(th);
     const x = r * c + Math.sqrt(l * l - r * r * s * s); // pin height above crank centre
@@ -619,10 +665,10 @@ export function buildEngine(palette: Palette): EngineModel {
     sEx.group.scale.y = Math.max(0.05, (vex.rest.y + 20 * mm - (deck + 12) * mm) / (7 * mm));
   };
   setAngle(0);
-  asm.finishes({ '*': ['pla'], generator: ['anodised', '#3c4046'], belt: ['rubber', '#1d1e21'], shaft: ['steel'], cylinder: ['glass', '#dfe6ea'], bearings: ['steel', '#c4c8cd'], fixings: ['steel', '#33363b'], spring: ['steel', '#a7adb3'], supply: ['paint', '#3a5f86'] });
+  asm.finishes({ '*': ['pla'], generator: ['anodised', '#3c4046'], tierods: ['steel', '#a7adb3'], fittings: ['brass', '#c9a86a'], belt: ['rubber', '#1d1e21'], shaft: ['steel'], cylinder: ['glass', '#dfe6ea'], bearings: ['steel', '#c4c8cd'], fixings: ['steel', '#33363b'], spring: ['steel', '#a7adb3'], supply: ['paint', '#3a5f86'] });
   return {
     asm, setAngle, kinematics, r, l, bore, deck,
-    anchors: { piston: V(0.3, 0.75, 0), rod: V(0.12, 0.4, 0.05), crank: V(0.12, -0.05, -0.06), flywheel: V(0.45, -0.25, -0.22), valves: V(0.35, 1.15, 0), generator: V(0, -0.15, 0.6), supply: V(-0.62, (deck + 26) * mm, -0.62) },
+    anchors: { piston: V(0.3, 0.75, 0), rod: V(0.12, 0.4, 0.05), crank: V(0.12, -0.05, -0.06), flywheel: V(0.24, -0.14, -0.22), valves: V(0.35, 1.15, 0), generator: V(0, -0.15, 0.6), supply: V(-0.62, (deck + 26) * mm, -0.62) },
   };
 }
 
