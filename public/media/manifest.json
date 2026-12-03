@@ -473,5 +473,10 @@
   "w": 1533,
   "h": 719,
   "source": "rc/i-045-105.png"
+ },
+ "v5/renders/arm-d": {
+  "w": 2400,
+  "h": 1350,
+  "source": "Blender Cycles render of the site's own illustrative arm model (scripts/blender), not team CAD"
  }
 }

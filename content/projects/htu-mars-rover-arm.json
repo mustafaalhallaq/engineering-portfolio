@@ -138,6 +138,7 @@
         "caption": "Wrist and gripper. Run the rock pickup to see an approach, grasp, lift and stow sequence planned by inverse kinematics."
       }
     },
-    "fallback": ""
+    "fallback": "v5/renders/arm-d",
+    "fallbackAlt": "Offline render of the illustrative robotic arm on its base plate. It is not the HTU Mars Rover Team's design."
   }
 }
