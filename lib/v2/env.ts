@@ -494,6 +494,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   const ray = new THREE.Raycaster();
   let selectFns: ((p: { id: string; label: string } | null) => void)[] = [];
   let pickables: THREE.Object3D[] = [];
+  let stopBvh: () => void = () => {};
   let downAt: [number, number] | null = null;
   el.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
   el.addEventListener('pointerup', (e) => {
@@ -546,16 +547,22 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     /** A scene reports when it is animating, so a still scene stops drawing frames. */
     busy: (fn: () => boolean) => { busy.push(fn); },
     onSelect: (fn: (p: { id: string; label: string } | null) => void) => { selectFns.push(fn); },
-    setPickables: (list: THREE.Object3D[]) => { pickables = list; accelerate(list); },
+    setPickables: (list: THREE.Object3D[]) => { pickables = list; stopBvh(); stopBvh = accelerate(list); },
     project: (p: THREE.Vector3) => {
       const v = p.clone().project(camera);
       return { x: (v.x * 0.5 + 0.5) * stage.width, y: (-v.y * 0.5 + 0.5) * stage.height, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 };
     },
     dispose: () => {
+      stopBvh();
       host.removeEventListener('keydown', onKey);
       wakeEvents.forEach((ev) => window.removeEventListener(ev, wake));
       el.removeEventListener('wheel', onWheel);
       controls.dispose();
+      // OrbitControls removes its capture keydown listener from the canvas's root node, which is the
+      // detached canvas itself once React has removed the page, so the listener (and through it this
+      // whole scene) stayed on document after every visit. Remove it from document directly.
+      const ic = (controls as unknown as { _interceptControlDown?: EventListener })._interceptControlDown;
+      if (ic) document.removeEventListener('keydown', ic, { capture: true });
       if (intro) { if (!intro.out) stage.lights.key.intensity = intro.key0; intro = null; }
       clearCut(); delete root.dataset.envDrawn;
       selectFns = []; movedFns = []; valueFns = []; stationFns = [];

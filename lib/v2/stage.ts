@@ -573,12 +573,26 @@ export class Stage {
     this.composer?.dispose();
     this.envTex?.dispose();
     this.lights.key.shadow.map?.dispose();
+    // Textures too, including module-level shared ones (contact shadow, hall cards, ink look): their
+    // Source objects outlive this stage, and the renderer's per-Source cache would otherwise keep
+    // this WebGL context, its canvas and the whole scene alive after navigation. Disposing only
+    // frees this renderer's copy; the next stage uploads them again.
+    const tex = new Set<THREE.Texture>();
+    const grab = (v: unknown) => { if (v instanceof THREE.Texture) tex.add(v); else if (v && typeof v === 'object' && 'value' in v && (v as { value: unknown }).value instanceof THREE.Texture) tex.add((v as { value: THREE.Texture }).value); };
+    const each = (x: THREE.Material) => {
+      Object.values(x).forEach(grab);
+      const u = (x as THREE.ShaderMaterial).uniforms; if (u) Object.values(u).forEach(grab);
+      x.dispose();
+    };
+    if (this.scene.background instanceof THREE.Texture) tex.add(this.scene.background);
+    if (this.scene.environment) tex.add(this.scene.environment);
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       m.geometry?.dispose?.();
       const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-      if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose?.();
+      if (Array.isArray(mat)) mat.forEach(each); else if (mat) each(mat);
     });
+    tex.forEach((t) => t.dispose());
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
