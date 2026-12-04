@@ -45,7 +45,11 @@ export default function PdfViewer({ doc, onClose }: { doc: ViewerDoc | null; onC
     let alive = true, loaded: PdfDoc | null = null;
     pdfjs().then((m) => m.getDocument(withBase(doc.pdf)).promise).then((p) => { loaded = p; if (alive) { setPdf(p); setState('ready'); } else p.destroy(); })
       .catch(() => alive && setState('failed'));
-    return () => { alive = false; setPdf(null); loaded?.destroy(); };
+    return () => {
+      alive = false; setPdf(null); loaded?.destroy();
+      // release the canvas backing store as soon as the viewer closes
+      const c = canvas.current; if (c) { c.width = 0; c.height = 0; }
+    };
   }, [doc]);
 
   // one render at a time: a second render into the same canvas corrupts its transform
@@ -63,7 +67,9 @@ export default function PdfViewer({ doc, onClose }: { doc: ViewerDoc | null; onC
     const fit = Math.min((box.width - 32) / base.width, (box.height - 32) / base.height);
     const scale = zoom === 0 ? fit : zoom;
     setShownZoom(Math.round(scale * 100));
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    // cap the backing store at about 16 megapixels so a 400% zoom on a dense screen stays in memory
+    const want = Math.min(window.devicePixelRatio || 1, 3);
+    const dpr = Math.min(want, Math.sqrt(16e6 / (base.width * base.height * scale * scale)));
     const vp = pg.getViewport({ scale: scale * dpr });
     const c = canvas.current;
     c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
@@ -94,6 +100,18 @@ export default function PdfViewer({ doc, onClose }: { doc: ViewerDoc | null; onC
   // Chromium refuses full screen on a <dialog> itself ("Dialog elements are invalid"), so the frame inside it goes full screen
   const full = () => { const d = frame.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (!d) return; if (document.fullscreenElement) document.exitFullscreen(); else (d.requestFullscreen?.() ?? d.webkitRequestFullscreen?.()); };
   const href = doc ? withBase(doc.pdf) : '#';
+  const drag = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = stage.current; if (!s || e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (s.scrollWidth <= s.clientWidth && s.scrollHeight <= s.clientHeight) return;
+    drag.current = { x: e.clientX, y: e.clientY, l: s.scrollLeft, t: s.scrollTop };
+    s.setPointerCapture(e.pointerId); s.dataset.grab = '1';
+  };
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = stage.current, d = drag.current; if (!s || !d) return;
+    s.scrollLeft = d.l - (e.clientX - d.x); s.scrollTop = d.t - (e.clientY - d.y);
+  };
+  const onUp = () => { drag.current = null; if (stage.current) delete stage.current.dataset.grab; };
 
   return (
     <dialog ref={dlg} className="pdfv" aria-labelledby="pdfv-title" onClose={onClose} onKeyDown={onKey} onClick={(e) => { if (e.target === dlg.current) onClose(); }}>
@@ -115,7 +133,7 @@ export default function PdfViewer({ doc, onClose }: { doc: ViewerDoc | null; onC
               <button type="button" className="btn pdfv-close" onClick={onClose} autoFocus>Close</button>
             </div>
           </header>
-          <div ref={stage} className="pdfv-stage" data-zoomed={zoom !== 0 || undefined}>
+          <div ref={stage} className="pdfv-stage" data-zoomed={zoom !== 0 || undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
             {state === 'loading' && <p className="mono pdfv-msg">Opening the document…</p>}
             {state === 'failed' && (
               <div className="pdfv-msg">

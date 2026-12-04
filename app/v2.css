@@ -971,7 +971,8 @@ html[data-reveal] .chapter.in-view .chapter-copy > *:nth-child(n+6) { transition
 .pdfv-zoom { font-size: .72rem !important; min-width: 56px !important; }
 .pdfv-tools .btn { height: 40px; }
 .pdfv-stage { overflow: auto; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, var(--paper)); padding: 16px; }
-.pdfv-stage[data-zoomed] { place-items: start center; }
+.pdfv-stage[data-zoomed] { place-items: start safe center; cursor: grab; }
+.pdfv-stage[data-grab] { cursor: grabbing; user-select: none; }
 .pdfv-stage canvas { display: block; background: #fff; box-shadow: 0 18px 40px -20px rgb(0 0 0 / .5); }
 .pdfv-msg { text-align: center; color: var(--ink-2); }
 .pdfv-foot { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); font-size: .64rem; color: var(--muted); }
