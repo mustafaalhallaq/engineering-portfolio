@@ -83,6 +83,7 @@
   ],
   "environment": {
     "scene": "bim",
+    "film": { "src": "/media/v5/films/building.mp4", "poster": "/media/v5/films/building-poster.webp", "caption": "A short Blender film of the generic building model with its floors drawn apart to show the services. The building is the site's own generic model, not an Epsilon or client project." },
     "kicker": "Environment 06 · Building engineering and BIM",
     "intro": "Isolate a level or a discipline, cut a section, open the basement plant room, then run a clash check and work through the register. It is the workflow I follow in Revit MEP and Navisworks, on a building made up for this page.",
     "basis": [

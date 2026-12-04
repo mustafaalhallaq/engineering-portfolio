@@ -333,6 +333,7 @@
   },
   "environment": {
     "scene": "gripper",
+    "film": { "src": "/media/v5/films/gripper.mp4", "poster": "/media/v5/films/gripper-poster.webp", "caption": "A short Blender film of this page's gripper model closing its fingers on a test object. Rendered offline from the same geometry as the 3D view; the finger motion is illustrative." },
     "kicker": "Environment 04 · Advanced manufacturing and robotics",
     "intro": "Close the fingers, rotate the module, open the enclosure, compare the mounting part before and after the topology study, then print the parts on the build plate. Finger bending and the print animation are illustrations.",
     "basis": [

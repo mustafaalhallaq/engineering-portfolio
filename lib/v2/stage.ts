@@ -392,12 +392,18 @@ export class Stage {
   private rendering = false;
   invalidate() {
     this.dirty = true;
+    if (this.paused) return;
     if (this.sleeping) { if (this.visible && !document.hidden) this.start(); return; }
     if (!this.running && this.visible && !this.rendering) this.renderOnce();
   }
 
+  /** Paused while something else holds the screen (a film over the model): no frames at all. */
+  private paused = false;
+  pause() { this.paused = true; this.stop(); }
+  resume() { if (!this.paused) return; this.paused = false; this.dirty = true; this.start(); }
+
   start() {
-    if (this.running || this.disposed || document.hidden) return;
+    if (this.running || this.disposed || this.paused || document.hidden) return;
     this.sleeping = false;
     this.running = true;
     this.last = performance.now();
@@ -460,7 +466,7 @@ export class Stage {
   }
 
   renderOnce() {
-    if (this.disposed || this.rendering) return;
+    if (this.disposed || this.rendering || this.paused) return;
     this.rendering = true;
     try {
       for (const fn of this.frameFns) fn({ t: this.elapsed, dt: 0, stage: this });

@@ -727,6 +727,7 @@
   },
   "environment": {
     "scene": "aero",
+    "film": { "src": "/media/v5/films/wing.mp4", "poster": "/media/v5/films/wing-poster.webp", "caption": "A short Blender film of the wing surface from the report's ANSYS mesh, turning in studio light. Geometry only: no result field is shown in the film." },
     "kicker": "Environment 01 · Aerospace and computational engineering",
     "intro": "The wing here is the mesh from my own ANSYS project, and the colours on it are the solver's results. Switch between pressure, stress, deformation, the ten mode shapes, the harmonic sweep and the buckling shapes, cut the root section, and compare each view with the result image from the report.",
     "basis": [

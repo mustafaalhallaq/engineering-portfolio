@@ -17,6 +17,36 @@ import type { EnvironmentContent, Evidence } from '@/lib/types';
 import type { SceneController, Control, Legend, Insets, Plot } from '@/lib/v2/env';
 import LivePlot from './LivePlot';
 import { Icon } from './Icons';
+import { withBase } from '@/lib/media';
+
+/**
+ * The optional Blender film of the model. Nothing is downloaded until the visitor asks for it
+ * (preload none), the 3D view stops drawing while it plays, playback pauses when it scrolls out
+ * of view, and with reduced motion it waits for the play button instead of starting itself.
+ */
+function Film({ film, onClose }: { film: NonNullable<EnvironmentContent['film']>; onClose: () => void }) {
+  const v = useRef<HTMLVideoElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const el = v.current!;
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) el.pause(); });
+    io.observe(el);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) el.play().catch(() => undefined);
+    close.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', key);
+    return () => { io.disconnect(); window.removeEventListener('keydown', key); el.pause(); el.removeAttribute('src'); el.load(); };
+  }, [onClose]);
+  return (
+    <div className="env-film" role="dialog" aria-label="Film of the model">
+      <video ref={v} src={withBase(film.src)} poster={withBase(film.poster)} controls muted playsInline preload="none" width={1280} height={720} />
+      <div className="env-film-foot">
+        <p><span className="mono env-film-k">Blender film · 5 seconds · no sound</span> {film.caption}</p>
+        <button ref={close} type="button" className="mono" onClick={onClose}>Back to the 3D model</button>
+      </div>
+    </div>
+  );
+}
 
 const LOADERS: Record<EnvironmentContent['scene'], () => Promise<{ mount: (h: HTMLElement, ctx: { data?: Record<string, unknown> }) => Promise<SceneController> }>> = {
   aero: () => import('@/lib/v2/scenes/aero'),
@@ -89,6 +119,10 @@ export default function Environment(p: EnvironmentProps) {
   // opening the laboratory shows current values at once, even while the scene is idle
   useEffect(() => { if (tech && ctl.current) { setReadout(ctl.current.readout?.() ?? []); setPlot(ctl.current.plot?.() ?? null); } }, [tech]);
   const [full, setFull] = useState(false);
+  const [film, setFilm] = useState(false);
+  const closeFilm = useCallback(() => setFilm(false), []);
+  // the 3D view draws nothing while the film holds the screen
+  useEffect(() => { const s = ctl.current?.stage; if (!s) return; if (film) s.pause(); else s.resume(); }, [film]);
   const [moved, setMoved] = useState(false);
   const [figOpen, setFigOpen] = useState(false);
   const [hotIds, setHotIds] = useState<string[]>([]);
@@ -322,6 +356,7 @@ export default function Environment(p: EnvironmentProps) {
         <img className="env-fallback" src={p.fallback.src} width={p.fallback.width} height={p.fallback.height} alt={p.fallback.alt} />
       )}
       <p className="mono env-number" aria-hidden="true">{p.number}</p>
+      {film && p.env.film && <Film film={p.env.film} onClose={closeFilm} />}
 
       <div className="env-hud">
         <div ref={headRef} className="env-head">
@@ -358,7 +393,7 @@ export default function Environment(p: EnvironmentProps) {
         </div>
 
         {state === 'loading' && <p className="mono env-status" role="status"><span className="env-spinner" aria-hidden="true" />Drawing the model</p>}
-        {state === 'fallback' && <p className="mono env-status" role="status">3D is not available in this browser, so a still image is shown. Everything below works without it.</p>}
+        {state === 'fallback' && <p className="mono env-status" role="status">3D is not available in this browser, so a still image is shown. Everything below works without it.{p.env.film && <> <button type="button" className="env-film-open" onClick={() => setFilm(true)}>Watch a short film of the model</button></>}</p>}
 
         {state === 'ready' && (
           <>
@@ -411,6 +446,7 @@ export default function Environment(p: EnvironmentProps) {
                     <button type="button" className="env-icon" data-tip={values.view === 'line' ? 'Show solid' : 'Show line drawing'} aria-label={values.view === 'line' ? 'Show solid' : 'Show line drawing'}
                       aria-pressed={values.view === 'line'} onClick={() => set('view', values.view === 'line' ? 'solid' : 'line')}><Icon name="drawing" /></button>
                   )}
+                  {p.env.film && <button type="button" className="env-icon" data-tip="Watch a short film of the model" aria-label="Watch a short film of the model" aria-pressed={film} onClick={() => setFilm((f) => !f)}><Icon name="play" /></button>}
                   <button type="button" className="env-icon" data-tip="Reset view" aria-label="Reset view" disabled={!moved} onClick={() => { ctl.current?.reset?.(); }}><Icon name="reset" /></button>
                   <button type="button" className="env-icon" data-tip={full ? 'Exit full screen' : 'Full screen'} aria-label={full ? 'Exit full screen' : 'Full screen'} onClick={toggleFull}><Icon name={full ? 'shrink' : 'expand'} /></button>
                   <button type="button" className="env-tech-btn mono" aria-expanded={tech} aria-controls="env-tech" onClick={() => setTech((t) => !t)}><Icon name="sliders" /><span>Laboratory</span></button>

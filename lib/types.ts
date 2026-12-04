@@ -109,6 +109,8 @@ export interface EnvironmentContent {
   stations?: Record<string, { caption: string; figure?: string; figureCaption?: string; evidence?: Evidence; /** Markers shown at this view; all when omitted */ hotspots?: string[] }>;
   /** Media key of the still image used when 3D is unavailable */
   fallback?: string;
+  /** Optional short Blender film of the page's model, played only when the visitor asks for it */
+  film?: { src: string; poster: string; caption: string };
   fallbackAlt?: string;
 }
 

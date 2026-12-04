@@ -167,7 +167,8 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
   /** Smallest distance along dir at which every corner of the box projects inside the free area. */
   const fitBox = (target: THREE.Vector3, dir: THREE.Vector3, b: THREE.Box3, live?: THREE.Vector3[]) => {
     scratch.copy(camera, false);
-    const m = stage.width < 700 ? 10 : 18;
+    // phones keep a clear gutter, so a moving tip (the rover arm reaching for a sample) never touches the edge
+    const m = stage.width < 700 ? 24 : 18;
     const x0 = insets.left + m, x1 = stage.width - insets.right - m, y0 = insets.top + m, y1 = stage.height - insets.bottom - m;
     const size = b.getSize(new THREE.Vector3()).length() || 1;
     const c = b.getCenter(new THREE.Vector3());

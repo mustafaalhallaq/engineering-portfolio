@@ -234,6 +234,7 @@
   },
   "environment": {
     "scene": "engine",
+    "film": { "src": "/media/v5/films/engine.mp4", "poster": "/media/v5/films/engine-poster.webp", "caption": "A short Blender film of this page's model of the engine, turning on its frame, with the flywheel at the report's 58.33 mm. Rendered offline from the same geometry as the 3D view; the motion is illustrative, not a measured run." },
     "kicker": "Environment 05 · Mechanical systems and energy conversion",
     "intro": "Run the engine, slow it down, stop it at any crank angle, change the supply pressure and open the cutaway. The torque chart and readout follow the report's ideal model for this exact geometry.",
     "basis": [

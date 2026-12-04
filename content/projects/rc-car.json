@@ -563,6 +563,7 @@
   },
   "environment": {
     "scene": "motorsport",
+    "film": { "src": "/media/v5/films/car.mp4", "poster": "/media/v5/films/car-poster.webp", "caption": "A short Blender film of this page's model of the car: the camera turns round it and the body lifts off the drivetrain. Rendered offline from the same geometry as the 3D view. The model is the site's own, built from the report's published dimensions." },
     "kicker": "Environment 03 · Motorsport and vehicle engineering",
     "intro": "Lift the body off, steer the front wheels, follow the power from the motor to the wheels, cut the gearbox open and see how each part was made. The gears turn with the design's exact tooth counts.",
     "basis": [

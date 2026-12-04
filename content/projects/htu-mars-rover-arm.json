@@ -90,6 +90,7 @@
   },
   "environment": {
     "scene": "rover",
+    "film": { "src": "/media/v5/films/arm.mp4", "poster": "/media/v5/films/arm-poster.webp", "caption": "A short Blender film of the site's own illustrative arm moving through a few poses. It is not the HTU Mars Rover Team's design, and the motion is not the team's." },
     "kicker": "Environment 02 · Planetary robotics laboratory",
     "intro": "Drive each joint, switch on inverse kinematics and click the ground to send the tool there, or run a full rock pickup. The methods are the ones I use on the team's arm.",
     "basis": [
