@@ -60,6 +60,8 @@ interface Exhibit {
   plinth: Plinth;
   /** parts hidden while the exhibit is not in focus */
   small: Part[];
+  /** further parts left out while the exhibit has receded into the sheet (a distant level of detail) */
+  mid: Part[];
 }
 
 export interface HomeLabel { id: string; text: string; x: number; y: number; o: number }
@@ -88,6 +90,7 @@ const noBake = (m: THREE.Mesh) => /^finger/.test((m.userData.part as { id?: stri
 
 export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   const stage = new Stage(host, { fov: 26, onLost });
+  stage.usePointer = true;
   const { scene, camera } = stage;
   const base = PALETTES.bone;
   const exhibits: Exhibit[] = [];
@@ -135,7 +138,8 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     // parts too small to read from the next plinth (screws, pins, LEDs) are left out of the hall view
     const ws = asm.root.getWorldScale(new THREE.Vector3()).x;
     const small = asm.parts.filter((pt) => { pt.mesh.geometry.computeBoundingSphere(); return (pt.mesh.geometry.boundingSphere?.radius ?? 1) * ws < radius * 0.05; });
-    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, framePts, centre, shadow, catcher, pool, radius, dims, baseRot, plinth: pl, small, hz });
+    const mid = asm.parts.filter((pt) => !small.includes(pt) && (pt.mesh.geometry.boundingSphere?.radius ?? 1) * ws < radius * 0.14);
+    exhibits.push({ id, asm, root, at, dir: new THREE.Vector3(...dir).normalize(), update, points: pts, framePts, centre, shadow, catcher, pool, radius, dims, baseRot, plinth: pl, small, mid, hz });
   };
 
   // 1 wing: the hero and the aerospace chapter share it. It is the surface of the structural
@@ -528,6 +532,12 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
       // casings are drawn as see-through sections so the mechanism inside reads
       const g = GHOST[e.id];
       if (g) e.asm.parts.forEach((pt) => { const kk = g[pt.id]; if (kk !== undefined) pt.fill(kk); });
+      // Distant level of detail. An exhibit that has receded into the sheet keeps only its large
+      // parts, and once its pen lines have faded into the paper they are not drawn at all. On the
+      // title sheet this removes most of the hall's triangles and line segments at no visible cost.
+      e.mid.forEach((pt) => { pt.group.visible = haze < 0.55; });
+      const inked = haze < 0.8;
+      e.asm.parts.forEach((pt) => { pt.edges.visible = inked; });
       e.root.position.y = hallPos(e.at).y + lift;
       e.root.rotation.y = -d * 0.5 + stage.pointer.x * 0.04;
       const so = e.shadow.material as THREE.MeshBasicMaterial;

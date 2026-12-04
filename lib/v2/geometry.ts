@@ -298,7 +298,10 @@ export function tyreGeometry(R: number, w: number, wall: number, n = 36, depth =
 
 /** Spoked rim: an extruded disc with n spoke windows, a lip and a hub boss. Axis along z. */
 export function rimGeometry(R: number, w: number, n = 5, hub = 0.22): THREE.BufferGeometry {
-  const shape = new THREE.Shape(); shape.absarc(0, 0, R, 0, Math.PI * 2, false);
+  // The outer circle is given as explicit points so it can stay round while the spoke windows
+  // use few segments: ExtrudeGeometry applies one segment count to every arc, and 40 segments
+  // on each of 24 short window arcs made a 12-spoke rim 26,000 triangles.
+  const shape = new THREE.Shape(Array.from({ length: 96 }, (_, i) => new THREE.Vector2(Math.cos((i / 96) * Math.PI * 2) * R, Math.sin((i / 96) * Math.PI * 2) * R)));
   for (let k = 0; k < n; k++) {
     // gaps scale with the spoke pitch so many-spoke rims keep open windows
     const pitch = (Math.PI * 2) / n, gap = Math.min(0.18, pitch * 0.2), trim = Math.min(0.25, pitch * 0.16), lip = Math.min(0.05, pitch * 0.03);
@@ -310,7 +313,7 @@ export function rimGeometry(R: number, w: number, n = 5, hub = 0.22): THREE.Buff
     hole.closePath();
     shape.holes.push(hole);
   }
-  const face = new THREE.ExtrudeGeometry(shape, { depth: w * 0.18, bevelEnabled: true, bevelThickness: w * 0.04, bevelSize: R * 0.025, bevelSegments: 2, curveSegments: 40 });
+  const face = new THREE.ExtrudeGeometry(shape, { depth: w * 0.18, bevelEnabled: true, bevelThickness: w * 0.04, bevelSize: R * 0.025, bevelSegments: 2, curveSegments: Math.max(3, Math.ceil(48 / n)) });
   face.translate(0, 0, w * 0.12);
   const barrel = new THREE.CylinderGeometry(R * 0.98, R * 0.98, w * 0.9, 48, 1, true); barrel.rotateX(Math.PI / 2);
   const lip = new THREE.TorusGeometry(R * 0.99, w * 0.05, 8, 48); lip.translate(0, 0, w * 0.45);

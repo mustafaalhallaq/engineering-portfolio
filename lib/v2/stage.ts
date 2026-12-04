@@ -43,9 +43,11 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * A first guess at device capability, refined by measured frame times. Phones and
- * small tablets start at medium (no post-processing), slow or data-saving devices at
- * low, desktops at high. Ultra is only ever chosen by the visitor.
+ * A first guess at device capability. Every device with a usable GPU starts at medium
+ * (balanced): baked occlusion from Blender, one shadow map refreshed only when something
+ * moves, no post-processing. Slow, software or data-saving devices start at low. A discrete
+ * card is not a reason to start higher: high is reached only after the frame monitor has
+ * measured sustained headroom, and ultra only when the visitor asks for it.
  */
 let gpuName: string | null = null;
 function rendererName(): string {
@@ -68,8 +70,6 @@ export function softwareRenderer(): boolean {
  * mobile GPUs. Measured on an Intel UHD laptop, the high tier ran at about 30 fps, so these start
  * at medium with a pixel ratio of at most 1. Intel Arc is a discrete card and is excluded.
  */
-/** Automatic medium to high step for integrated GPUs; off, see adapt(). */
-const RAISE_INTEGRATED = false;
 
 export function integratedGpu(): boolean {
   const n = rendererName();
@@ -93,11 +93,18 @@ export function initialQuality(): Quality {
   const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   if (conn?.saveData || cores <= 2 || mem <= 2) return 'low';
-  if (coarse || cores <= 4) return 'medium';
-  // a discrete card gets the full look straight away; the frame monitor still steps down if needed
-  if (discreteGpu() && cores >= 6) return 'ultra';
-  return 'high';
+  void coarse;
+  // a tier the frame monitor settled on earlier in this visit, so pages do not each re-learn it
+  const auto = autoTier(); if (auto) return auto;
+  return 'medium';
 }
+
+/** The tier chosen automatically earlier in this visit (session only). */
+const AKEY = 'gfx-auto';
+function autoTier(): Quality | null {
+  try { const v = sessionStorage.getItem(AKEY); return v === 'high' || v === 'medium' || v === 'low' ? v : null; } catch { return null; }
+}
+function rememberAuto(q: Quality) { try { sessionStorage.setItem(AKEY, q); } catch { /* private mode */ } }
 
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -136,6 +143,11 @@ export class Stage {
   private dirty = true;
   /** Frames per second ceiling, 0 for none */
   private frameCap = 0;
+  /** The rAF loop stopped because nothing changed; any invalidate() starts it again. */
+  private sleeping = false;
+  /** Scenes that use the pointer for parallax set this, so mouse movement redraws. */
+  usePointer = false;
+  private frameNo = 0;
   private alpha = true;
   private composer: EffectComposer | null = null;
   private gtao: GTAOPass | null = null;
@@ -188,7 +200,8 @@ export class Stage {
 
   private buildComposer() {
     this.composer?.dispose(); this.composer = null; this.gtao = null;
-    if (this.quality !== 'high' && this.quality !== 'ultra') return;
+    // screen-space occlusion only on ultra: the other tiers use the baked occlusion instead
+    if (this.quality !== 'ultra') return;
     const gl = this.renderer.getContext();
     const isGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isGL2 ? 4 : 0 });
@@ -230,7 +243,7 @@ export class Stage {
     this.lights.key.shadow.map?.dispose(); this.lights.key.shadow.map = null as unknown as THREE.WebGLRenderTarget;
     this.lights.key.shadow.mapSize.set(sz, sz);
     this.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; });
-    const target = q === 'low' ? Math.min(1, this.maxDpr) : q === 'medium' ? Math.min(1.5, this.maxDpr) : q === 'ultra' ? this.maxDpr : Math.min(1.75, this.maxDpr);
+    const target = this.tierDpr(q);
     this.dpr = target; this.renderer.setPixelRatio(target); this.renderer.setSize(this.width, this.height, false);
     this.buildComposer(); this.setAoRadius(this.aoRadius);
     // recompile in the background (frames hold the last image) instead of stalling the next frame
@@ -245,7 +258,7 @@ export class Stage {
   private tierApplied: Quality | null = null;
   private applyTierMaterials() {
     const lean = this.quality === 'medium' || this.quality === 'low';
-    LOOK.uAoK.value = lean ? 1 : 0.35; // high and ultra have screen-space AO as well
+    LOOK.uAoK.value = this.quality === 'ultra' ? 0.35 : 1; // only ultra has screen-space AO as well
     this.scene.traverse((o) => {
       const mats = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
       if (!mats) return;
@@ -277,7 +290,7 @@ export class Stage {
     // screens where 1 looks soft, so they start at 1.5 and the frame monitor lowers it if needed
     else if (integratedGpu()) opts = { ...opts, maxDpr: Math.min(opts.maxDpr ?? 2, window.matchMedia('(pointer: coarse)').matches ? 1.5 : 1) };
     this.maxDpr = Math.min(opts.maxDpr ?? 2, window.devicePixelRatio || 1);
-    this.dpr = this.quality === 'low' ? Math.min(1, this.maxDpr) : this.quality === 'medium' ? Math.min(1.5, this.maxDpr) : this.maxDpr;
+    this.dpr = this.tierDpr(this.quality);
     this.renderer = new THREE.WebGLRenderer({
       antialias: this.quality !== 'low',
       alpha: opts.alpha ?? true,
@@ -291,6 +304,8 @@ export class Stage {
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.shadowMap.enabled = this.quality !== 'low';
     this.renderer.shadowMap.type = this.quality === 'medium' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    // shadows are re-rendered by draw() only on frames that need them, not on every frame
+    this.renderer.shadowMap.autoUpdate = false;
     this.alpha = opts.alpha ?? true;
     const canvas = this.renderer.domElement;
     canvas.setAttribute('aria-hidden', 'true');
@@ -330,7 +345,7 @@ export class Stage {
   private onPointer = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
     this.pointerTarget.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-    this.dirty = true;
+    if (this.usePointer) this.invalidate();
   };
 
   /** Horizontal framing offset as a fraction of the width; positive moves the subject right. Applied on wide screens only. */
@@ -375,10 +390,15 @@ export class Stage {
 
   onFrame(fn: FrameFn) { this.frameFns.add(fn); return () => this.frameFns.delete(fn); }
   private rendering = false;
-  invalidate() { this.dirty = true; if (!this.running && this.visible && !this.rendering) this.renderOnce(); }
+  invalidate() {
+    this.dirty = true;
+    if (this.sleeping) { if (this.visible && !document.hidden) this.start(); return; }
+    if (!this.running && this.visible && !this.rendering) this.renderOnce();
+  }
 
   start() {
     if (this.running || this.disposed || document.hidden) return;
+    this.sleeping = false;
     this.running = true;
     this.last = performance.now();
     const loop = (now: number) => {
@@ -389,7 +409,8 @@ export class Stage {
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       this.pointer.lerp(this.pointerTarget, this.reduced ? 1 : 1 - Math.pow(0.001, dt));
-      if (this.idle && !this.dirty) return;
+      // nothing changed: stop asking for frames until something calls invalidate()
+      if (this.idle && !this.dirty) { this.running = false; this.sleeping = true; cancelAnimationFrame(this.raf); return; }
       this.elapsed += dt;
       const t0 = performance.now();
       this.rendering = true;
@@ -403,7 +424,7 @@ export class Stage {
     this.raf = requestAnimationFrame(loop);
   }
 
-  stop() { this.running = false; cancelAnimationFrame(this.raf); }
+  stop() { this.running = false; this.sleeping = false; cancelAnimationFrame(this.raf); }
 
   /*
    * Shader warm-up: before the first frame every material is compiled with compileAsync, which
@@ -431,6 +452,10 @@ export class Stage {
   private draw() {
     if (this.needsWarm()) { this.dirty = true; return; }
     LOOK.uTime.value = this.elapsed;
+    // The shadow map is a second render of every caster. Medium refreshes it on every other
+    // frame (a moving shadow at 30 Hz is not visible as such); high and ultra on every frame.
+    const sm = this.renderer.shadowMap;
+    if (sm.enabled && (this.quality !== 'medium' || (this.frameNo++ & 1) === 0 || this.lights.key.shadow.needsUpdate)) sm.needsUpdate = true;
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
   }
 
@@ -461,47 +486,68 @@ export class Stage {
     this.hudEl.textContent = `${this.quality} · dpr ${this.dpr.toFixed(2)} · ${Math.round(1000 / avgMs)} fps · ${avgMs.toFixed(1)} ms\n${gpu}`;
   }
 
-  /** Lowers the pixel ratio when frames are slow and raises it again when there is headroom. */
+  /*
+   * Automatic quality, tuned for steady frame times rather than the highest frame rate.
+   * Each window is 45 frames. The pixel ratio moves first, because that needs no shader
+   * recompile: down a step after two slow windows, up a step only after three fast ones, and
+   * never back above a ratio it had to leave. A tier changes at most once in each direction
+   * per visit, only while nobody is interacting, and the result is kept for the rest of the
+   * visit, so the switch (and its recompile) never repeats from page to page.
+   */
+  private fastRuns = 0;
+  private ceiling = Infinity;
+  private pendingTier: Quality | null = null;
   private adapt(_cpuMs: number, dt: number) {
     if (dt <= 0) return;
+    if (this.pendingTier && this.idle) { const q = this.pendingTier; this.pendingTier = null; this.setQuality(q); return; }
     if (this.settling) { this.samples.length = 0; return; }
     this.samples.push(dt * 1000);
     if (this.samples.length < 45) return;
-    const avg = this.samples.reduce((a, b) => a + b, 0) / this.samples.length;
+    const s = this.samples.slice().sort((x, y) => x - y);
+    const avg = this.samples.reduce((x, y) => x + y, 0) / this.samples.length;
+    const p90 = s[Math.floor(s.length * 0.9)];
     this.samples.length = 0;
     this.hud(avg);
-    let next = this.dpr;
-    if (avg > 24 && this.dpr > 0.75) next = Math.max(0.75, this.dpr - 0.25);
-    else if (avg < 14 && this.dpr < this.maxDpr) next = Math.min(this.maxDpr, this.dpr + 0.25);
-    // Below about 55 fps, step down one tier at a time: ultra, high, medium, low.
-    // Still below about 45 fps on medium: drop shadows and go to low.
-    const down = this.quality === 'ultra' || this.quality === 'high' ? 18 : this.quality === 'medium' ? 22 : Infinity;
-    if (avg > down && !this.pinned) {
-      this.slow++;
-      if (this.slow >= 2) {
-        this.slow = 0; this.lowered = true;
-        this.setQuality(this.quality === 'ultra' ? 'high' : this.quality === 'high' ? 'medium' : 'low');
+    if (this.pinned) return;
+    const floor = Math.min(0.75, this.maxDpr);
+    if (avg > 24 || p90 > 33) {
+      this.fast = 0; this.fastRuns = 0;
+      if (++this.slow < 2) return;
+      this.slow = 0;
+      if (this.dpr > floor + 0.01) { this.ceiling = this.dpr; this.setDpr(Math.max(floor, this.dpr - 0.25)); return; }
+      // already at the lowest ratio: one tier down, once per visit
+      if (!this.lowered && this.quality !== 'low') {
+        this.lowered = true;
+        const q: Quality = this.quality === 'ultra' ? 'high' : this.quality === 'high' ? 'medium' : 'low';
+        rememberAuto(q); this.pendingTier = q;
       }
       return;
-    } else this.slow = 0;
-    // An integrated GPU starts at medium and stays there unless the visitor chooses otherwise.
-    // Raising it automatically was measured on an Intel UHD laptop: medium ran the gripper and
-    // engine at about 7 ms a frame, so they were raised to high, which then ran at 40 ms and
-    // was stepped back down seconds later. Both switches recompile every shader, and the slow
-    // high frames in between were the stalls (p95 42 ms) seen in the first seconds of a visit.
-    if (RAISE_INTEGRATED && this.quality === 'medium' && !this.pinned && !this.lowered && !this.raised && avg < 9 && this.dpr >= Math.min(1, this.maxDpr)) {
-      this.fast++;
-      if (this.fast >= 2) { this.fast = 0; this.raised = true; this.setQuality('high'); return; }
-    } else this.fast = 0;
-    if (next !== this.dpr) {
-      this.dpr = next;
-      this.renderer.setPixelRatio(next);
-      this.renderer.setSize(this.width, this.height, false);
-      this.composer?.setPixelRatio(next); this.composer?.setSize(this.width, this.height);
     }
+    this.slow = 0;
+    if (avg < 12 && p90 < 16) {
+      if (++this.fast < 3) return;
+      this.fast = 0;
+      const top = Math.min(this.maxDpr, this.tierDpr(this.quality), this.ceiling - 0.25);
+      if (this.dpr + 0.01 < top) { this.setDpr(Math.min(top, this.dpr + 0.25)); return; }
+      // sustained headroom at the tier's full ratio: one step from medium to high, once per visit
+      if (++this.fastRuns >= 2 && this.quality === 'medium' && !this.lowered && !this.raised && this.ceiling === Infinity && !integratedGpu()) {
+        this.raised = true; rememberAuto('high'); this.pendingTier = 'high';
+      }
+    } else { this.fast = 0; }
+  }
+
+  private setDpr(next: number) {
+    if (Math.abs(next - this.dpr) < 0.01) return;
+    this.dpr = next;
+    this.renderer.setPixelRatio(next);
+    this.renderer.setSize(this.width, this.height, false);
+    this.composer?.setPixelRatio(next); this.composer?.setSize(this.width, this.height);
+    this.dirty = true;
   }
 
   get pixelRatio() { return this.dpr; }
+  /** Pixel ratio a tier starts at: fill rate is the main cost on laptop screens. */
+  private tierDpr(q: Quality) { return Math.min(this.maxDpr, q === 'low' ? 1 : q === 'medium' ? 1.25 : q === 'high' ? 1.5 : 2); }
 
   /** Projects a world point to CSS pixels inside the host. Returns null when behind the camera. */
   project(p: THREE.Vector3, out = new THREE.Vector2()): THREE.Vector2 | null {

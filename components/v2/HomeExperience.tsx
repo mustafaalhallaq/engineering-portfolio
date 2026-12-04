@@ -97,10 +97,16 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
     let dispose = () => {};
     let setProgress: (v: number) => void = () => {};
     let setFrames: (f: Rect[]) => void = () => {};
-    let raf = 0, alive = true, lastActive = -1;
+    let raf = 0, alive = true, lastActive = -1, lastTone = -1;
+    // chapter centres in document coordinates, measured on load and resize only: reading
+    // offsetTop on every scroll frame forced a style and layout pass each time
+    let centres: number[] = [];
+    const measureCentres = () => { centres = sections.map((s) => s.offsetTop + s.offsetHeight * 0.5); };
     const sections = chapters.map((c) => document.getElementById(`ch-${c.id}`)).filter(Boolean) as HTMLElement[];
 
     const applyTone = (i: number) => {
+      // custom properties on the root element restyle the whole document, so only on a change
+      if (i === lastTone) return; lastTone = i;
       const c = chapters[Math.max(0, Math.min(chapters.length - 1, i))];
       host.style.setProperty('--home-bg', c.bg);
       home.style.setProperty('--home-bgc', c.bg);
@@ -112,7 +118,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
 
     const measure = () => {
       const mid = window.scrollY + window.innerHeight * 0.5;
-      const centres = sections.map((s) => s.offsetTop + s.offsetHeight * 0.5);
+      if (!centres.length) measureCentres();
       let p = 0;
       if (mid <= centres[0]) p = 0;
       else if (mid >= centres[centres.length - 1]) p = centres.length - 1;
@@ -134,6 +140,7 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
     const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure); };
     const reframe = () => {
       const W = window.innerWidth, H = window.innerHeight;
+      measureCentres();
       setFrames(chapters.map((c) => frameFor(c.id, W, H)));
       measure();
     };

@@ -3,7 +3,6 @@ import localFont from 'next/font/local';
 import './globals.css';
 import './v2.css';
 import Cursor from '@/components/v2/Cursor';
-import SmoothScroll from '@/components/v2/SmoothScroll';
 import SheetTransition, { type SheetEntry } from '@/components/v2/SheetTransition';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -63,7 +62,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main">{children}</main>
         <SiteFooter />
         <Cursor />
-        <SmoothScroll />
         <SheetTransition entries={sheets} />
       </body>
     </html>

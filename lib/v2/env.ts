@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { LITE, LOOK, setCut, clearCut } from './look';
 import { bakeWhenIdle } from './bake-ao';
+import { accelerate } from './bvh';
 import { applyBakedAO, AO_FILES } from './ao-file';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Stage } from './stage';
@@ -503,10 +504,14 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     selectFns.forEach((fn) => fn(part ? { id: part.id, label: part.label } : null));
   });
   let hoverPart: Part | null = null;
-  el.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || e.buttons) return;
+  // Hover picking: at most one ray per animation frame, against bounding-volume trees, and none
+  // while the camera is in flight or the model is being dragged. A brute-force ray through the
+  // car's 276,000 triangles on every mouse event was a large share of the lag while hovering.
+  let hoverAt: [number, number] | null = null, hoverRaf = 0;
+  const hoverPick = () => {
+    hoverRaf = 0; if (!hoverAt || flight) return;
     const r = el.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    ray.setFromCamera(new THREE.Vector2(((hoverAt[0] - r.left) / r.width) * 2 - 1, -((hoverAt[1] - r.top) / r.height) * 2 + 1), camera);
     const hit = ray.intersectObjects(pickables, false).find((h) => h.object.visible && h.object.userData.part);
     const part = (hit?.object.userData.part as Part | undefined) ?? null;
     if (part !== hoverPart) {
@@ -514,6 +519,11 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       el.style.cursor = part ? 'pointer' : 'grab';
       host.dataset.cursorLabel = part ? part.label : 'Drag to rotate';
     }
+  };
+  el.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    hoverAt = [e.clientX, e.clientY];
+    if (!hoverRaf) hoverRaf = requestAnimationFrame(hoverPick);
   });
   el.style.cursor = 'grab';
   host.dataset.cursorLabel = 'Drag to rotate';
@@ -535,7 +545,7 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
     /** A scene reports when it is animating, so a still scene stops drawing frames. */
     busy: (fn: () => boolean) => { busy.push(fn); },
     onSelect: (fn: (p: { id: string; label: string } | null) => void) => { selectFns.push(fn); },
-    setPickables: (list: THREE.Object3D[]) => { pickables = list; },
+    setPickables: (list: THREE.Object3D[]) => { pickables = list; accelerate(list); },
     project: (p: THREE.Vector3) => {
       const v = p.clone().project(camera);
       return { x: (v.x * 0.5 + 0.5) * stage.width, y: (-v.y * 0.5 + 0.5) * stage.height, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 };
