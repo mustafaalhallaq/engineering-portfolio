@@ -11,6 +11,7 @@
 #   STILL_SAMPLES   Cycles samples for stills (default 256, adaptive, OIDN)
 #   CLIP_SAMPLES    Cycles samples per clip frame (default 24, adaptive, OIDN)
 #   STILLS, CLIPS, AO   space-separated exhibit lists (dump names; wing-report is published as "wing")
+#   THREADS         Cycles CPU threads (default 2, so the machine stays usable)
 #   SHEETS_DIR      where the contact sheets go (default: $WORK/sheets)
 # Renders use 2 threads under nice -n 10; finished clip frames are skipped, so a stopped run resumes.
 set -euo pipefail
@@ -27,7 +28,7 @@ SHEETS_DIR="${SHEETS_DIR:-$WORK/sheets}"
 STAGES="${*:-export ao stills clips env sheets}"
 R="$ROOT/scripts/blender/render_exhibit.py"
 pub() { if [ "$1" = wing-report ]; then echo wing; else echo "$1"; fi; }
-run() { nice -n 10 "$PY" "$R" --dump "$WORK/dump" "$@" 2>&1 | grep -E '^\[|Error|Traceback|assert' || true; }
+run() { nice -n 10 "$PY" "$R" --dump "$WORK/dump" --threads "${THREADS:-2}" "$@" 2>&1 | grep -E '^\[|Error|Traceback|assert' || true; }
 has() { case " $STAGES " in *" $1 "*) return 0;; *) return 1;; esac; }
 mkdir -p "$WORK"
 log() { echo "[$(date +%H:%M:%S)] $*"; }
