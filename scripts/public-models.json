@@ -23,55 +23,55 @@
       "path": "models/v5/ao-arm.bin",
       "sha256": "23a8cc7dc6f227bf24f671ad48281f3c7bad36b03863ae3002f047411c416717",
       "what": "Baked ambient occlusion for the site's own illustrative 'arm' exhibit: one brightness byte per vertex, made in Blender from the site's procedural model. No geometry, coordinates or engineering data.",
-      "approved": null
+      "approved": "2026-12-04 brief: approved by Mustafa on condition of inspection. Verified 4 Dec: SHA-256 matches, one brightness byte per vertex (size equals vertex count), index holds part ids, vertex counts, offsets, mean and minimum shading and Blender bake settings only. No geometry, paths or engineering values."
     },
     {
       "path": "models/v5/ao-building-basement.bin",
       "sha256": "c0bf6c2eed853e18d2205a02272186a5d3a8c8c78cf1d2ffae7b8ffab1d8f63b",
       "what": "Baked ambient occlusion for the site's own illustrative 'building-basement' exhibit: one brightness byte per vertex, made in Blender from the site's procedural model. No geometry, coordinates or engineering data.",
-      "approved": null
+      "approved": "2026-12-04 brief: approved by Mustafa on condition of inspection. Verified 4 Dec: SHA-256 matches, one brightness byte per vertex (size equals vertex count), index holds part ids, vertex counts, offsets, mean and minimum shading and Blender bake settings only. No geometry, paths or engineering values."
     },
     {
       "path": "models/v5/ao-building.bin",
       "sha256": "6b1934bd23f243458bd2ee9a399423276d9c92e7da0f96a0c95fa04e5baac3f9",
       "what": "Baked ambient occlusion for the site's own illustrative 'building' exhibit: one brightness byte per vertex, made in Blender from the site's procedural model. No geometry, coordinates or engineering data.",
-      "approved": null
+      "approved": "2026-12-04 brief: approved by Mustafa on condition of inspection. Verified 4 Dec: SHA-256 matches, one brightness byte per vertex (size equals vertex count), index holds part ids, vertex counts, offsets, mean and minimum shading and Blender bake settings only. No geometry, paths or engineering values."
     },
     {
       "path": "models/v5/ao-car.bin",
       "sha256": "6a2d5129d4c84ddcd13991617c56a78eafbb22e77abd7b15c6bf5088b74310f2",
       "what": "Baked ambient occlusion for the site's own illustrative 'car' exhibit: one brightness byte per vertex, made in Blender from the site's procedural model. No geometry, coordinates or engineering data.",
-      "approved": null
+      "approved": "2026-12-04 brief: approved by Mustafa on condition of inspection. Verified 4 Dec: SHA-256 matches, one brightness byte per vertex (size equals vertex count), index holds part ids, vertex counts, offsets, mean and minimum shading and Blender bake settings only. No geometry, paths or engineering values."
     },
     {
       "path": "models/v5/ao-engine.bin",
       "sha256": "37f3f52d36d9912da682855062a5148fda6e831a2a55f832bc2052e1ef888019",
       "what": "Baked ambient occlusion for the site's own illustrative 'engine' exhibit: one brightness byte per vertex, made in Blender from the site's procedural model. No geometry, coordinates or engineering data.",
-      "approved": null
+      "approved": "2026-12-04 brief: approved by Mustafa on condition of inspection. Verified 4 Dec: SHA-256 matches, one brightness byte per vertex (size equals vertex count), index holds part ids, vertex counts, offsets, mean and minimum shading and Blender bake settings only. No geometry, paths or engineering values."
     },
     {
       "path": "models/v5/ao-gearbox.bin",
       "sha256": "c2208eac1a9896bc0d202f5d6c63910e84ec342012aeb804aba606a8f443dd37",
       "what": "Baked ambient occlusion for the site's own illustrative 'gearbox' exhibit: one brightness byte per vertex, made in Blender from the site's procedural model. No geometry, coordinates or engineering data.",
-      "approved": null
+      "approved": "2026-12-04 brief: approved by Mustafa on condition of inspection. Verified 4 Dec: SHA-256 matches, one brightness byte per vertex (size equals vertex count), index holds part ids, vertex counts, offsets, mean and minimum shading and Blender bake settings only. No geometry, paths or engineering values."
     },
     {
       "path": "models/v5/ao-gripper.bin",
       "sha256": "d80b8aff9545e9f5134f084b2ca5ac7cb4132f9a5692d43f36b44dc1d429d847",
       "what": "Baked ambient occlusion for the site's own illustrative 'gripper' exhibit: one brightness byte per vertex, made in Blender from the site's procedural model. No geometry, coordinates or engineering data.",
-      "approved": null
+      "approved": "2026-12-04 brief: approved by Mustafa on condition of inspection. Verified 4 Dec: SHA-256 matches, one brightness byte per vertex (size equals vertex count), index holds part ids, vertex counts, offsets, mean and minimum shading and Blender bake settings only. No geometry, paths or engineering values."
     },
     {
       "path": "models/v5/ao-wing-report.bin",
       "sha256": "43366bdc28667f31e081e778ec1ab090c0db192160e10cf5082b91329d94ae67",
       "what": "Baked ambient occlusion for the report wing (the approved uav-report-geom.bin surface): one brightness byte per vertex, made in Blender. No geometry, coordinates or engineering data.",
-      "approved": null
+      "approved": "2026-12-04 brief: approved by Mustafa on condition of inspection. Verified 4 Dec: SHA-256 matches, one brightness byte per vertex (size equals vertex count), index holds part ids, vertex counts, offsets, mean and minimum shading and Blender bake settings only. No geometry, paths or engineering values."
     },
     {
       "path": "models/v5/ao-wing.bin",
       "sha256": "1aa2bef6a50030fc00ea017d1df66ceb05e4222a38ba3b0244ad94a9dd281df5",
       "what": "Baked ambient occlusion for the site's own illustrative 'wing' exhibit: one brightness byte per vertex, made in Blender from the site's procedural model. No geometry, coordinates or engineering data.",
-      "approved": null
+      "approved": "2026-12-04 brief: approved by Mustafa on condition of inspection. Verified 4 Dec: SHA-256 matches, one brightness byte per vertex (size equals vertex count), index holds part ids, vertex counts, offsets, mean and minimum shading and Blender bake settings only. No geometry, paths or engineering values."
     }
   ]
 }
