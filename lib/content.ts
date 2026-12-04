@@ -33,7 +33,7 @@ const year = (c: Credential) => (c.issued ? c.issued.slice(0, 4) : '');
 export const profile = {
   ...(profileJson as unknown as { experience: Role[]; education: Education[]; exchange: string; skills: SkillGroup[]; venture: Venture }),
   /** Derived from credentials.json, so every page lists the same awards and certificates. */
-  awards: credentials.map((c): Award & { id: string; hasDocument: boolean } => ({ id: c.id, title: c.title, issuer: c.issuer, year: year(c), hasDocument: !!c.document?.approved })),
+  awards: credentials.map((c): Award & { id: string; hasDocument: boolean; redacted: boolean } => ({ id: c.id, title: c.title, issuer: c.issuer, year: year(c), hasDocument: !!c.document?.approved, redacted: !!c.document?.redacted })),
 };
 
 /**

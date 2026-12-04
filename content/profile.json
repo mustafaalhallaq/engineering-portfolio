@@ -41,17 +41,16 @@
       "place": "Leoben, Austria",
       "award": "Exchange semester",
       "period": "September 2025 to February 2026",
-      "detail": "Finite Element Methods, Modelling and Simulation, Thermal Analysis, Computational Engineering (Abaqus)"
+      "detail": "Seven courses, 24 ECTS, all passed, including Modelling of Ceramics Behaviour, Modelling and simulation in building materials technology, and Measurement Control, Monitoring and Analysis"
     }
   ],
-  "exchange": "I spent the autumn and winter semester of 2025/26 at Montanuniversität Leoben in Austria, taking courses in finite element methods, modelling and simulation, thermal analysis and computational engineering, the last using Abaqus. I began the UAV wing study the month after I returned.",
+  "exchange": "I spent the winter semester 2025/26 at Montanuniversität Leoben in Austria on a MULgrain scholarship, enrolled in the Bachelor's programme in Mechanical Engineering. I passed all seven courses I took (24 ECTS), among them two modelling seminars, Modelling of Ceramics Behaviour and Modelling and simulation in building materials technology, and Measurement Control, Monitoring and Analysis. I began the UAV wing study the month after I returned.",
   "skills": [
     {
       "group": "Simulation and CAE",
       "items": [
         "ANSYS Fluent",
         "ANSYS Mechanical",
-        "Abaqus",
         "SolidWorks Simulation",
         "SolidWorks Flow Simulation"
       ]

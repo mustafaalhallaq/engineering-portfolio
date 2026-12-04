@@ -146,7 +146,7 @@ export default function Home() {
             <div>
               <h2 className="h-sub">Education</h2>
               <ul className="mt-3 space-y-2 text-ink-2">{education.map((e) => <li key={e.institution}>{e.award}, {e.institution}<span className="mono block text-muted">{e.period} · {e.detail.split(',')[0]}</span></li>)}</ul>
-              <p className="mt-4 text-ink-2"><Link href="/certificates/">Certificates</Link><span className="mono block text-muted">{documented.map((c) => c.title).join(', ')} · original PDFs</span></p>
+              <p className="mt-4 text-ink-2"><Link href="/certificates/">Certificates</Link><span className="mono block text-muted">{documented.filter((c) => !c.document?.redacted).map((c) => c.title).join(', ')} (original PDFs){documented.some((c) => c.document?.redacted) ? `; ${documented.filter((c) => c.document?.redacted).map((c) => c.title).join(', ')} (redacted copies)` : ''}</span></p>
             </div>
             <div>
               <h2 className="h-sub">Contact</h2>

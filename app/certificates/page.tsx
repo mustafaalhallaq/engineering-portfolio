@@ -26,7 +26,7 @@ export default function Certificates() {
       </section>
       <section aria-labelledby="docs-h" className="border-b border-line">
         <div className="wrap py-14">
-          <h2 id="docs-h" className="h-sub">Original documents</h2>
+          <h2 id="docs-h" className="h-sub">Documents</h2>
           <CredentialArchive items={documented.map(({ document, ...c }) => ({ ...c, document: document && { ...document, source: '', privacy: '' } }))} />
         </div>
       </section>

@@ -35,7 +35,7 @@ export default function QuickContent({ headingLevel = 2 }: { headingLevel?: 1 | 
             <li><strong className="font-[560]">{venture.title}</strong>, {venture.name}<small>{venture.period}. {venture.oneLine}</small><small className="qv-visit"><VisitKhutwa variant="inline" /></small></li>
           </ul>
           <h3 className="mt-6">Awards and certifications</h3>
-          <ul>{awards.map((a) => <li key={a.title}>{a.hasDocument ? <Link href={`/certificates/#${a.id}`}>{a.title}</Link> : a.title}<small>{a.issuer}{a.year ? ` · ${a.year}` : ''}{a.hasDocument ? ' · original PDF' : ''}</small></li>)}</ul>
+          <ul>{awards.map((a) => <li key={a.title}>{a.hasDocument ? <Link href={`/certificates/#${a.id}`}>{a.title}</Link> : a.title}<small>{a.issuer}{a.year ? ` · ${a.year}` : ''}{a.hasDocument ? (a.redacted ? ' · redacted PDF' : ' · original PDF') : ''}</small></li>)}</ul>
           <p className="mt-2"><Link href="/certificates/">Certificate archive</Link></p>
         </section>
         <section>

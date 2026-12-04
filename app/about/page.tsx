@@ -110,7 +110,7 @@ export default function About() {
               <li key={a.title} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line py-3.5"><span>{a.hasDocument ? <Link href={`/certificates/#${a.id}`}>{a.title}</Link> : a.title}{a.hasDocument && <span className="mono ml-2 text-[0.7rem] text-accent">PDF</span>}</span><span className="mono text-muted">{a.issuer}{a.year ? `, ${a.year}` : ''}</span></li>
             ))}
           </ul>
-          <p className="lg:col-span-8 lg:col-start-5 m-0 text-sm"><Link href="/certificates/">Open the certificate archive</Link> <span className="text-muted">to view or download the original documents.</span></p>
+          <p className="lg:col-span-8 lg:col-start-5 m-0 text-sm"><Link href="/certificates/">Open the certificate archive</Link> <span className="text-muted">to view or download the documents: original certificates and redacted copies of the exchange letters.</span></p>
         </div>
       </section>
 

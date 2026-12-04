@@ -15,9 +15,6 @@
       { "kind": "project", "href": "/projects/morphing-uav-wing/", "label": "Morphing UAV wing", "note": "static, modal, harmonic and buckling analyses on the imported Fluent pressure" },
       { "kind": "project", "href": "/projects/adaptive-gripper/", "label": "Adaptive gripper", "note": "preliminary deformation study of the TPU finger" }
     ] },
-    { "skill": "Abaqus", "evidence": [
-      { "kind": "course", "label": "Montanuniversität Leoben exchange", "note": "Computational Engineering course" }
-    ] },
     { "skill": "SolidWorks Simulation", "evidence": [
       { "kind": "project", "href": "/projects/adaptive-gripper/", "label": "Adaptive gripper", "note": "topology study that guided the mounting part redesign, 5.99 g to 4.55 g" },
       { "kind": "project", "href": "/projects/htu-mars-rover-arm/", "label": "Mars rover robotic arm", "note": "listed among the project's tools; the team's results stay private" }
