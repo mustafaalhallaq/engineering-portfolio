@@ -13,7 +13,7 @@
 #   STILLS, CLIPS, AO   space-separated exhibit lists (dump names; wing-report is published as "wing")
 #   THREADS         Cycles CPU threads (default 2, so the machine stays usable)
 #   SHEETS_DIR      where the contact sheets go (default: $WORK/sheets)
-# Renders use 2 threads under nice -n 10; finished clip frames are skipped, so a stopped run resumes.
+# Renders run under nice -n 10 with THREADS threads; finished clip frames are skipped, so a stopped run resumes.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PY="${BLENDER_PY:?set BLENDER_PY to a Python that can import bpy}"
