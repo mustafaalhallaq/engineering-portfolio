@@ -9,6 +9,7 @@
  * and never under its text, on any screen size or orientation.
  */
 import { reloadIfStale } from '@/lib/v2/stale';
+import { smoothWheel } from '@/lib/v2/smooth-wheel';
 import { useEffect, useRef, useState } from 'react';
 import type { HomeLabel } from '@/lib/v2/scenes/assembly';
 import { withBase } from '@/lib/media';
@@ -192,6 +193,8 @@ export default function HomeExperience({ chapters, children }: { chapters: Chapt
         reframe();
         document.fonts?.ready.then(() => alive && reframe());
         home.classList.add('has-stage');
+        // wheel scrolling driven from script, so the page and the hall move in the same frame
+        smoothWheel(measure).then((stop) => { if (!alive) { stop(); return; } const d = dispose; dispose = () => { stop(); d(); }; }, () => undefined);
       } catch (e) {
         if (reloadIfStale(e)) return;
         console.error(e);
