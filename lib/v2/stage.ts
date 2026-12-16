@@ -440,11 +440,18 @@ export class Stage {
   private warmCount = -1;
   private warming = false;
   private warmTick = 0;
+  private warmAgain = false;
+  /**
+   * A material has changed its shader (a baked-AO define, for instance): compile it in the
+   * background before it is drawn, instead of stalling the page on the next frame.
+   */
+  rewarm() { this.warmAgain = true; this.invalidate(); }
   private needsWarm(): boolean {
-    if (this.warmCount >= 0 && !this.warming && (this.warmTick++ % 30) !== 0) return false;
+    if (this.warmCount >= 0 && !this.warming && !this.warmAgain && (this.warmTick++ % 30) !== 0) return false;
     let n = 0; this.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.LineSegments).isLineSegments) n++; });
-    if (n === this.warmCount && this.tierApplied === this.quality) return false;
+    if (n === this.warmCount && this.tierApplied === this.quality && !this.warmAgain) return false;
     if (!this.warming) {
+      this.warmAgain = false;
       this.applyTierMaterials();
       this.warming = true;
       const target = n;

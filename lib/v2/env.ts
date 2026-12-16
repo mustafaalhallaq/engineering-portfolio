@@ -310,9 +310,10 @@ export function createEnv(host: HTMLElement, o: EnvOptions) {
       obj.userData.baked = true;
       // Blender bake where it matches the model, runtime voxel bake for the rest (not on the lightest tier)
       const finger = (m: THREE.Mesh) => /^finger/.test((m.userData.part as { id?: string } | undefined)?.id ?? '');
+      // each changes some shaders: compile them in the background rather than on the next frame
       applyBakedAO(obj, AO_FILES, finger).catch(() => new Set<THREE.Mesh>()).then((done) => {
-        stage.invalidate();
-        if (!LITE.on) bakeWhenIdle(obj, () => stage.invalidate(), { skip: (m) => finger(m) || done.has(m) });
+        if (done.size) stage.rewarm(); else stage.invalidate();
+        if (!LITE.on) bakeWhenIdle(obj, () => stage.rewarm(), { skip: (m) => finger(m) || done.has(m) });
       });
     }
     stage.setAoRadius(bounds.radius * 0.12);

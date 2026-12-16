@@ -46,10 +46,11 @@ function partMeshes(root: THREE.Object3D) {
  * Resolves with the meshes that received it (empty when no file matches well enough).
  * `skip` leaves out meshes whose geometry is rebuilt at runtime (the gripper fingers: a rebuilt
  * geometry would lose the attribute while the material still expects it). `strength` scales the raw Cycles occlusion, which is darker than the voxel bake.
+ * `ready`, when given, is awaited after the download and before any material changes.
  */
-export async function applyBakedAO(root: THREE.Object3D, candidates: string[], skip?: (m: THREE.Mesh) => boolean, strength = 0.85): Promise<Set<THREE.Mesh>> {
+export async function applyBakedAO(root: THREE.Object3D, candidates: string[], skip?: (m: THREE.Mesh) => boolean, strength = 0.85, ready?: () => Promise<void>): Promise<Set<THREE.Mesh>> {
   const done = new Set<THREE.Mesh>();
-  const live = partMeshes(root);
+  let live = partMeshes(root);
   if (!live.size) return done;
   const heads = await Promise.all(candidates.map(getIndex));
   let best = -1, bestHits = 0;
@@ -63,6 +64,8 @@ export async function applyBakedAO(root: THREE.Object3D, candidates: string[], s
   if (best < 0) return done;
   const bin = await getBin(candidates[best]);
   if (!bin || bin.length !== heads[best]!.vertices) return done;
+  // downloaded; the shader change itself can wait for a quiet moment (the meshes are looked up again after it)
+  if (ready) { await ready(); live = partMeshes(root); }
   for (const e of heads[best]!.parts) {
     const m = live.get(e.key);
     if (!m || m.geometry.attributes.position.count !== e.vertexCount || m.geometry.attributes.aAo || skip?.(m)) continue;

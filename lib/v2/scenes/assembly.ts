@@ -17,7 +17,7 @@ import { LOOK, LITE, setCut, clearCut } from '../look';
 import { loadFea, ReportWing } from '../fea';
 import { airflow } from '../airflow';
 import { plate, type Plate } from '../plates';
-import { bakeWhenIdle } from '../bake-ao';
+import { bakeAO } from '../bake-ao';
 import { applyBakedAO } from '../ao-file';
 import { fitPoints, samplePoints, windowShift, type Rect } from '../framing';
 import { contactShadow, dimension, shadowCatcher, lightPool, MOODS, type Dimension } from '../stagecraft';
@@ -575,15 +575,32 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
   // baked crevice shading, one exhibit per idle slot, hero first
   // The Blender bake (public/models/v5) is used where it matches the model; anything it does not
   // cover falls back to the runtime voxel bake, which is skipped on the lightest tier.
+  // Both give a material a new shader and the runtime bake is a long task, so each step waits
+  // until nobody is using the page (stage.idle) and the new shaders compile in the background:
+  // applied mid-scroll, they cost a 50 to 75 ms stall on the laptop's Intel GPU.
+  let aoStopped = false;
   {
     const AO_FOR: Record<string, string[]> = { aero: ['wing-report', 'wing'], rover: ['arm'], motorsport: ['gearbox'], gripper: ['gripper'], engine: ['engine'], bim: ['building'] };
     const queue = exhibits.slice();
+    const quiet = () => new Promise<void>((res) => { const go = () => { if (aoStopped) return; if (stage.idle) res(); else window.setTimeout(go, 400); }; go(); });
+    const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const bakeQuietly = (root: THREE.Object3D, skip: (m: THREE.Mesh) => boolean, then: () => void) => {
+      const run = () => {
+        if (aoStopped) return;
+        if (!stage.idle) { quiet().then(schedule); return; }
+        try { bakeAO(root, { skip }); } catch { /* best effort: the exhibit simply keeps the cheap occlusion */ }
+        then();
+      };
+      const schedule = () => { if (ric) ric(run, { timeout: 2500 }); else window.setTimeout(run, 200); };
+      quiet().then(schedule);
+    };
     const next = () => {
-      const e = queue.shift(); if (!e) return;
-      applyBakedAO(e.asm.root, AO_FOR[e.id] ?? [], noBake).catch(() => new Set<THREE.Mesh>()).then((done) => {
-        stage.invalidate();
+      const e = queue.shift(); if (!e || aoStopped) return;
+      applyBakedAO(e.asm.root, AO_FOR[e.id] ?? [], noBake, undefined, quiet).catch(() => new Set<THREE.Mesh>()).then((done) => {
+        if (aoStopped) return;
+        if (done.size) stage.rewarm(); else stage.invalidate();
         if (LITE.on) { next(); return; }
-        bakeWhenIdle(e.asm.root, () => { stage.invalidate(); next(); }, { skip: (m) => noBake(m) || done.has(m) });
+        bakeQuietly(e.asm.root, (m) => noBake(m) || done.has(m), () => { stage.rewarm(); next(); });
       });
     };
     next();
@@ -596,6 +613,6 @@ export async function mountAssembly(host: HTMLElement, onLost?: () => void) {
     onLabels: (fn: (l: HomeLabel[]) => void) => { labelFn = fn; },
     /** Name an exhibit (from the hero index) so its plinth lights up in the hall. */
     setHover: (id: string) => { hover = id; lastInput = performance.now(); stage.idle = false; stage.invalidate(); },
-    dispose: () => { labelFn = null; Object.values(PLATES).forEach((pl) => pl.dispose()); clearCut(); inputEvents.forEach((ev) => window.removeEventListener(ev, onInput)); stage.dispose(); },
+    dispose: () => { aoStopped = true; labelFn = null; Object.values(PLATES).forEach((pl) => pl.dispose()); clearCut(); inputEvents.forEach((ev) => window.removeEventListener(ev, onInput)); stage.dispose(); },
   };
 }
