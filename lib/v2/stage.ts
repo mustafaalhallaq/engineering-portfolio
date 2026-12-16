@@ -242,6 +242,7 @@ export class Stage {
     const sz = q === 'ultra' ? 4096 : q === 'high' ? 2048 : 1024;
     this.lights.key.shadow.map?.dispose(); this.lights.key.shadow.map = null as unknown as THREE.WebGLRenderTarget;
     this.lights.key.shadow.mapSize.set(sz, sz);
+    this.shadowSig = NaN; // the new map has to be drawn
     this.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; });
     const target = this.tierDpr(q);
     this.dpr = target; this.renderer.setPixelRatio(target); this.renderer.setSize(this.width, this.height, false);
@@ -319,7 +320,7 @@ export class Stage {
     this.setupLighting();
 
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.stop(); opts.onLost?.(); }, false);
-    canvas.addEventListener('webglcontextrestored', () => { this.dirty = true; this.start(); }, false);
+    canvas.addEventListener('webglcontextrestored', () => { this.dirty = true; this.shadowSig = NaN; this.start(); }, false);
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
@@ -462,13 +463,36 @@ export class Stage {
     return true;
   }
 
+  /*
+   * The shadow map is a second render of every caster. It only changes when a caster or the key
+   * light moves, appears, goes or changes shape, so it is redrawn only then: orbiting or zooming
+   * the camera reuses it. The signature is read from last frame's world matrices, so a moving
+   * shadow trails by one frame. Medium also caps moving shadows at every other frame.
+   */
+  private shadowSig = NaN;
+  private shadowSignature(): number {
+    let h = 0, n = 0;
+    this.scene.traverseVisible((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.castShadow || !m.isMesh) return;
+      const e = m.matrixWorld.elements; n++;
+      const g = m.geometry, inst = (o as THREE.InstancedMesh).instanceMatrix;
+      h += n * (e[0] + 2 * e[1] + 3 * e[2] + 5 * e[4] + 7 * e[5] + 11 * e[6] + 13 * e[8] + 17 * e[9] + 19 * e[10] + 23 * e[12] + 29 * e[13] + 31 * e[14])
+        + 1e-3 * n * (g.id + ((g.attributes.position as THREE.BufferAttribute | undefined)?.version ?? 0) + (g.drawRange.count === Infinity ? 0 : g.drawRange.count) + (inst ? inst.version : 0));
+    });
+    const k = this.lights.key.matrixWorld.elements, t = this.lights.key.target.matrixWorld.elements;
+    return h + n + 37 * (k[12] + 2 * k[13] + 3 * k[14]) + 41 * (t[12] + 2 * t[13] + 3 * t[14]);
+  }
+
   private draw() {
     if (this.needsWarm()) { this.dirty = true; return; }
     LOOK.uTime.value = this.elapsed;
-    // The shadow map is a second render of every caster. Medium refreshes it on every other
-    // frame (a moving shadow at 30 Hz is not visible as such); high and ultra on every frame.
     const sm = this.renderer.shadowMap;
-    if (sm.enabled && (this.quality !== 'medium' || (this.frameNo++ & 1) === 0 || this.lights.key.shadow.needsUpdate)) sm.needsUpdate = true;
+    if (sm.enabled) {
+      const sig = this.shadowSignature();
+      const moved = sig !== this.shadowSig;
+      if (this.lights.key.shadow.needsUpdate || (moved && (this.quality !== 'medium' || (this.frameNo++ & 1) === 0))) { sm.needsUpdate = true; this.shadowSig = sig; }
+    }
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
   }
 
