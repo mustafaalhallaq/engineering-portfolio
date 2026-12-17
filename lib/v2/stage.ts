@@ -493,6 +493,12 @@ export class Stage {
       const moved = sig !== this.shadowSig;
       if (this.lights.key.shadow.needsUpdate || (moved && (this.quality !== 'medium' || (this.frameNo++ & 1) === 0))) { sm.needsUpdate = true; this.shadowSig = sig; }
     }
+    // three.js 0.170 tags each geometry upload with info.render.frame, which it increments between
+    // the object pass and the shadow pass. The next frame's object pass reuses the shadow pass's
+    // number and skips those geometries, so an attribute added in between (the baked occlusion) is
+    // not uploaded before its first draw; the cached vertex layout then leaves it unbound for good
+    // and the exhibit draws as if fully occluded. A fresh number for every frame avoids that.
+    this.renderer.info.render.frame++;
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
   }
 
